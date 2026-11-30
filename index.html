@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>آموزش گولنگ — از صفر تا صد، قدم‌به‌قدم</title>
+<meta name="description" content="یادگیری زبان برنامه‌نویسی Go از صفر تا صد با ۵۰ درس کوتاه فارسی، قدم‌به‌قدم، کاملاً آفلاین.">
+<meta name="theme-color" content="#00ADD8">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="gopher" viewBox="0 0 120 120">
+      <circle cx="34" cy="30" r="15" fill="#a97c50"/><circle cx="34" cy="30" r="8" fill="#e8c39a"/>
+      <circle cx="86" cy="30" r="15" fill="#a97c50"/><circle cx="86" cy="30" r="8" fill="#e8c39a"/>
+      <ellipse cx="60" cy="70" rx="38" ry="42" fill="#b98a5a"/>
+      <ellipse cx="60" cy="88" rx="23" ry="20" fill="#e8cfa8"/>
+      <ellipse cx="28" cy="72" rx="7" ry="12" fill="#a97c50" transform="rotate(20 28 72)"/>
+      <ellipse cx="92" cy="72" rx="7" ry="12" fill="#a97c50" transform="rotate(-20 92 72)"/>
+      <circle cx="45" cy="56" r="9" fill="#fff"/><circle cx="75" cy="56" r="9" fill="#fff"/>
+      <circle cx="46" cy="57" r="4.5" fill="#222"/><circle cx="74" cy="57" r="4.5" fill="#222"/>
+      <circle cx="47.5" cy="55.5" r="1.5" fill="#fff"/><circle cx="75.5" cy="55.5" r="1.5" fill="#fff"/>
+      <ellipse cx="60" cy="72" rx="6" ry="4.5" fill="#6b4a2f"/>
+      <rect x="52" y="77" width="8" height="11" rx="2" fill="#fff" stroke="#d8c8b0"/>
+      <rect x="60" y="77" width="8" height="11" rx="2" fill="#fff" stroke="#d8c8b0"/>
+    </symbol>
+    <symbol id="gopher-face" viewBox="0 0 120 120">
+      <circle cx="34" cy="30" r="15" fill="#a97c50"/><circle cx="86" cy="30" r="15" fill="#a97c50"/>
+      <ellipse cx="60" cy="68" rx="38" ry="40" fill="#b98a5a"/>
+      <circle cx="45" cy="56" r="9" fill="#fff"/><circle cx="75" cy="56" r="9" fill="#fff"/>
+      <circle cx="46" cy="57" r="4.5" fill="#222"/><circle cx="74" cy="57" r="4.5" fill="#222"/>
+      <ellipse cx="60" cy="72" rx="6" ry="4.5" fill="#6b4a2f"/>
+      <rect x="52" y="77" width="8" height="11" rx="2" fill="#fff"/>
+      <rect x="60" y="77" width="8" height="11" rx="2" fill="#fff"/>
+    </symbol>
+  </defs>
+</svg>
+
+<header class="topbar">
+  <button class="brand" id="homeBtn" aria-label="بازگشت به صفحه اصلی">
+    <svg class="brand-gopher"><use href="#gopher-face"/></svg>
+    <span class="brand-text"><strong>آموزش گولنگ</strong><small>Go از صفر تا صد</small></span>
+  </button>
+  <div class="top-actions">
+    <div class="ring" id="progressRing" title="پیشرفت کلی">
+      <svg viewBox="0 0 44 44"><circle class="ring-bg" cx="22" cy="22" r="18"/><circle class="ring-fg" id="ringFg" cx="22" cy="22" r="18"/></svg>
+      <span id="ringPct">۰٪</span>
+    </div>
+    <button id="themeBtn" class="icon-btn" aria-label="تغییر تم">🌙</button>
+  </div>
+</header>
+
+<main id="app">
+  <!-- نمای خانه -->
+  <section id="homeView">
+    <div class="hero">
+      <div class="hero-text">
+        <span class="hero-badge">۵۰ درس کوتاه • ۸ فصل • کاملاً آفلاین</span>
+        <h1>گولنگ را قدم‌به‌قدم<br>از صفر تا صد یاد بگیر</h1>
+        <p>هر درس یک مفهوم کوچک را با زبانی ساده، یک مثال واقعی و یک تمرین کوتاه یاد می‌دهد. لازم نیست چیزی از قبل بدانی؛ فقط درس به درس جلو برو.</p>
+        <div class="hero-cta">
+          <button class="btn primary" id="startBtn">شروع از درس اول</button>
+          <button class="btn ghost" id="resumeBtn">ادامه از جایی که ماندم</button>
+        </div>
+        <div class="overall">
+          <div class="overall-bar"><div id="overallBar" style="width:0%"></div></div>
+          <span id="overallText">۰ از ۵۰ درس کامل شده</span>
+        </div>
+      </div>
+      <div class="hero-gopher">
+        <svg class="gopher-big"><use href="#gopher"/></svg>
+        <div class="speech">سلام! من گوفرم،<br>همراهت در یادگیری Go 👋</div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <input id="searchInput" type="search" placeholder="جست‌وجو در درس‌ها… مثلاً چنل یا Gin" aria-label="جست‌وجو در درس‌ها">
+      <div class="filters" role="group" aria-label="فیلتر سطح">
+        <button class="chip active" data-level="all">همه</button>
+        <button class="chip" data-level="مبتدی">مبتدی</button>
+        <button class="chip" data-level="متوسط">متوسط</button>
+        <button class="chip" data-level="پیشرفته">پیشرفته</button>
+      </div>
+    </div>
+
+    <div id="chapters"></div>
+    <p id="noResults" class="no-results" hidden>درسی با این جست‌وجو پیدا نشد. عبارت دیگری را امتحان کن.</p>
+  </section>
+
+  <!-- نمای درس -->
+  <section id="lessonView" hidden>
+    <button class="btn ghost small" id="backBtn">→ بازگشت به نقشه راه</button>
+    <article class="lesson">
+      <div class="lesson-head">
+        <span class="lesson-kicker" id="lessonKicker"></span>
+        <h2 id="lessonTitle"></h2>
+        <div class="lesson-meta"><span id="lessonLevel"></span><span id="lessonTime"></span></div>
+      </div>
+      <div class="lesson-body" id="lessonBody"></div>
+      <div class="code-block" dir="ltr">
+        <div class="code-head"><span>Go</span><button class="copy-btn" id="copyBtn">کپی کد</button></div>
+        <pre><code id="lessonCode"></code></pre>
+      </div>
+      <div class="output-block" dir="ltr" id="outputBlock">
+        <div class="output-head">خروجی</div>
+        <pre id="lessonOutput"></pre>
+      </div>
+      <div class="tip">
+        <svg class="tip-gopher"><use href="#gopher-face"/></svg>
+        <div><strong>نکته گوفر</strong><p id="lessonTip"></p></div>
+      </div>
+      <div class="exercise">
+        <strong>✏️ تمرین</strong>
+        <p id="lessonExercise"></p>
+      </div>
+      <div class="lesson-nav">
+        <button class="btn primary" id="doneBtn">این درس را کامل کردم ✓</button>
+        <div class="nav-btns">
+          <button class="btn ghost" id="prevBtn">درس قبلی</button>
+          <button class="btn ghost" id="nextBtn">درس بعدی</button>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <div id="test-results" hidden></div>
+</main>
+
+<footer class="footer">
+  <p>آموزش گولنگ • نسخه <span id="appVersion">۱٫۰٫۰</span> • همه محتوا داخل همین اپ است و بدون اینترنت کار می‌کند.</p>
+  <p class="footer-note">گوفر، مسکات رسمی زبان Go است (طراح: Renée French، مجوز CC BY 3.0). لوگوی Go متعلق به تیم Go است.</p>
+</footer>
+
+<script src="lessons.js"></script>
+<script src="js/version.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
