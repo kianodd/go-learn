@@ -187,6 +187,49 @@ t('عکس عنوان: همه در precache سرویس‌ورکر هستند', ((
   }
   return sw.includes('images/gopher-official.png');
 })());
+t('سو: آرایه precache سوراخ ندارد (بدون ,, که نصب را خراب می‌کرد)', (() => {
+  const sw = read('sw.js');
+  if (sw.includes(',,')) return false;
+  const m = sw.match(/const ASSETS = \[([\s\S]*?)\];/);
+  if (!m) return false;
+  const arr = eval('[' + m[1] + ']'); // eslint-disable-line no-eval
+  return arr.every(x => typeof x === 'string' && x.length > 0) &&
+    new Set(arr).size === arr.length;
+})());
+t('سو: همه فایل‌های تصویری images/ در precache هستند (خودکار، نه دستی)', (() => {
+  const sw = read('sw.js');
+  const imgs = fs.readdirSync(path.join(ROOT, 'images'))
+    .filter(f => /\.(jpg|jpeg|png)$/i.test(f));
+  if (imgs.length === 0) return false;
+  return imgs.every(f => sw.includes('images/' + f));
+})());
+t('سو: همه فایل‌های precache روی دیسک هستند', (() => {
+  const sw = read('sw.js');
+  const m = sw.match(/const ASSETS = \[([\s\S]*?)\];/);
+  const arr = eval('[' + m[1] + ']'); // eslint-disable-line no-eval
+  return arr.every(p => fs.existsSync(path.join(ROOT, p === './' ? 'index.html' : p)));
+})());
+// کارت‌های صفحه اول با عکس عنوان
+t('کارت درس: renderHome برای هر درس عکس cover همان درس را می‌گذارد',
+  appSrc.includes('lesson-card-cover') && appSrc.includes("images/cover-' + String(l.id)") &&
+  appSrc.includes("data-lesson-id"));
+t('کارت درس: CSS عکس کارت (۱۶:۹، کراپ) و هایلایت just-visited را دارد',
+  css.includes('.lesson-card-cover') && css.includes('aspect-ratio:16/9') &&
+  css.includes('.lesson-card.just-visited'));
+t('کارت درس: عکس کارت همان فایل نمای درس است (نه عکس دیگر)',
+  appSrc.includes("images/cover-' + String(l.id).padStart(2, '0') + '.jpg'"));
+// ناوبری جدید: فقط «بازگشت به لیست آموزش‌ها»، بدون درس بعدی/قبلی
+t('ناوبری: دکمه درس بعدی/قبلی در HTML و app.js نیست',
+  !html.includes('id="prevBtn"') && !html.includes('id="nextBtn"') &&
+  !html.includes('>درس بعدی<') && !html.includes('>درس قبلی<') &&
+  !appSrc.includes("$('prevBtn')") && !appSrc.includes("$('nextBtn')"));
+t('ناوبری: دکمه بازگشت به لیست آموزش‌ها بالا و پایین درس هست',
+  html.includes('id="backBtn"') && html.includes('id="backToListBtn"') &&
+  (html.match(/بازگشت به لیست آموزش‌ها/g) || []).length >= 2);
+t('ناوبری: برگشت اسکرول + هایلایت کارت درس قبلی را دارد',
+  appSrc.includes('backToList') && appSrc.includes('just-visited') &&
+  appSrc.includes('scrollIntoView') && appSrc.includes('popstate') &&
+  appSrc.includes('lastLessonId'));
 t('عکس عنوان: در نمای درس لود می‌شود', html.includes('id="lessonCover"') && appSrc.includes("images/cover-' + String(l.id)"));
 
 // نسخه‌ها یکسان‌اند
