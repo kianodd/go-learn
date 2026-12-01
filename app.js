@@ -524,6 +524,37 @@
       applyThemeSetting(savedBefore, false);
       return bg1 !== bg2 && col1 !== col2;
     })());
+    /* تست یکدستی بلوک کد درون‌متنی با بلوک کد اصلی (باگ اسکرین‌شات کاربر:
+       قبلاً <code> داخل pre چیپ inline-block با پس‌زمینه --surface2 بود و فقط
+       به‌اندازه طولانی‌ترین خط رنگ می‌شد — نیمه چپ فیروزه‌ای، نیمه راست مشکی) */
+    t('کد درون‌متنی تمام‌عرض و هم‌استایل بلوک کد اصلی است (هر دو تم)', (function () {
+      function check() {
+        var pre = document.querySelector('.code-sample');
+        var code = pre && pre.querySelector('code');
+        var main = document.querySelector('.code-block');
+        if (!pre || !code || !main) return false;
+        var csPre = window.getComputedStyle(pre), csCode = window.getComputedStyle(code),
+            csMain = window.getComputedStyle(main), csMainCode = window.getComputedStyle(main.querySelector('code'));
+        if (csPre.backgroundColor !== csMain.backgroundColor) return false;
+        if (csPre.borderRadius !== csMain.borderRadius) return false;
+        if (csCode.backgroundColor !== 'rgba(0, 0, 0, 0)' && csCode.backgroundColor !== 'transparent') return false;
+        if (csCode.fontSize !== csMainCode.fontSize) return false;
+        var preW = pre.getBoundingClientRect().width, codeW = code.getBoundingClientRect().width;
+        if (codeW < preW - 40) return false; // کد باید تقریباً تمام عرض pre باشد، نه فقط طولانی‌ترین خط
+        var out = document.querySelector('.output-sample');
+        var outMain = document.querySelector('.output-block');
+        if (!out || !outMain) return false;
+        if (window.getComputedStyle(out).backgroundColor !== window.getComputedStyle(outMain).backgroundColor) return false;
+        if (window.getComputedStyle(out).borderRadius !== window.getComputedStyle(outMain).borderRadius) return false;
+        return true;
+      }
+      var saved = savedThemeSetting;
+      var ok1 = check();
+      applyThemeSetting(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark', false);
+      var ok2 = check();
+      applyThemeSetting(saved, false);
+      return ok1 && ok2;
+    })());
     /* تست کوییز مرحله‌ای */
     var doneBeforeQuiz = doneCount();
     t('کوییز در هر لحظه فقط یک سوال نشان می‌دهد', document.querySelectorAll('.quiz-q').length === 1);
