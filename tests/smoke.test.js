@@ -16,11 +16,21 @@ function read(p) { return fs.readFileSync(path.join(ROOT, p), 'utf8'); }
 const ctx = { window: {} };
 vm.runInNewContext(read('lessons.js'), ctx);
 const { LESSONS, CHAPTERS } = ctx.window;
-t('۵۰ درس', LESSONS.length === 50);
+t('۱۵۰ درس', LESSONS.length === 150);
 t('۸ فصل', CHAPTERS.length === 8);
-t('شناسه‌ها یکتا و ۱ تا ۵۰', new Set(LESSONS.map(l => l.id)).size === 50 &&
-  LESSONS.every((l, i) => l.id === i + 1));
+t('شناسه‌ها یکتا و ۱ تا ۱۵۰', new Set(LESSONS.map(l => l.id)).size === 150 &&
+  JSON.stringify([...LESSONS.map(l => l.id)].sort((a, b) => a - b)) === JSON.stringify([...Array(150)].map((_, i) => i + 1)));
 t('فصل‌ها ۱ تا ۸ و پیوسته', LESSONS.every(l => l.ch >= 1 && l.ch <= 8));
+t('تعداد درس هر فصل ۳ برابر شده: ۱۸/۱۸/۲۱/۱۵/۱۸/۱۸/۲۴/۱۸', (() => {
+  const want = {1: 18, 2: 18, 3: 21, 4: 15, 5: 18, 6: 18, 7: 24, 8: 18};
+  return CHAPTERS.every(c => LESSONS.filter(l => l.ch === c.id).length === want[c.id]);
+})());
+t('ترتیب درس‌ها با order-plan.json یکی است', (() => {
+  const plan = JSON.parse(read('tools/order-plan.json'));
+  const want = [].concat(plan['1'], plan['2'], plan['3'], plan['4'], plan['5'], plan['6'], plan['7'], plan['8']);
+  return JSON.stringify(LESSONS.map(l => l.id)) === JSON.stringify(want);
+})());
+t('عنوان‌ها یکتا هستند (۱۵۰ عنوان متفاوت)', new Set(LESSONS.map(l => l.title)).size === 150);
 t('همه درس‌ها: عنوان، خلاصه، متن، کد، خروجی/نکته/تمرین',
   LESSONS.every(l => l.title && l.summary && l.body.length > 80 && l.code.length > 20 && l.tip && l.ex));
 t('هیچ undefined بدون کوتیشن در lessons.js نیست', !/[:,]\s*undefined[,}\]]/.test(read('lessons.js')));
@@ -175,16 +185,16 @@ t('فونت: استپر + / − در تنظیمات هست', html.includes('id="
 t('فونت: دیگر گزینه‌های رادیویی سایز نیست', !html.includes('data-font-option'));
 t('فونت: پنج پله در app.js تعریف شده', appSrc.includes("['xs', 'small', 'medium', 'large', 'xl']"));
 
-// عکس عنوان هر درس (۵۰ عکس لوکال، آفلاین)
-t('عکس عنوان: هر ۵۰ درس یک فایل لوکال دارد', (() => {
-  for (let i = 1; i <= 50; i++) {
+// عکس عنوان هر درس (۱۵۰ عکس لوکال، آفلاین)
+t('عکس عنوان: هر ۱۵۰ درس یک فایل لوکال دارد', (() => {
+  for (let i = 1; i <= 150; i++) {
     const p = path.join(ROOT, 'images', 'cover-' + String(i).padStart(2, '0') + '.jpg');
     if (!fs.existsSync(p)) return false;
   }
   return true;
 })());
 t('عکس عنوان: همه فایل‌ها JPEG معتبر با اندازه منطقی‌اند', (() => {
-  for (let i = 1; i <= 50; i++) {
+  for (let i = 1; i <= 150; i++) {
     const p = path.join(ROOT, 'images', 'cover-' + String(i).padStart(2, '0') + '.jpg');
     if (!fs.existsSync(p)) return false;
     const b = fs.readFileSync(p);
@@ -195,7 +205,7 @@ t('عکس عنوان: همه فایل‌ها JPEG معتبر با اندازه �
 })());
 t('عکس عنوان: همه در precache سرویس‌ورکر هستند', (() => {
   const sw = read('sw.js');
-  for (let i = 1; i <= 50; i++) {
+  for (let i = 1; i <= 150; i++) {
     if (!sw.includes('images/cover-' + String(i).padStart(2, '0') + '.jpg')) return false;
   }
   return sw.includes('images/gopher-official.png');
