@@ -1,6 +1,6 @@
 /* آموزش گولنگ — Service Worker واقعی (cache-first) */
-// build: 1.4.0
-const CACHE = 'go-learn-v1.4.0';
+// build: 1.5.0
+const CACHE = 'go-learn-v1.5.0';
 const ASSETS = [
   './',
   'index.html',
