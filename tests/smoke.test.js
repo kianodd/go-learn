@@ -132,6 +132,19 @@ t('رنگ کد: توکن‌ها فقط از متغیر تم می‌خوانند 
 t('رنگ کد: سربرگ کد و دکمه کپی هم از متغیر تم می‌خوانند',
   css.includes('.code-head') && css.includes('color:var(--code-head-text)') &&
   css.includes('.copy-btn') && css.includes('background:var(--copy-bg)'));
+// بلوک کد درون‌متنی دقیقاً هم‌استایل بلوک کد اصلی است (یک استایل واحد)
+t('کد درون‌متنی: pre همان پس‌زمینه/بوردر/شعاع/حاشیه بلوک اصلی را دارد',
+  /\.code-sample\{background:var\(--code-bg\);border:1px solid var\(--code-border\);border-radius:14px;overflow-x:auto;margin:18px 0;padding:16px\}/.test(css));
+t('کد درون‌متنی: <code> داخل pre بلاک با پس‌زمینه خالی است (نه چیپ inline-block)',
+  /\.code-sample code\{display:block;background:none;/.test(css) &&
+  !/\.code-sample pre\{/.test(css));
+t('کد درون‌متنی: فونت و ارتفاع خط <code> با بلوک اصلی یکی است',
+  /\.code-sample code\{[^}]*font-size:13\.5px;line-height:1\.8/.test(css));
+t('کد درون‌متنی: خروجی هم‌استایل بلوک خروجی اصلی است',
+  /\.output-sample\{background:var\(--surface2\);border:1px solid var\(--border\);border-radius:14px;padding:14px;/.test(css) &&
+  /\.output-sample\{[^}]*font-size:13\.5px;line-height:1\.8/.test(css));
+t('کد درون‌خطی (داخل پاراگراف) هنوز چیپ خودش را دارد',
+  /\.lesson-body code\{[^}]*display:inline-block/.test(css));
 // کوییز مرحله‌ای
 t('کوییز مرحله‌ای: دکمه «سوال بعدی»، «دیدن نتیجه» و «تلاش دوباره» در app.js هست',
   appSrc.includes('سوال بعدی') && appSrc.includes('دیدن نتیجه') && appSrc.includes('تلاش دوباره'));
