@@ -1,6 +1,6 @@
 /* آموزش گولنگ — Service Worker واقعی (cache-first) */
-// build: 1.2.0
-const CACHE = 'go-learn-v1.2.0';
+// build: 1.2.1
+const CACHE = 'go-learn-v1.2.1';
 const ASSETS = [
   './',
   'index.html',
@@ -9,14 +9,13 @@ const ASSETS = [
   'lessons.js',
   'js/version.js',
   'manifest.webmanifest',
-  'fonts/Vazirmatn-Regular.woff2',
-  'fonts/Vazirmatn-Medium.woff2',
   'fonts/Vazirmatn-Bold.woff2',
+  'fonts/Vazirmatn-Medium.woff2',
+  'fonts/Vazirmatn-Regular.woff2',
+  'icons/apple-touch-icon.png',
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/icon-maskable-512.png',
-  'icons/apple-touch-icon.png',
-  'images/gopher-official.png',,
   'images/cover-01.jpg',
   'images/cover-02.jpg',
   'images/cover-03.jpg',
@@ -66,7 +65,8 @@ const ASSETS = [
   'images/cover-47.jpg',
   'images/cover-48.jpg',
   'images/cover-49.jpg',
-  'images/cover-50.jpg'
+  'images/cover-50.jpg',
+  'images/gopher-official.png',
 ];
 
 self.addEventListener('install', (event) => {
