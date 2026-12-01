@@ -163,6 +163,27 @@
       </div>
 
       <div class="setting-group">
+        <h3>همگام‌سازی پیشرفت</h3>
+        <p class="setting-desc">با یک کد عددی ۸ رقمی، پیشرفتت را بین دستگاه‌ها جابه‌جا کن: روی این دستگاه کد بساز، و روی دستگاه دیگر همان کد را بزن تا پیشرفتت لود شود. کد را جایی امن نگه دار؛ هر کس کد را داشته باشد می‌تواند این پیشرفت را ببیند و عوض کند.</p>
+        <div id="syncNoCode">
+          <div class="sync-row">
+            <input id="syncCodeInput" type="text" inputmode="numeric" maxlength="8" placeholder="کد ۸ رقمی…" aria-label="کد سینک">
+            <button class="btn primary" id="syncLoadBtn">بارگذاری پیشرفت</button>
+          </div>
+          <button class="btn ghost" id="syncCreateBtn">ساختن کد جدید برای من</button>
+        </div>
+        <div id="syncHasCode" hidden>
+          <p class="sync-code-line">کد سینک تو: <strong id="syncCodeShown">…</strong></p>
+          <div class="sync-row">
+            <button class="btn primary" id="syncSaveBtn">ذخیره پیشرفت در سرور</button>
+            <button class="btn ghost" id="syncReloadBtn">بارگذاری دوباره</button>
+          </div>
+          <button class="btn ghost small" id="syncUnlinkBtn">قطع اتصال از این کد</button>
+        </div>
+        <p id="syncStatus" class="update-status" role="status"></p>
+      </div>
+
+      <div class="setting-group">
         <h3>به‌روزرسانی</h3>
         <p class="setting-desc">نسخه نصب‌شده روی دستگاهت: <strong id="installedVersion">…</strong></p>
         <button class="btn primary" id="checkUpdateBtn">بررسی و اعمال به‌روزرسانی</button>
