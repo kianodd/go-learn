@@ -7,16 +7,25 @@
   --go:#00ADD8; --go-dark:#007d9c; --go-soft:#e6f7fc;
   --bg:#f2f7f9; --surface:#ffffff; --surface2:#eef4f6; --text:#12232b; --muted:#5a6d76;
   --border:#dbe7ec; --shadow:0 6px 24px rgba(18,60,80,.08);
-  --code-bg:#0f2027; --code-text:#e6f1f5; --accent:#ffcf4d;
   --ok:#1d9e6c; --danger:#c0392b; --radius:16px;
   --text-fs:16px; --lesson-fs:17px;
+  /* رنگ‌بندی کد در تم روشن: پس‌زمینه روشن هماهنگ با صفحه، توکن‌ها تیره و خوانا.
+     کنتراست همه توکن‌ها روی --code-bg بالای ۴٫۵ است (کامنت ۴٫۹، بقیه ۵٫۳ به بالا). */
+  --code-bg:#f2f7f9; --code-text:#12232b; --code-border:#dbe7ec;
+  --code-head-text:#5a6d76; --copy-bg:#ffffff; --copy-text:#12232b; --copy-border:#c9dbe2;
+  --tok-k:#006d8f; --tok-s:#8a5a00; --tok-c:#52707c; --tok-n:#b3401a; --tok-b:#0b6b4a; --tok-t:#6d28d9;
+  --accent:#ffcf4d;
 }
 html[data-font-size="small"]{ --text-fs:14px; --lesson-fs:15px; }
 html[data-font-size="large"]{ --text-fs:18.5px; --lesson-fs:20px; }
 [data-theme="dark"]{
   --bg:#0d1b21; --surface:#14262e; --surface2:#1b323c; --text:#e8f2f5; --muted:#9db4bd;
   --border:#27424e; --shadow:0 6px 24px rgba(0,0,0,.35); --go-soft:#12303c;
-  --code-bg:#0a161b; --code-text:#dff0f5;
+  /* رنگ‌بندی کد در تم تاریک: پس‌زمینه تیره هماهنگ با صفحه، توکن‌ها روشن.
+     کنتراست همه توکن‌ها روی --code-bg بالای ۷ است. */
+  --code-bg:#0a161b; --code-text:#dff0f5; --code-border:#1e3a44;
+  --code-head-text:#9db4bd; --copy-bg:#1b323c; --copy-text:#cfe6ee; --copy-border:#2b4a56;
+  --tok-k:#7fd8ef; --tok-s:#ffd479; --tok-c:#8aa6b0; --tok-n:#ff9e7a; --tok-b:#8be0a4; --tok-t:#c792ea;
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
@@ -113,19 +122,23 @@ main{max-width:960px;margin:0 auto;padding:0 20px 40px}
 .lesson-body li{margin:6px 0}
 .lesson-body code{font-family:ui-monospace,'Cascadia Code',Consolas,monospace;background:var(--surface2);
   border:1px solid var(--border);border-radius:6px;padding:1px 7px;font-size:.88em;direction:ltr;display:inline-block}
-.code-block{background:var(--code-bg);border-radius:14px;overflow:hidden;margin:18px 0}
-.code-head{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;color:#9db4bd;font-size:12.5px;border-bottom:1px solid #1e3a44}
-.copy-btn{background:#1b323c;color:#cfe6ee;border:1px solid #2b4a56;border-radius:8px;padding:5px 12px;font-size:12.5px}
-.copy-btn:hover{background:#27424e}
+.code-block{background:var(--code-bg);border:1px solid var(--code-border);border-radius:14px;overflow:hidden;margin:18px 0}
+.code-head{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;color:var(--code-head-text);font-size:12.5px;border-bottom:1px solid var(--code-border)}
+.copy-btn{background:var(--copy-bg);color:var(--copy-text);border:1px solid var(--copy-border);border-radius:8px;padding:5px 12px;font-size:12.5px}
+.copy-btn:hover{opacity:.85}
 .code-block pre{margin:0;padding:16px;overflow-x:auto}
 .code-block code{font-family:ui-monospace,'Cascadia Code',Consolas,'DejaVu Sans Mono',monospace;font-size:13.5px;line-height:1.8;color:var(--code-text);white-space:pre}
-.tok-k{color:#7fd8ef}.tok-s{color:#ffd479}.tok-c{color:#6b8a94;font-style:italic}.tok-n{color:#ff9e7a}.tok-b{color:#8be0a4}.tok-t{color:#c792ea}
+/* توکن‌های هایلایتر فقط از متغیرهای تم می‌خوانند — هیچ رنگ hardcode اینجا نیست */
+.tok-k{color:var(--tok-k)}.tok-s{color:var(--tok-s)}.tok-c{color:var(--tok-c);font-style:italic}.tok-n{color:var(--tok-n)}.tok-b{color:var(--tok-b)}.tok-t{color:var(--tok-t)}
 .output-block{background:var(--surface2);border:1px solid var(--border);border-radius:14px;margin:0 0 18px;overflow:hidden}
 .output-head{padding:7px 14px;font-size:12.5px;color:var(--muted);border-bottom:1px solid var(--border)}
 .output-block pre{margin:0;padding:14px;overflow-x:auto;font-family:ui-monospace,Consolas,monospace;font-size:13.5px;line-height:1.8}
-.tip{display:flex;gap:14px;align-items:flex-start;background:var(--go-soft);border:1px solid var(--go);border-radius:14px;padding:14px 16px;margin-bottom:16px}
-.tip-gopher{width:52px;height:52px;flex-shrink:0}
+/* نکته گوفر پایانی: متن بالا، عکس خود گوفر زیرش (وسط‌چین) — مثل نسخه‌های قدیمی */
+.tip{display:flex;flex-direction:column;gap:4px;background:var(--go-soft);border:1px solid var(--go);border-radius:14px;padding:14px 16px;margin-bottom:16px}
+.tip-text strong{color:var(--go-dark)}
+[data-theme="dark"] .tip-text strong{color:#7fd8ef}
 .tip p{margin:4px 0 0;font-size:calc(var(--text-fs)*.92)}
+.tip-gopher-below{display:block;width:64px;height:64px;margin:10px auto 0;flex-shrink:0}
 .exercise{background:var(--surface2);border:1px dashed var(--border);border-radius:14px;padding:14px 16px;margin-bottom:20px}
 .exercise p{margin:6px 0 0;font-size:calc(var(--text-fs)*.92)}
 .lesson-nav{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
@@ -133,12 +146,13 @@ main{max-width:960px;margin:0 auto;padding:0 20px 40px}
 #doneBtn.done{background:var(--ok);box-shadow:none}
 
 /* نکته گوفر درون‌متنی + قطعه‌کدهای کوچک داخل متن درس */
-.tip-inline{display:flex;gap:10px;align-items:flex-start;background:var(--go-soft);border:1px solid var(--go);
+.tip-inline{display:flex;flex-direction:column;gap:2px;background:var(--go-soft);border:1px solid var(--go);
   border-radius:12px;padding:10px 14px;margin:14px 0}
-.tip-inline strong{flex-shrink:0;color:var(--go-dark);font-size:calc(var(--text-fs)*.9)}
+.tip-inline strong{color:var(--go-dark);font-size:calc(var(--text-fs)*.9)}
 [data-theme="dark"] .tip-inline strong{color:#7fd8ef}
 .tip-inline p{margin:0;font-size:calc(var(--text-fs)*.92)}
-.code-sample{background:var(--code-bg);border-radius:12px;overflow:hidden;margin:14px 0}
+.tip-inline .tip-gopher-below{width:48px;height:48px;margin:8px auto 0}
+.code-sample{background:var(--code-bg);border:1px solid var(--code-border);border-radius:12px;overflow:hidden;margin:14px 0}
 .code-sample pre{margin:0;padding:14px;overflow-x:auto}
 .code-sample code{font-family:ui-monospace,'Cascadia Code',Consolas,'DejaVu Sans Mono',monospace;font-size:13px;line-height:1.8;color:var(--code-text);white-space:pre}
 .output-sample{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px 14px;
@@ -162,6 +176,13 @@ main{max-width:960px;margin:0 auto;padding:0 20px 40px}
 .quiz-why{margin:10px 0 6px;font-size:calc(var(--text-fs)*.88);color:var(--muted)}
 .quiz-why strong{color:var(--ok)}
 .quiz-why.wrong-why strong{color:var(--danger)}
+/* کوییز مرحله‌ای: فقط یک سوال در هر لحظه */
+.quiz-progress{margin:0 0 8px;font-size:calc(var(--text-fs)*.88);color:var(--go-dark);font-weight:500}
+[data-theme="dark"] .quiz-progress{color:#7fd8ef}
+.quiz-next{margin-top:12px;text-align:left}
+.quiz-next .btn{width:100%}
+.quiz-result{text-align:center;padding:18px 8px 8px}
+.quiz-result p{font-size:calc(var(--lesson-fs)*1.1);font-weight:700;margin:0 0 14px}
 
 /* صفحه تنظیمات */
 .settings{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:26px;box-shadow:var(--shadow);margin-top:8px}
