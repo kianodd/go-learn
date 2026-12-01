@@ -9,6 +9,19 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<script>
+/* اعمال فوری تم و سایز فونت ذخیره‌شده، قبل از رندر — بدون چشمک تم اشتباه */
+(function () {
+  try {
+    var t = localStorage.getItem('golearn-theme-v1');
+    var resolved = (t === 'dark' || t === 'light') ? t
+      : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    document.documentElement.setAttribute('data-theme', resolved);
+    var f = localStorage.getItem('golearn-font-size-v1');
+    document.documentElement.setAttribute('data-font-size', (f === 'small' || f === 'large') ? f : 'medium');
+  } catch (e) {}
+})();
+</script>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -50,7 +63,7 @@
       <svg viewBox="0 0 44 44"><circle class="ring-bg" cx="22" cy="22" r="18"/><circle class="ring-fg" id="ringFg" cx="22" cy="22" r="18"/></svg>
       <span id="ringPct">۰٪</span>
     </div>
-    <button id="themeBtn" class="icon-btn" aria-label="تغییر تم">🌙</button>
+    <button id="settingsBtn" class="icon-btn" aria-label="تنظیمات">⚙️</button>
   </div>
 </header>
 
@@ -125,6 +138,65 @@
         </div>
       </div>
     </article>
+  </section>
+
+  <!-- نمای تنظیمات -->
+  <section id="settingsView" hidden>
+    <button class="btn ghost small" id="settingsBackBtn">→ بازگشت</button>
+    <div class="settings">
+      <div class="settings-head">
+        <svg class="settings-gopher"><use href="#gopher-face"/></svg>
+        <div>
+          <h2>تنظیمات</h2>
+          <p>تم و سایز فونت اپ را اینجا تنظیم کن؛ انتخاب‌هایت ذخیره می‌شود و حتی آفلاین هم می‌ماند.</p>
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <h3>تم</h3>
+        <p class="setting-desc">رنگ‌بندی اپ را انتخاب کن. «سیستم» یعنی با تم گوشی یا کامپیوترت هماهنگ شود.</p>
+        <div class="theme-options" role="radiogroup" aria-label="تم">
+          <button class="theme-option" data-theme-option="light" role="radio" aria-checked="false">
+            <span class="theme-preview preview-light"><span>آ</span><i></i><i></i></span>
+            <strong>روشن</strong><small>پس‌زمینه سفید</small>
+          </button>
+          <button class="theme-option" data-theme-option="dark" role="radio" aria-checked="false">
+            <span class="theme-preview preview-dark"><span>آ</span><i></i><i></i></span>
+            <strong>تاریک</strong><small>پس‌زمینه تیره</small>
+          </button>
+          <button class="theme-option" data-theme-option="system" role="radio" aria-checked="false">
+            <span class="theme-preview preview-system"><span>آ</span><i></i><i></i></span>
+            <strong>سیستم</strong><small>هماهنگ با دستگاه</small>
+          </button>
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <h3>سایز فونت</h3>
+        <p class="setting-desc">اندازه متن درس‌ها و متن اصلی اپ. اندازه کدها ثابت می‌ماند تا خوانا بمانند.</p>
+        <div class="font-options" role="radiogroup" aria-label="سایز فونت">
+          <button class="font-option" data-font-option="small" role="radio" aria-checked="false">
+            <strong>کوچک</strong>
+            <span class="font-preview-text" style="font-size:13px">متن نمونه درس</span>
+          </button>
+          <button class="font-option" data-font-option="medium" role="radio" aria-checked="false">
+            <strong>متوسط</strong>
+            <span class="font-preview-text" style="font-size:15px">متن نمونه درس</span>
+          </button>
+          <button class="font-option" data-font-option="large" role="radio" aria-checked="false">
+            <strong>بزرگ</strong>
+            <span class="font-preview-text" style="font-size:18px">متن نمونه درس</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <h3>به‌روزرسانی</h3>
+        <p class="setting-desc">نسخه نصب‌شده روی دستگاهت: <strong id="installedVersion">…</strong></p>
+        <button class="btn primary" id="checkUpdateBtn">بررسی و اعمال به‌روزرسانی</button>
+        <p id="updateStatus" class="update-status" role="status"></p>
+      </div>
+    </div>
   </section>
 
   <div id="test-results" hidden></div>
