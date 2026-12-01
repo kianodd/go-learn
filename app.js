@@ -360,6 +360,7 @@
     lessonView.hidden = true;
     settingsView.hidden = false;
     syncSettingOptions();
+    syncRefreshUI();
     $('installedVersion').textContent = window.APP_VERSION ? 'نسخه ' + window.APP_VERSION : '—';
     window.scrollTo(0, 0);
     try { history.replaceState(null, '', '#settings'); } catch (e) {}
@@ -379,6 +380,7 @@
     if (!currentLesson) return;
     if (done[currentLesson.id]) delete done[currentLesson.id]; else done[currentLesson.id] = true;
     saveDone(); syncDoneBtn(); updateProgress();
+    syncSaveSoon(); // اگر کد سینک دارد، پیشرفت کمی بعد به سرور می‌رود
   });
   // دکمه‌های «درس قبلی/بعدی» حذف شده‌اند؛ ناوبری فقط «بازگشت به لیست آموزش‌ها» است.
   $('copyBtn').addEventListener('click', function () {
@@ -404,6 +406,200 @@
   });
 
   if (window.APP_VERSION) $('appVersion').textContent = window.APP_VERSION;
+
+  /* ---------- همگام‌سازی پیشرفت با کد عددی (TiDB Data Service) ----------
+     Data App جدا «golearn-sync» با دو endpoint ثابت (get/save) و کلید
+     ReadAndWrite همان اپ؛ کلید به دیتابیس devx دسترسی ندارد و endpointها
+     فقط همین دو SQL ثابت را اجرا می‌کنند، پس کسی با کلید نمی‌تواند جدول
+     دیگری را بخواند یا SQL دلخواه بزند. کد ۸ رقمی فقط کلید جست‌وجوست؛
+     هر کس کد را داشته باشد می‌تواند آن پیشرفت را ببیند/عوض کند. */
+  var SYNC_CODE_KEY = 'golearn-sync-code-v1';
+  var SYNC_UPDATED_KEY = 'golearn-sync-updated-v1';
+  var SYNC_CONFIG = { appId: 'dataapp-QIddLhxy', pub: '03LS8CP0', priv: '23aa88f6-f8ea-471a-9f39-dc8cb6f93e88' };
+  var SYNC_BASE = 'https://ap-southeast-1.data.tidbcloud.com/api/v1beta/app/';
+  var syncCode = '';
+  try { syncCode = localStorage.getItem(SYNC_CODE_KEY) || ''; } catch (e) {}
+  function faToEnDigits(s) {
+    return String(s || '').replace(/[۰-۹]/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'.indexOf(d); })
+      .replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); });
+  }
+  function normalizeCode(s) {
+    var c = faToEnDigits(s).replace(/\D/g, '');
+    return c.length === 8 ? c : '';
+  }
+  function generateCode() {
+    var buf = new Uint32Array(1);
+    if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(buf);
+    else buf[0] = Math.floor(Math.random() * 4294967295);
+    return String(10000000 + (buf[0] % 90000000));
+  }
+  function buildPayload() {
+    var ids = Object.keys(done).map(Number).filter(function (n) { return n >= 1 && n <= 150; }).sort(function (a, b) { return a - b; });
+    return { v: 1, completed: ids, theme: savedThemeSetting, font: savedFontSize, updatedAt: new Date().toISOString() };
+  }
+  function mergePayload(local, remote) {
+    var out = { v: 1, completed: [], theme: local.theme, font: local.font, updatedAt: local.updatedAt };
+    var set = {};
+    (local.completed || []).concat(remote.completed || []).forEach(function (id) { if (id >= 1 && id <= 150) set[id] = true; });
+    out.completed = Object.keys(set).map(Number).sort(function (a, b) { return a - b; });
+    if (remote.updatedAt && (!local.updatedAt || remote.updatedAt > local.updatedAt)) {
+      if (remote.theme) out.theme = remote.theme;
+      if (remote.font) out.font = remote.font;
+      out.updatedAt = remote.updatedAt;
+    }
+    return out;
+  }
+  function applyPayload(p) {
+    done = {};
+    (p.completed || []).forEach(function (id) { done[id] = true; });
+    saveDone();
+    if (p.theme && ['light', 'dark', 'system'].indexOf(p.theme) !== -1) applyThemeSetting(p.theme);
+    if (p.font && FONT_SIZES.indexOf(p.font) !== -1) applyFontSize(p.font);
+    try { localStorage.setItem(SYNC_UPDATED_KEY, p.updatedAt || ''); } catch (e) {}
+    updateProgress();
+    if (!$('lessonView').hidden && currentLesson) syncDoneBtn();
+    if (!$('homeView').hidden) renderHome();
+  }
+  function syncSetStatus(msg, kind) {
+    var el = $('syncStatus');
+    if (!el) return;
+    el.textContent = msg;
+    el.className = 'update-status ' + (kind || 'info');
+  }
+  function syncRefreshUI() {
+    var has = !!syncCode;
+    $('syncNoCode').hidden = has;
+    $('syncHasCode').hidden = !has;
+    if (has) $('syncCodeShown').textContent = fa(syncCode);
+  }
+  function syncCall(path, params) {
+    var isSave = path === '/sync/save';
+    var url = SYNC_BASE + SYNC_CONFIG.appId + '/endpoint' + path;
+    var opts = { method: isSave ? 'POST' : 'GET',
+      headers: { Authorization: 'Basic ' + btoa(SYNC_CONFIG.pub + ':' + SYNC_CONFIG.priv) } };
+    if (isSave) {
+      opts.headers['Content-Type'] = 'application/json';
+      opts.body = JSON.stringify(params);
+    } else {
+      url += '?' + Object.keys(params).map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(params[k]); }).join('&');
+    }
+    return fetch(url, opts)
+      .then(function (res) { return res.text().then(function (text) {
+        var json = null; try { json = JSON.parse(text); } catch (e) {}
+        if (!res.ok) throw new Error('سرور ' + res.status);
+        var d = (json && json.data) || {};
+        if (d.result && d.result.code && Number(d.result.code) !== 200) throw new Error('سرور ' + d.result.code);
+        return Array.isArray(d.rows) ? d.rows : [];
+      }); });
+  }
+  function syncSave(code, payload) {
+    var body = JSON.stringify(payload);
+    if (body.length > 10000) return Promise.reject(new Error('پیشرفت خیلی بزرگ است'));
+    return syncCall('/sync/save', { code: code, data: body }).then(function () {
+      try { localStorage.setItem(SYNC_UPDATED_KEY, payload.updatedAt); } catch (e) {}
+    });
+  }
+  function syncLoadRemote(code) {
+    return syncCall('/sync/get', { code: code }).then(function (rows) {
+      if (!rows.length) return null;
+      var raw = rows[0].data;
+      if (typeof raw === 'string') { try { return JSON.parse(raw); } catch (e) { return null; } }
+      return raw;
+    });
+  }
+  function syncSaveQuiet() {
+    if (!syncCode || !SYNC_CONFIG.appId || SYNC_CONFIG.appId === 'SYNC_APP_ID') return;
+    syncSave(syncCode, buildPayload()).catch(function () { /* خطا فقط در تنظیمات نشان داده می‌شود */ });
+  }
+  var syncSaveTimer = null;
+  function syncSaveSoon() {
+    if (syncSaveTimer) clearTimeout(syncSaveTimer);
+    syncSaveTimer = setTimeout(syncSaveQuiet, 1200);
+  }
+  function syncLoadIntoApp(code) {
+    syncSetStatus('در حال بارگذاری پیشرفت…', 'info');
+    return syncLoadRemote(code).then(function (remote) {
+      if (!remote) { syncSetStatus('کدی با این شماره پیدا نشد. شماره را دوباره چک کن.', 'error'); return false; }
+      var local = buildPayload();
+      try { local.updatedAt = localStorage.getItem(SYNC_UPDATED_KEY) || local.updatedAt; } catch (e) {}
+      var merged = mergePayload(local, remote);
+      applyPayload(merged);
+      if (JSON.stringify(merged.completed) !== JSON.stringify(remote.completed) ||
+          merged.theme !== remote.theme || merged.font !== remote.font) {
+        syncSave(code, merged).catch(function () {});
+      }
+      syncSetStatus('پیشرفت لود شد ✓ — ' + fa(merged.completed.length) + ' درس کامل شده.', 'ok');
+      return true;
+    }).catch(function () {
+      syncSetStatus('بارگذاری ممکن نشد — به اینترنت وصل نیستی یا سرور در دسترس نیست.', 'error');
+      return false;
+    });
+  }
+  function syncCreateCode() {
+    syncSetStatus('در حال ساختن کد…', 'info');
+    var btn = $('syncCreateBtn');
+    btn.disabled = true;
+    var tries = 0;
+    function attempt() {
+      var code = generateCode();
+      tries++;
+      return syncLoadRemote(code).then(function (existing) {
+        if (existing) {
+          if (tries >= 5) throw new Error('busy');
+          return attempt();
+        }
+        return syncSave(code, buildPayload()).then(function () {
+          syncCode = code;
+          try { localStorage.setItem(SYNC_CODE_KEY, code); } catch (e) {}
+          syncRefreshUI();
+          syncSetStatus('کد تو ساخته شد: ' + fa(code) + ' — آن را نگه دار؛ با همین کد روی دستگاه دیگر پیشرفتت لود می‌شود.', 'ok');
+        });
+      });
+    }
+    return attempt().catch(function () {
+      syncSetStatus('ساختن کد ممکن نشد — اینترنت را چک کن و دوباره تلاش کن.', 'error');
+    }).then(function () { btn.disabled = false; });
+  }
+  $('syncCreateBtn').addEventListener('click', syncCreateCode);
+  $('syncLoadBtn').addEventListener('click', function () {
+    var code = normalizeCode($('syncCodeInput').value);
+    if (!code) { syncSetStatus('کد باید ۸ رقم باشد.', 'error'); return; }
+    syncLoadIntoApp(code).then(function (ok) {
+      if (ok) {
+        syncCode = code;
+        try { localStorage.setItem(SYNC_CODE_KEY, code); } catch (e) {}
+        syncRefreshUI();
+      }
+    });
+  });
+  $('syncSaveBtn').addEventListener('click', function () {
+    syncSetStatus('در حال ذخیره…', 'info');
+    syncSave(syncCode, buildPayload()).then(function () {
+      syncSetStatus('پیشرفت ذخیره شد ✓ — حالا با همین کد روی دستگاه دیگر لود می‌شود.', 'ok');
+    }).catch(function () {
+      syncSetStatus('ذخیره ممکن نشد — اینترنت را چک کن و دوباره تلاش کن.', 'error');
+    });
+  });
+  $('syncReloadBtn').addEventListener('click', function () { syncLoadIntoApp(syncCode); });
+  $('syncUnlinkBtn').addEventListener('click', function () {
+    if (!window.confirm('اتصال این دستگاه از کد قطع شود؟ پیشرفت روی سرور می‌ماند و با همان کد دوباره می‌توانی وصل شوی.')) return;
+    syncCode = '';
+    try { localStorage.removeItem(SYNC_CODE_KEY); } catch (e) {}
+    syncRefreshUI();
+    syncSetStatus('از کد جدا شدی؛ برای سینک دوباره کد را بزن یا کد جدید بساز.', 'info');
+  });
+  syncRefreshUI();
+  /* اگر قبلاً کد دارد، در شروع یک بار پیشرفت را از سرور بگیر و ادغام کن */
+  if (syncCode) {
+    syncLoadRemote(syncCode).then(function (remote) {
+      if (!remote) return;
+      var local = buildPayload();
+      try { local.updatedAt = localStorage.getItem(SYNC_UPDATED_KEY) || local.updatedAt; } catch (e) {}
+      var merged = mergePayload(local, remote);
+      if (JSON.stringify(merged) !== JSON.stringify(local)) applyPayload(merged);
+    }).catch(function () {});
+  }
+  window.__sync = { normalizeCode: normalizeCode, generateCode: generateCode, buildPayload: buildPayload, mergePayload: mergePayload };
 
   /* ---------- بررسی و اعمال به‌روزرسانی (فقط در تنظیمات) ---------- */
   function setUpdateStatus(msg, kind) {
@@ -745,6 +941,23 @@
           return ok;
         } catch (e) { return false; }
       })());
+      /* تست سینک با کد عددی (توابع خالص؛ بدون تماس شبکه) */
+      t('سینک: ارقام فارسی کد به انگلیسی تبدیل می‌شوند', window.__sync.normalizeCode('۱۲۳۴۵۶۷۸') === '12345678');
+      t('سینک: کد کوتاه یا ناقص رد می‌شود', window.__sync.normalizeCode('1234') === '' && window.__sync.normalizeCode('') === '');
+      t('سینک: کد ساخته‌شده ۸ رقمی است', /^\d{8}$/.test(window.__sync.generateCode()));
+      t('سینک: ادغام پیشرفت، اجتماع درس‌هاست', (function () {
+        var m = window.__sync.mergePayload(
+          { completed: [1, 2], theme: 'light', font: 'medium', updatedAt: '2026-12-01T10:00:00.000Z' },
+          { completed: [2, 3], theme: 'dark', font: 'large', updatedAt: '2026-12-01T11:00:00.000Z' });
+        return JSON.stringify(m.completed) === '[1,2,3]' && m.theme === 'dark' && m.font === 'large';
+      })());
+      t('سینک: تنظیمات قدیمی‌تر روی محلی نمی‌نشیند', (function () {
+        var m = window.__sync.mergePayload(
+          { completed: [1], theme: 'dark', font: 'large', updatedAt: '2026-12-01T11:00:00.000Z' },
+          { completed: [2], theme: 'light', font: 'small', updatedAt: '2026-12-01T10:00:00.000Z' });
+        return m.theme === 'dark' && m.font === 'large' && JSON.stringify(m.completed) === '[1,2]';
+      })());
+      t('سینک: بخش سینک در تنظیمات هست', !!$('syncCodeInput') && !!$('syncCreateBtn') && !!$('syncLoadBtn') && !!$('syncStatus'));
       applyThemeSetting(theme0 === 'dark' ? 'dark' : (theme0 === 'light' ? 'light' : 'system'));
       showHome();
       finish();
