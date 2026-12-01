@@ -132,6 +132,37 @@ main{max-width:960px;margin:0 auto;padding:0 20px 40px}
 .nav-btns{display:flex;gap:8px}
 #doneBtn.done{background:var(--ok);box-shadow:none}
 
+/* نکته گوفر درون‌متنی + قطعه‌کدهای کوچک داخل متن درس */
+.tip-inline{display:flex;gap:10px;align-items:flex-start;background:var(--go-soft);border:1px solid var(--go);
+  border-radius:12px;padding:10px 14px;margin:14px 0}
+.tip-inline strong{flex-shrink:0;color:var(--go-dark);font-size:calc(var(--text-fs)*.9)}
+[data-theme="dark"] .tip-inline strong{color:#7fd8ef}
+.tip-inline p{margin:0;font-size:calc(var(--text-fs)*.92)}
+.code-sample{background:var(--code-bg);border-radius:12px;overflow:hidden;margin:14px 0}
+.code-sample pre{margin:0;padding:14px;overflow-x:auto}
+.code-sample code{font-family:ui-monospace,'Cascadia Code',Consolas,'DejaVu Sans Mono',monospace;font-size:13px;line-height:1.8;color:var(--code-text);white-space:pre}
+.output-sample{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px 14px;
+  margin:-6px 0 14px;overflow-x:auto;font-family:ui-monospace,Consolas,monospace;font-size:13px;line-height:1.8;white-space:pre}
+
+/* کوییز */
+.quiz{background:var(--surface2);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:20px}
+.quiz-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.quiz-head span{font-size:calc(var(--text-fs)*.88);color:var(--muted);font-weight:500}
+.quiz-note{color:var(--muted);font-size:calc(var(--text-fs)*.86);margin:6px 0 12px}
+.quiz-q{border-top:1px solid var(--border);padding:14px 0 4px}
+.quiz-q:first-of-type{border-top:0}
+.quiz-q p{margin:0 0 10px;font-weight:500}
+.quiz-opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.quiz-opt{text-align:right;background:var(--surface);border:1px solid var(--border);border-radius:10px;
+  padding:9px 13px;font-size:calc(var(--text-fs)*.92);color:var(--text);line-height:1.7}
+.quiz-opt:hover:not(:disabled){border-color:var(--go)}
+.quiz-opt:disabled{cursor:default;opacity:.75}
+.quiz-opt.correct{border-color:var(--ok);background:rgba(29,158,108,.13);opacity:1;font-weight:500}
+.quiz-opt.wrong{border-color:var(--danger);background:rgba(192,57,43,.1);opacity:1}
+.quiz-why{margin:10px 0 6px;font-size:calc(var(--text-fs)*.88);color:var(--muted)}
+.quiz-why strong{color:var(--ok)}
+.quiz-why.wrong-why strong{color:var(--danger)}
+
 /* صفحه تنظیمات */
 .settings{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:26px;box-shadow:var(--shadow);margin-top:8px}
 .settings-head{display:flex;gap:16px;align-items:center;margin-bottom:8px}
