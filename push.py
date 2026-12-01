@@ -10,66 +10,30 @@ import base64, hashlib, json, os, re, subprocess, sys, time, urllib.request
 GH = os.path.expanduser('~/workspace/custom-connectors/custom.github-pat/bin/gh.py')
 REPO = 'kianodd/go-learn'
 ROOT = os.path.dirname(os.path.abspath(__file__))
-FILES = ['index.html', 'README.md', 'version.json', 'styles.css', 'app.js', 'lessons.js',
+# لیست فایل‌ها نیمه‌داینامیک است: فایل‌های هسته ثابت‌اند، ولی فونت‌ها/آیکون‌ها/
+# عکس‌ها از روی دیسک جمع می‌شوند تا عکس جدید آینده هم خودکار آپلود و در
+# precache (tools/build-sw.py) بیاید و دستی جا نماند. متادیتای images/*.json
+# (خروجی ابزار تولید تصویر) عکس نیست و آپلود نمی‌شود.
+CORE_FILES = ['index.html', 'README.md', 'version.json', 'styles.css', 'app.js', 'lessons.js',
          'js/version.js',
-         'fonts/Vazirmatn-Regular.woff2', 'fonts/Vazirmatn-Medium.woff2', 'fonts/Vazirmatn-Bold.woff2',
          'manifest.webmanifest', 'sw.js',
-         'images/gopher-official.png',
-         'images/cover-01.jpg',
-         'images/cover-02.jpg',
-         'images/cover-03.jpg',
-         'images/cover-04.jpg',
-         'images/cover-05.jpg',
-         'images/cover-06.jpg',
-         'images/cover-07.jpg',
-         'images/cover-08.jpg',
-         'images/cover-09.jpg',
-         'images/cover-10.jpg',
-         'images/cover-11.jpg',
-         'images/cover-12.jpg',
-         'images/cover-13.jpg',
-         'images/cover-14.jpg',
-         'images/cover-15.jpg',
-         'images/cover-16.jpg',
-         'images/cover-17.jpg',
-         'images/cover-18.jpg',
-         'images/cover-19.jpg',
-         'images/cover-20.jpg',
-         'images/cover-21.jpg',
-         'images/cover-22.jpg',
-         'images/cover-23.jpg',
-         'images/cover-24.jpg',
-         'images/cover-25.jpg',
-         'images/cover-26.jpg',
-         'images/cover-27.jpg',
-         'images/cover-28.jpg',
-         'images/cover-29.jpg',
-         'images/cover-30.jpg',
-         'images/cover-31.jpg',
-         'images/cover-32.jpg',
-         'images/cover-33.jpg',
-         'images/cover-34.jpg',
-         'images/cover-35.jpg',
-         'images/cover-36.jpg',
-         'images/cover-37.jpg',
-         'images/cover-38.jpg',
-         'images/cover-39.jpg',
-         'images/cover-40.jpg',
-         'images/cover-41.jpg',
-         'images/cover-42.jpg',
-         'images/cover-43.jpg',
-         'images/cover-44.jpg',
-         'images/cover-45.jpg',
-         'images/cover-46.jpg',
-         'images/cover-47.jpg',
-         'images/cover-48.jpg',
-         'images/cover-49.jpg',
-         'images/cover-50.jpg',
-         'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png',
          'tests/smoke.test.js', 'tools/build-lessons.py', 'tools/build-icons.py',
          'tools/assemble.py', 'tools/batch1.py', 'tools/batch2.py', 'tools/batch3.py',
-         'tools/batch4.py', 'tools/batch5.py', 'LESSON_STYLE.md',
+         'tools/batch4.py', 'tools/batch5.py', 'tools/build-sw.py', 'LESSON_STYLE.md',
          'push.py', 'tools/verify-live.py']
+
+
+def build_file_list():
+    files = list(CORE_FILES)
+    for d, exts in (('fonts', ('.woff2',)), ('icons', ('.png',)),
+                    ('images', ('.jpg', '.jpeg', '.png'))):
+        for name in sorted(os.listdir(os.path.join(ROOT, d))):
+            if name.lower().endswith(exts):
+                files.append(f'{d}/{name}')
+    return files
+
+
+FILES = build_file_list()
 
 def bump_version():
     vpath = os.path.join(ROOT, 'js/version.js')
