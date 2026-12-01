@@ -462,7 +462,7 @@
       el.setAttribute('data-fails', String(results.filter(function (r) { return r.indexOf('FAIL') === 0; }).length));
       document.title = 'TESTS ' + (results.some(function (r) { return r.indexOf('FAIL') === 0; }) ? 'FAILED' : 'PASSED');
     }
-    t('تعداد درس‌ها ۵۰ است', LESSONS.length === 50);
+    t('تعداد درس‌ها ۱۵۰ است', LESSONS.length === 150);
     t('تعداد فصل‌ها ۸ است', CHAPTERS.length === 8);
     t('همه درس‌ها عنوان دارند', LESSONS.every(function (l) { return l.title && l.title.length > 2; }));
     t('همه درس‌ها متن آموزشی دارند', LESSONS.every(function (l) { return l.body && l.body.length > 80; }));
@@ -611,7 +611,7 @@
       document.querySelector('.quiz-progress').textContent.indexOf('۱ از ۳') !== -1 &&
       $('quizScore').textContent.indexOf('سوال ۱ از ۳') !== -1);
     t('کوییز در پروگرس ترکر حساب نمی‌شود', doneCount() === doneBeforeQuiz);
-    t('همه ۵۰ درس کوییز ۳ سواله دارند', LESSONS.every(function (l) {
+    t('همه ۱۵۰ درس کوییز ۳ سواله دارند', LESSONS.every(function (l) {
       return l.quiz && l.quiz.length === 3 && l.quiz.every(function (it) {
         return it.options && it.options.length === 4 && it.answer >= 0 && it.answer <= 3 && it.why;
       });
@@ -674,7 +674,7 @@
       })());
       t('همه کارت‌های صفحه اول عکس عنوان همان درس را دارند', (function () {
         var cards = document.querySelectorAll('.lesson-card');
-        if (cards.length !== 50) return false;
+        if (cards.length !== 150) return false;
         for (var i = 0; i < cards.length; i++) {
           var id = cards[i].getAttribute('data-lesson-id');
           var img = cards[i].querySelector('img.lesson-card-cover');
