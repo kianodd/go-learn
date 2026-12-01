@@ -161,11 +161,16 @@ main{max-width:960px;margin:0 auto;padding:0 20px 40px}
 [data-theme="dark"] .tip-inline strong{color:#7fd8ef}
 .tip-inline p{margin:0;font-size:calc(var(--text-fs)*.92)}
 .tip-inline .tip-gopher-below{width:48px;height:48px;margin:8px auto 0}
-.code-sample{background:var(--code-bg);border:1px solid var(--code-border);border-radius:12px;overflow:hidden;margin:14px 0}
-.code-sample pre{margin:0;padding:14px;overflow-x:auto}
-.code-sample code{font-family:ui-monospace,'Cascadia Code',Consolas,'DejaVu Sans Mono',monospace;font-size:13px;line-height:1.8;color:var(--code-text);white-space:pre}
-.output-sample{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px 14px;
-  margin:-6px 0 14px;overflow-x:auto;font-family:ui-monospace,Consolas,monospace;font-size:13px;line-height:1.8;white-space:pre}
+/* قطعه‌کدهای درون‌متنی — دقیقاً همان استایل بلوک کد اصلی (.code-block): یک استایل واحد
+   برای همه بلوک‌های کد. علت باگ قبلی: قانون .lesson-body code (چیپ درون‌خطی با
+   display:inline-block و پس‌زمینه --surface2) روی <code> داخل pre هم می‌نشست؛
+   در تم تاریک فقط به‌اندازه طولانی‌ترین خط رنگ می‌شد (نیمه چپ فیروزه‌ای، نیمه راست
+   مشکی). پس <code> داخل pre حالا display:block با پس‌زمینه خالی است و پس‌زمینه
+   فقط از خود pre می‌آید؛ overflow-x:auto هم هست تا خط‌های بلند اسکرول بخورند نه اینکه بریده شوند. */
+.code-sample{background:var(--code-bg);border:1px solid var(--code-border);border-radius:14px;overflow-x:auto;margin:18px 0;padding:16px}
+.code-sample code{display:block;background:none;border:0;border-radius:0;padding:0;font-family:ui-monospace,'Cascadia Code',Consolas,'DejaVu Sans Mono',monospace;font-size:13.5px;line-height:1.8;color:var(--code-text);white-space:pre}
+.output-sample{background:var(--surface2);border:1px solid var(--border);border-radius:14px;padding:14px;
+  margin:-6px 0 14px;overflow-x:auto;font-family:ui-monospace,Consolas,monospace;font-size:13.5px;line-height:1.8;white-space:pre}
 
 /* کوییز */
 .quiz{background:var(--surface2);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:20px}
