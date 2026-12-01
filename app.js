@@ -16,6 +16,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var homeView = $('homeView'), lessonView = $('lessonView'), settingsView = $('settingsView');
   var currentLesson = null;
+  var lastLessonId = null; // درسی که کاربر تازه از آن به لیست برگشته (برای اسکرول + هایلایت)
   var searchTerm = '', levelFilter = 'all';
   var settingsReturn = { view: 'home', lessonId: null }; // جایی که با «بازگشت» از تنظیمات برمی‌گردیم
 
@@ -148,10 +149,13 @@
       list.forEach(function (l) {
         var b = document.createElement('button');
         b.className = 'lesson-card' + (done[l.id] ? ' done' : '');
-        b.innerHTML = '<span class="lesson-num">' + fa(l.id) + '</span>' +
+        b.setAttribute('data-lesson-id', l.id);
+        var cover = 'images/cover-' + String(l.id).padStart(2, '0') + '.jpg';
+        b.innerHTML = '<img class="lesson-card-cover" src="' + cover + '" alt="" loading="lazy">' +
+          '<span class="lesson-card-body"><span class="lesson-num">' + fa(l.id) + '</span>' +
           '<span><h3>' + l.title + '</h3><p>' + l.summary + '</p>' +
           '<span class="lvl">' + l.level + ' • ' + fa(l.min) + ' دقیقه</span></span>' +
-          (done[l.id] ? '<span class="check">✓</span>' : '');
+          (done[l.id] ? '<span class="check">✓</span>' : '') + '</span>';
         b.addEventListener('click', function () { openLesson(l.id); });
         grid.appendChild(b);
       });
@@ -162,10 +166,11 @@
   }
 
   /* ---------- نمای درس ---------- */
-  function openLesson(id) {
+  function openLesson(id, opts) {
     var l = lessonById(id);
     if (!l) return;
     currentLesson = l;
+    lastLessonId = id;
     var ch = CHAPTERS.find(function (c) { return c.id === l.ch; });
     $('lessonKicker').textContent = 'فصل ' + fa(l.ch) + ' — ' + (ch ? ch.title : '') + ' • درس ' + fa(l.id) + ' از ' + fa(LESSONS.length);
     $('lessonTitle').textContent = l.title;
@@ -184,13 +189,15 @@
     $('lessonTip').textContent = l.tip;
     $('lessonExercise').textContent = l.ex;
     syncDoneBtn();
-    $('prevBtn').disabled = id <= 1;
-    $('nextBtn').disabled = id >= LESSONS.length;
     homeView.hidden = true;
     settingsView.hidden = true;
     lessonView.hidden = false;
     window.scrollTo(0, 0);
-    try { history.replaceState(null, '', '#lesson-' + id); } catch (e) {}
+    // هر باز کردن درس یک ورودی تاریخچه می‌سازد تا دکمه برگشت مرورگر/گوشی هم به لیست برگردد
+    try {
+      if (opts && opts.push === false) history.replaceState({ view: 'lesson', id: id }, '', '#lesson-' + id);
+      else history.pushState({ view: 'lesson', id: id }, '', '#lesson-' + id);
+    } catch (e) {}
   }
   /* ---------- کوییز مرحله‌ای (فقط برای یادگیری؛ در پیشرفت حساب نمی‌شود) ----------
      در هر لحظه فقط یک سوال دیده می‌شود؛ بعد از جواب، «سوال بعدی» می‌آید و در انتها
@@ -284,15 +291,42 @@
     if (done[currentLesson.id]) { b.textContent = 'کامل کردی ✓ (لغو)'; b.classList.add('done'); }
     else { b.textContent = 'این درس را کامل کردم ✓'; b.classList.remove('done'); }
   }
-  function showHome() {
+  /* ---------- بازگشت به لیست آموزش‌ها ----------
+     دکمه‌های «درس بعدی/قبلی» حذف شده‌اند؛ تنها مسیر برگشت، دکمه «بازگشت به لیست
+     آموزش‌ها» است. بعد از برگشت، لیست به همان درس اسکرول می‌شود و کارتش با حلقه
+     مشخص می‌شود تا کاربر سریع درس بعدی را پیدا کند. */
+  function showHome(scrollToId) {
     lessonView.hidden = true;
     settingsView.hidden = true;
     homeView.hidden = false;
     currentLesson = null;
     renderHome();
     window.scrollTo(0, 0);
+    var target = scrollToId || lastLessonId;
+    if (target) {
+      var card = document.querySelector('.lesson-card[data-lesson-id="' + target + '"]');
+      if (card) {
+        try { card.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { card.scrollIntoView(); }
+        card.classList.add('just-visited');
+        setTimeout(function () { card.classList.remove('just-visited'); }, 2500);
+      }
+    }
     try { history.replaceState(null, '', location.pathname); } catch (e) {}
   }
+  function backToList() {
+    if (currentLesson) lastLessonId = currentLesson.id;
+    var hadLessonState = !!(window.history.state && window.history.state.view === 'lesson');
+    showHome(lastLessonId);
+    // ورودی تاریخچه‌ای که openLesson ساخته بود را مصرف کن تا انباشته نشود؛
+    // popstate بعدش دوباره showHome را صدا می‌زند (بی‌ضرر است).
+    if (hadLessonState) { try { history.back(); } catch (e) {} }
+  }
+  // دکمه برگشت مرورگر/گوشی: از درس به لیست (با اسکرول + هایلایت)، از لیست کاری نمی‌کند
+  window.addEventListener('popstate', function (e) {
+    var st = e.state;
+    if (st && st.view === 'lesson' && lessonById(st.id)) { openLesson(st.id, { push: false }); return; }
+    if (!lessonView.hidden || !settingsView.hidden) showHome(lastLessonId);
+  });
 
   /* ---------- نمای تنظیمات ---------- */
   function showSettings() {
@@ -309,21 +343,21 @@
   }
   function backFromSettings() {
     settingsView.hidden = true;
-    if (settingsReturn.view === 'lesson' && settingsReturn.lessonId) openLesson(settingsReturn.lessonId);
+    if (settingsReturn.view === 'lesson' && settingsReturn.lessonId) openLesson(settingsReturn.lessonId, { push: false });
     else showHome();
   }
   $('settingsBtn').addEventListener('click', showSettings);
   $('settingsBackBtn').addEventListener('click', backFromSettings);
 
-  $('homeBtn').addEventListener('click', showHome);
-  $('backBtn').addEventListener('click', showHome);
+  $('homeBtn').addEventListener('click', function () { if (currentLesson) backToList(); else showHome(); });
+  $('backBtn').addEventListener('click', backToList);
+  $('backToListBtn').addEventListener('click', backToList);
   $('doneBtn').addEventListener('click', function () {
     if (!currentLesson) return;
     if (done[currentLesson.id]) delete done[currentLesson.id]; else done[currentLesson.id] = true;
     saveDone(); syncDoneBtn(); updateProgress();
   });
-  $('prevBtn').addEventListener('click', function () { if (currentLesson && currentLesson.id > 1) openLesson(currentLesson.id - 1); });
-  $('nextBtn').addEventListener('click', function () { if (currentLesson && currentLesson.id < LESSONS.length) openLesson(currentLesson.id + 1); });
+  // دکمه‌های «درس قبلی/بعدی» حذف شده‌اند؛ ناوبری فقط «بازگشت به لیست آموزش‌ها» است.
   $('copyBtn').addEventListener('click', function () {
     var btn = $('copyBtn');
     var txt = currentLesson ? currentLesson.code : '';
@@ -438,6 +472,12 @@
     t('بدون سرریز افقی', document.documentElement.scrollWidth <= window.innerWidth + 1);
     t('هایلایتر کلمه کلیدی را رنگ می‌کند', highlight('package main').indexOf('tok-k') !== -1);
     openLesson(1);
+    t('دکمه‌های درس بعدی/قبلی حذف شده‌اند', !$('prevBtn') && !$('nextBtn'));
+    t('دکمه بازگشت به لیست آموزش‌ها بالا و پایین درس هست', (function () {
+      return $('backBtn') && $('backToListBtn') &&
+        $('backBtn').textContent.indexOf('لیست آموزش‌ها') !== -1 &&
+        $('backToListBtn').textContent.indexOf('لیست آموزش‌ها') !== -1;
+    })());
     t('عکس عنوان درس ۱ تنظیم شده است', (function () {
       var im = $('lessonCover');
       return im && im.getAttribute('src') === 'images/cover-01.jpg' && im.alt.indexOf(LESSONS[0].title) !== -1;
@@ -597,6 +637,25 @@
         $('lessonTitle').textContent === LESSONS[0].title);
       $('backBtn').click();
       t('بازگشت از درس به خانه', !$('homeView').hidden && $('lessonView').hidden);
+      t('بعد از برگشت، کارت درس ۱ هایلایت می‌شود', (function () {
+        var c = document.querySelector('.lesson-card[data-lesson-id="1"]');
+        return !!(c && c.classList.contains('just-visited'));
+      })());
+      t('همه کارت‌های صفحه اول عکس عنوان همان درس را دارند', (function () {
+        var cards = document.querySelectorAll('.lesson-card');
+        if (cards.length !== 50) return false;
+        for (var i = 0; i < cards.length; i++) {
+          var id = cards[i].getAttribute('data-lesson-id');
+          var img = cards[i].querySelector('img.lesson-card-cover');
+          if (!id || !img) return false;
+          if (img.getAttribute('src') !== 'images/cover-' + String(+id).padStart(2, '0') + '.jpg') return false;
+        }
+        return true;
+      })());
+      t('عکس کارت همان عکس نمای درس است', (function () {
+        var img = document.querySelector('.lesson-card[data-lesson-id="1"] img.lesson-card-cover');
+        return img && img.getAttribute('src') === 'images/cover-01.jpg';
+      })());
       $('searchInput').value = 'چنل';
       $('searchInput').dispatchEvent(new Event('input'));
       t('جست‌وجوی «چنل» نتیجه دارد', document.querySelectorAll('.lesson-card').length > 0);
@@ -612,7 +671,7 @@
   renderHome();
   if (location.hash.indexOf('#lesson-') === 0) {
     var n = parseInt(location.hash.replace('#lesson-', ''), 10);
-    if (n >= 1 && n <= LESSONS.length) openLesson(n);
+    if (n >= 1 && n <= LESSONS.length) openLesson(n, { push: false });
   }
   if (location.hash === '#settings') showSettings();
   if (location.search.indexOf('test=1') !== -1) { setTimeout(runTests, 50); }
