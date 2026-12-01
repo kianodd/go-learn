@@ -97,9 +97,13 @@ main{max-width:960px;margin:0 auto;padding:0 20px 40px}
 .chapter-progress .bar{width:110px;height:8px;background:var(--surface2);border:1px solid var(--border);border-radius:99px;overflow:hidden}
 .chapter-progress .bar i{display:block;height:100%;background:var(--go)}
 .lesson-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
-.lesson-card{display:flex;gap:12px;align-items:flex-start;text-align:right;background:var(--surface);border:1px solid var(--border);
-  border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow);cursor:pointer;color:var(--text);width:100%}
+.lesson-card{display:flex;flex-direction:column;gap:0;align-items:stretch;text-align:right;background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius);padding:0;overflow:hidden;box-shadow:var(--shadow);cursor:pointer;color:var(--text);width:100%}
 .lesson-card:hover{border-color:var(--go)}
+.lesson-card-cover{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:var(--surface2)}
+.lesson-card-body{display:flex;gap:12px;align-items:flex-start;text-align:right;padding:14px 16px}
+/* کارتی که کاربر همین‌تازه از درسش برگشته: حلقه گوفر تا سریع پیداش کند */
+.lesson-card.just-visited{box-shadow:0 0 0 3px var(--go),var(--shadow)}
 .lesson-num{flex-shrink:0;width:40px;height:40px;border-radius:12px;background:var(--go-soft);color:var(--go-dark);
   display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px}
 [data-theme="dark"] .lesson-num{color:#7fd8ef}
@@ -148,7 +152,6 @@ main{max-width:960px;margin:0 auto;padding:0 20px 40px}
 .exercise{background:var(--surface2);border:1px dashed var(--border);border-radius:14px;padding:14px 16px;margin-bottom:20px}
 .exercise p{margin:6px 0 0;font-size:calc(var(--text-fs)*.92)}
 .lesson-nav{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
-.nav-btns{display:flex;gap:8px}
 #doneBtn.done{background:var(--ok);box-shadow:none}
 
 /* نکته گوفر درون‌متنی + قطعه‌کدهای کوچک داخل متن درس */
@@ -251,5 +254,4 @@ main{max-width:960px;margin:0 auto;padding:0 20px 40px}
   main{padding:0 14px 32px}
   .lesson-nav{flex-direction:column;align-items:stretch}
   .lesson-nav .btn{width:100%}
-  .nav-btns .btn{flex:1}
 }
