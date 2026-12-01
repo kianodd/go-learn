@@ -707,11 +707,16 @@
       return b && b.getAttribute('src') === 'images/gopher-official.png' &&
         h && h.getAttribute('src') === 'images/gopher-official.png';
     })());
+    /* تست کامل‌کردن درس باید مستقل از وضعیت قبلی درس ۱ باشد: اگر درس ۱
+       از قبل (مثلاً از سینک) کامل شده، اول خالی‌اش کن و آخر برگردان */
+    var done1Before = !!done[1];
+    if (done[1]) { delete done[1]; saveDone(); syncDoneBtn(); updateProgress(); }
     var before = doneCount();
     if (!done[1]) { $('doneBtn').click(); }
     t('کامل‌کردن درس درصد را بالا می‌برد', doneCount() === before + 1 && $('ringPct').textContent.indexOf('٪') !== -1);
     if (done[1]) { $('doneBtn').click(); }
     t('لغو کامل‌کردن برمی‌گردد', doneCount() === before);
+    if (done1Before) { done[1] = true; saveDone(); syncDoneBtn(); updateProgress(); }
     /* تست عکس گوفر زیر نکته‌ها */
     t('همه نکته‌های درون‌متنی درس عکس گوفر زیرشان دارند', (function () {
       var tips = document.querySelectorAll('.tip-inline');
