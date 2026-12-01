@@ -21,8 +21,8 @@ t('۸ فصل', CHAPTERS.length === 8);
 t('شناسه‌ها یکتا و ۱ تا ۱۵۰', new Set(LESSONS.map(l => l.id)).size === 150 &&
   JSON.stringify([...LESSONS.map(l => l.id)].sort((a, b) => a - b)) === JSON.stringify([...Array(150)].map((_, i) => i + 1)));
 t('فصل‌ها ۱ تا ۸ و پیوسته', LESSONS.every(l => l.ch >= 1 && l.ch <= 8));
-t('تعداد درس هر فصل ۳ برابر شده: ۱۸/۱۸/۲۱/۱۵/۱۸/۱۸/۲۴/۱۸', (() => {
-  const want = {1: 18, 2: 18, 3: 21, 4: 15, 5: 18, 6: 18, 7: 24, 8: 18};
+t('تعداد درس هر فصل: ۱۸/۱۷/۲۲/۱۵/۱۸/۱۸/۲۴/۱۸', (() => {
+  const want = {1: 18, 2: 17, 3: 22, 4: 15, 5: 18, 6: 18, 7: 24, 8: 18};
   return CHAPTERS.every(c => LESSONS.filter(l => l.ch === c.id).length === want[c.id]);
 })());
 t('ترتیب درس‌ها با order-plan.json یکی است', (() => {
@@ -30,34 +30,69 @@ t('ترتیب درس‌ها با order-plan.json یکی است', (() => {
   const want = [].concat(plan['1'], plan['2'], plan['3'], plan['4'], plan['5'], plan['6'], plan['7'], plan['8']);
   return JSON.stringify(LESSONS.map(l => l.id)) === JSON.stringify(want);
 })());
-// قانون ترتیب (از ۱٫۳٫۱): در هر فصل شماره‌ها صعودی‌اند؛ تنها استثنا درس ۵۰
-// (پروژه نهایی) است که آخرین درس فصل ۸ و آخرین درس کل اپ می‌ماند.
-t('ترتیب: شماره‌ها در هر فصل صعودی‌اند (به‌جز درس ۵۰ که آخر فصل ۸ است)', (() => {
-  const byCh = {};
-  LESSONS.forEach(l => (byCh[l.ch] = byCh[l.ch] || []).push(l.id));
-  return Object.keys(byCh).every(ch => {
-    const ids = byCh[ch];
-    if (+ch === 8) return ids[ids.length - 1] === 50 &&
-      JSON.stringify(ids.slice(0, -1)) === JSON.stringify([...ids.slice(0, -1)].sort((a, b) => a - b));
-    return JSON.stringify(ids) === JSON.stringify([...ids].sort((a, b) => a - b));
-  });
+// قانون ترتیب (از ۱٫۴٫۰): شماره درس = ترتیب آموزشی واقعی (ساده‌به‌پیچیده)؛
+// درس‌ها در کل اپ دقیقاً ۱ تا ۱۵۰ به ترتیب نمایش‌اند و پروژه نهایی درس ۱۵۰ است.
+t('ترتیب: درس‌ها در کل اپ دقیقاً ۱ تا ۱۵۰ به ترتیب‌اند', (() => {
+  return LESSONS.every((l, i) => l.id === i + 1);
 })());
-t('ترتیب: درس ۵۰ (پروژه نهایی) آخرین درس کل اپ است',
-  LESSONS[LESSONS.length - 1].id === 50 && LESSONS[LESSONS.length - 1].title.indexOf('پروژه نهایی') !== -1);
-// افت سطح فقط در گذرهای مستندشده مجاز است: موضوع مستقل/ابزاری (مثل log یا
-// پکیج strings) یا دور دوم عمیق‌کننده (مثل چنل بافر‌دار بعد از Worker Pool)؛
-// اگر گذر جدیدی اضافه شد، این تست می‌افتد تا در LESSON_STYLE.md مستند شود.
-t('ترتیب: افت سطح فقط در ۱۵ گذر مستندشده است', (() => {
+t('ترتیب: درس ۱۵۰ (پروژه نهایی) آخرین درس کل اپ است',
+  LESSONS[LESSONS.length - 1].id === 150 && LESSONS[LESSONS.length - 1].title.indexOf('پروژه نهایی') !== -1);
+// افت سطح فقط در گذرهای مستندشده مجاز است: موضوع ساده جدید بعد از موضوع
+// متوسط (مثل مقدار صفر استراکت بعد از استراکت، یا strings بعد از مپ تودرتو)
+// یا پروژه پایانی فصل بعد از درس پیشرفته؛ اگر گذر جدیدی اضافه شد، این تست
+// می‌افتد تا در LESSON_STYLE.md مستند شود.
+t('ترتیب: افت سطح فقط در ۸ گذر مستندشده است', (() => {
   const lvl = { 'مبتدی': 0, 'متوسط': 1, 'پیشرفته': 2 };
-  const allow = new Set(['14->15', '19->75', '83->84', '87->88', '97->98',
-    '101->102', '36->111', '41->42', '44->123', '128->129', '132->133',
-    '135->136', '46->47', '140->141', '145->146']);
+  const allow = new Set(['41->42', '43->44', '53->54', '71->72',
+    '117->118', '122->123', '125->126', '131->132']);
   const drops = [];
   for (let i = 1; i < LESSONS.length; i++) {
     if (LESSONS[i].ch !== LESSONS[i - 1].ch) continue;
     if (lvl[LESSONS[i].level] < lvl[LESSONS[i - 1].level]) drops.push(LESSONS[i - 1].id + '->' + LESSONS[i].id);
   }
-  return drops.length === 15 && drops.every(d => allow.has(d));
+  return drops.length === 8 && drops.every(d => allow.has(d));
+})());
+// شماره‌گذاری دوباره ۱٫۴٫۰: نگاشت قدیم→جدید کامل و جایگشت است، و همه
+// ارجاع‌های «درس N» داخل متن‌ها به شماره‌های ۱ تا ۱۵۰ اشاره می‌کنند.
+t('شماره‌گذاری دوباره: renumber-map.json کامل و جایگشت است', (() => {
+  const map = JSON.parse(read('tools/renumber-map.json'));
+  const olds = Object.keys(map).map(Number).sort((a, b) => a - b);
+  const news = Object.values(map).map(v => v.new_id).sort((a, b) => a - b);
+  return olds.length === 150 && JSON.stringify(olds) === JSON.stringify([...Array(150)].map((_, i) => i + 1)) &&
+    JSON.stringify(news) === JSON.stringify([...Array(150)].map((_, i) => i + 1)) &&
+    Object.values(map).every(v => v.new_ch >= 1 && v.new_ch <= 8);
+})());
+t('شماره‌گذاری دوباره: RENUMBER_MAP در lessons.js با فایل نگاشت یکی است', (() => {
+  const map = JSON.parse(read('tools/renumber-map.json'));
+  const rm = ctx.window.RENUMBER_MAP;
+  return rm && Object.keys(map).every(k => rm[k] && rm[k].new_id === map[k].new_id && rm[k].new_ch === map[k].new_ch);
+})());
+t('شماره‌گذاری دوباره: ۱۴۸ درس شماره‌شان عوض شده و ۲ درس سر جایشان مانده‌اند', (() => {
+  const map = JSON.parse(read('tools/renumber-map.json'));
+  const changed = Object.keys(map).filter(k => map[k].new_id !== +k).length;
+  return changed === 148 && map['1'].new_id === 1 && map['2'].new_id === 2;
+})());
+t('شماره‌گذاری دوباره: ارجاع‌های «درس N» در متن‌ها همه ۱ تا ۱۵۰ هستند', (() => {
+  const fa = '۰۱۲۳۴۵۶۷۸۹';
+  const parse = s => parseInt([...s].map(c => fa.indexOf(c)).join(''));
+  let ok = true;
+  LESSONS.forEach(l => {
+    const text = JSON.stringify(l);
+    const re = /درس\s*([۰-۹]+)/g;
+    let m;
+    while ((m = re.exec(text))) { if (parse(m[1]) < 1 || parse(m[1]) > 150) ok = false; }
+  });
+  return ok;
+})());
+t('شماره‌گذاری دوباره: پروژه نهایی به Gin/GORM/Viper/Zap با شماره جدید ارجاع می‌دهد', (() => {
+  const last = LESSONS[LESSONS.length - 1];
+  return last.body.includes('درس ۱۱۵') && last.body.includes('درس ۱۲۰') &&
+    last.body.includes('درس ۱۲۷') && last.body.includes('درس ۱۳۰');
+})());
+t('مهاجرت پیشرفت: app.js پیشرفت قدیمی را با RENUMBER_MAP منتقل می‌کند', (() => {
+  const app = read('app.js');
+  return app.includes('golearn-renumber-migrated-1.4.0') && app.includes('RENUMBER_MAP') &&
+    app.includes('window.RENUMBER_MAP');
 })());
 t('عنوان‌ها یکتا هستند (۱۵۰ عنوان متفاوت)', new Set(LESSONS.map(l => l.title)).size === 150);
 t('همه درس‌ها: عنوان، خلاصه، متن، کد، خروجی/نکته/تمرین',
