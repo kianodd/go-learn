@@ -119,10 +119,18 @@ t('سو: precache همه فایل‌ها روی دیسک هست',
 t('سو: cache-first دارد', sw.includes('caches.match'));
 t('سو: نسخه کش مشخص است', /go-learn-v\d+\.\d+\.\d+/.test(sw));
 
-// نبود CDN در زمان اجرا
+// نبود CDN در زمان اجرا — به‌جز تنها URL خارجی مجاز: سرور سینک TiDB که
+// فقط وقتی کاربر کد سینک می‌سازد/می‌زند صدا زده می‌شود؛ بقیه اپ کاملاً آفلاین است
+var SYNC_HOST = 'https://ap-southeast-1.data.tidbcloud.com';
 for (const f of ['index.html', 'app.js', 'styles.css', 'sw.js']) {
   const src = read(f);
-  t(f + ': بدون URL خارجی', !/https?:\/\/(?!localhost|127\.0\.0\.1)[\w.-]+/.test(src));
+  let srcForUrl = src;
+  if (f === 'app.js') srcForUrl = srcForUrl.split(SYNC_HOST).join('');
+  t(f + ': بدون URL خارجی', !/https?:\/\/(?!localhost|127\.0\.0\.1)[\w.-]+/.test(srcForUrl));
+  if (f === 'app.js') {
+    const extUrls = src.match(/https?:\/\/(?!localhost|127\.0\.0\.1)[\w.-]+/g) || [];
+    t('app.js: تنها URL خارجی، سرور سینک TiDB است', extUrls.length === 1 && extUrls[0] === SYNC_HOST);
+  }
   // خط تست داخلی «هیچ undefined در رندر نیست» خودش کلمه را دارد؛ آن را کنار بگذار
   const cleaned = src.split('\n').filter(l => !l.includes("indexOf('undefined')")).join('\n');
   t(f + ': بدون undefined', !cleaned.includes('undefined'));
