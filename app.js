@@ -159,6 +159,10 @@
     $('lessonLevel').textContent = l.level;
     $('lessonTime').textContent = fa(l.min) + ' دقیقه';
     $('lessonBody').innerHTML = l.body;
+    $('lessonBody').querySelectorAll('pre.code-sample code').forEach(function (el) {
+      el.innerHTML = highlight(el.textContent);
+    });
+    renderQuiz(l);
     $('lessonCode').innerHTML = highlight(l.code);
     $('lessonOutput').textContent = l.out || '';
     $('outputBlock').style.display = l.out ? '' : 'none';
@@ -173,6 +177,57 @@
     window.scrollTo(0, 0);
     try { history.replaceState(null, '', '#lesson-' + id); } catch (e) {}
   }
+  /* ---------- کوییز (فقط برای یادگیری؛ در پیشرفت حساب نمی‌شود) ---------- */
+  function renderQuiz(l) {
+    var box = $('quizQuestions');
+    box.innerHTML = '';
+    $('quizScore').textContent = 'هنوز جواب ندادی';
+    var quiz = l.quiz || [];
+    var correct = 0, answered = 0;
+    quiz.forEach(function (item, qi) {
+      var qDiv = document.createElement('div');
+      qDiv.className = 'quiz-q';
+      var qText = document.createElement('p');
+      qText.textContent = fa(qi + 1) + '. ' + item.q;
+      qDiv.appendChild(qText);
+      var opts = document.createElement('div');
+      opts.className = 'quiz-opts';
+      var why = document.createElement('p');
+      why.className = 'quiz-why';
+      why.hidden = true;
+      item.options.forEach(function (opt, oi) {
+        var b = document.createElement('button');
+        b.className = 'quiz-opt';
+        b.type = 'button';
+        b.textContent = opt;
+        b.addEventListener('click', function () {
+          if (b.disabled) return;
+          answered++;
+          var isRight = oi === item.answer;
+          if (isRight) correct++;
+          opts.querySelectorAll('.quiz-opt').forEach(function (ob, oj) {
+            ob.disabled = true;
+            if (oj === item.answer) ob.classList.add('correct');
+          });
+          if (!isRight) b.classList.add('wrong');
+          why.innerHTML = '';
+          var mark = document.createElement('strong');
+          mark.textContent = isRight ? 'درست جواب دادی! ✓ ' : 'اشتباه شد — جواب درست مشخص شد. ';
+          why.appendChild(mark);
+          why.appendChild(document.createTextNode(item.why));
+          why.classList.toggle('wrong-why', !isRight);
+          why.hidden = false;
+          $('quizScore').textContent = fa(correct) + ' از ' + fa(quiz.length) + ' درست' +
+            (answered < quiz.length ? ' — ' + fa(quiz.length - answered) + ' سوال مانده' : '');
+        });
+        opts.appendChild(b);
+      });
+      qDiv.appendChild(opts);
+      qDiv.appendChild(why);
+      box.appendChild(qDiv);
+    });
+  }
+
   function syncDoneBtn() {
     var b = $('doneBtn');
     if (!currentLesson) return;
@@ -339,6 +394,35 @@
     t('کامل‌کردن درس درصد را بالا می‌برد', doneCount() === before + 1 && $('ringPct').textContent.indexOf('٪') !== -1);
     if (done[1]) { $('doneBtn').click(); }
     t('لغو کامل‌کردن برمی‌گردد', doneCount() === before);
+    /* تست کوییز */
+    var quizQs = document.querySelectorAll('.quiz-q');
+    t('کوییز درس ۳ سوال دارد', quizQs.length === 3);
+    t('هر سوال کوییز ۴ گزینه دارد', document.querySelectorAll('.quiz-q .quiz-opt').length === 12);
+    var doneBeforeQuiz = doneCount();
+    var q0opts = quizQs[0].querySelectorAll('.quiz-opt');
+    q0opts[LESSONS[0].quiz[0].answer].click();
+    t('جواب درست کوییز سبز و توضیح را نشان می‌دهد',
+      q0opts[LESSONS[0].quiz[0].answer].classList.contains('correct') &&
+      !quizQs[0].querySelector('.quiz-why').hidden &&
+      quizQs[0].querySelector('.quiz-why').textContent.indexOf(LESSONS[0].quiz[0].why.slice(0, 12)) !== -1);
+    t('امتیاز کوییز بعد از یک جواب درست', $('quizScore').textContent.indexOf('۱ از ۳ درست') !== -1);
+    var q1opts = quizQs[1].querySelectorAll('.quiz-opt');
+    var wrongIdx = (LESSONS[0].quiz[1].answer + 1) % 4;
+    q1opts[wrongIdx].click();
+    t('جواب غلط کوییز قرمز و جواب درست را مشخص می‌کند',
+      q1opts[wrongIdx].classList.contains('wrong') &&
+      q1opts[LESSONS[0].quiz[1].answer].classList.contains('correct') &&
+      !quizQs[1].querySelector('.quiz-why').hidden);
+    t('کوییز در پروگرس ترکر حساب نمی‌شود', doneCount() === doneBeforeQuiz);
+    t('همه ۵۰ درس کوییز ۳ سواله دارند', LESSONS.every(function (l) {
+      return l.quiz && l.quiz.length === 3 && l.quiz.every(function (it) {
+        return it.options && it.options.length === 4 && it.answer >= 0 && it.answer <= 3 && it.why;
+      });
+    }));
+    t('همه درس‌ها ۲ تا ۴ نکته گوفر دارند', LESSONS.every(function (l) {
+      var n = (l.body.match(/tip-inline/g) || []).length;
+      return n >= 1 && n <= 3 && !!l.tip;
+    }));
     var theme0 = document.documentElement.getAttribute('data-theme');
     t('دکمه تنظیمات در هدر هست و دکمه تم جدا نیست', !!$('settingsBtn') && !$('themeBtn'));
     t('هیچ کنترل تم/سایز فونت بیرون از تنظیمات نیست', (function () {
