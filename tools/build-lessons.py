@@ -15,6 +15,10 @@ CHAPTERS = [
 
 L = []
 def lesson(id, ch, title, level, min, summary, body, code, out, tip, ex, quiz):
+    # نکته گوفر: عکس رسمی گوفر دقیقاً زیر متن هر نکته درون‌متنی می‌آید (مثل نسخه‌های قدیمی).
+    # این جایگذاری در سازنده انجام می‌شود تا lessons.js هرگز دستی ویرایش نشود.
+    body = body.replace('</p></aside>',
+        '</p><img class="tip-gopher-below" src="images/gopher-official.png" alt="گوفر، مسکات Go" loading="lazy"></aside>')
     L.append({"id": id, "ch": ch, "title": title, "level": level, "min": min,
               "summary": summary, "body": body, "code": code, "out": out, "tip": tip, "ex": ex,
               "quiz": quiz})
@@ -1804,6 +1808,8 @@ for les in L:
     # نکته‌های گوفر: ۱ تا ۳ درون‌متنی + ۱ پایانی = مجموع ۲ تا ۴
     n_inline = les["body"].count('tip-inline')
     assert 1 <= n_inline <= 3, (les["id"], "tip-inline:", n_inline)
+    # عکس گوفر زیر هر نکته درون‌متنی: دقیقاً به تعداد نکته‌ها، نه کمتر و نه بیشتر
+    assert les["body"].count('tip-gopher-below') == n_inline, (les["id"], "عکس گوفر زیر نکته‌ها نیست")
     # حداقل یک قطعه‌کد درون‌متنی با خروجی
     assert les["body"].count('code-sample') >= 1, (les["id"], "code-sample ندارد")
     assert les["body"].count('output-sample') >= 1, (les["id"], "output-sample ندارد")
