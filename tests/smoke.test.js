@@ -219,10 +219,16 @@ t('کارت درس: CSS عکس کارت (۱۶:۹، کراپ) و هایلایت j
 t('کارت درس: عکس کارت همان فایل نمای درس است (نه عکس دیگر)',
   appSrc.includes("images/cover-' + String(l.id).padStart(2, '0') + '.jpg'"));
 // ناوبری جدید: فقط «بازگشت به لیست آموزش‌ها»، بدون درس بعدی/قبلی
-t('ناوبری: دکمه درس بعدی/قبلی در HTML و app.js نیست',
-  !html.includes('id="prevBtn"') && !html.includes('id="nextBtn"') &&
-  !html.includes('>درس بعدی<') && !html.includes('>درس قبلی<') &&
-  !appSrc.includes("$('prevBtn')") && !appSrc.includes("$('nextBtn')"));
+t('ناوبری: دکمه درس بعدی/قبلی در HTML و app.js نیست', (() => {
+  // دقت: app.js متغیر داخلی nextBtn برای «سوال بعدی» کوییز و ارجاع در خودِ تست
+  // مرورگر ($('prevBtn') در assert تست) را دارد؛ آن‌ها دکمه ناوبری درس نیستند.
+  // چیزی که نباید باشد: دکمه در HTML، برچسب «درس بعدی/قبلی» و سیم‌کشی رویداد/غیرفعال.
+  if (html.includes('id="prevBtn"') || html.includes('id="nextBtn"')) return false;
+  if (html.includes('>درس بعدی<') || html.includes('>درس قبلی<')) return false;
+  if (/prevBtn'\)\.(addEventListener|disabled)/.test(appSrc)) return false;
+  if (/nextBtn'\)\.(addEventListener|disabled)/.test(appSrc)) return false;
+  return true;
+})());
 t('ناوبری: دکمه بازگشت به لیست آموزش‌ها بالا و پایین درس هست',
   html.includes('id="backBtn"') && html.includes('id="backToListBtn"') &&
   (html.match(/بازگشت به لیست آموزش‌ها/g) || []).length >= 2);
