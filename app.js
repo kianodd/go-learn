@@ -21,11 +21,15 @@
 
   /* ---------- تم و سایز فونت (فقط در صفحه تنظیمات) ---------- */
   var THEME_KEY = 'golearn-theme-v1';
+  /* ---------- سایز فونت: ۵ پله با کنترل + / − در تنظیمات ---------- */
+  var FONT_SIZES = ['xs', 'small', 'medium', 'large', 'xl'];
+  var FONT_LABELS = { xs: 'خیلی کوچک', small: 'کوچک', medium: 'متوسط', large: 'بزرگ', xl: 'خیلی بزرگ' };
+  var FONT_PREVIEW_PX = { xs: '12px', small: '13px', medium: '15px', large: '18px', xl: '21px' };
   var savedThemeSetting = 'system', savedFontSize = 'medium';
   try { savedThemeSetting = localStorage.getItem(THEME_KEY) || 'system'; } catch (e) {}
   try { savedFontSize = localStorage.getItem(FONT_KEY) || 'medium'; } catch (e) {}
   if (savedThemeSetting !== 'light' && savedThemeSetting !== 'dark' && savedThemeSetting !== 'system') savedThemeSetting = 'system';
-  if (savedFontSize !== 'small' && savedFontSize !== 'medium' && savedFontSize !== 'large') savedFontSize = 'medium';
+  if (FONT_SIZES.indexOf(savedFontSize) === -1) savedFontSize = 'medium';
   // تست‌ها یا لینک قدیمی ممکن است تم را با ?theme= بدهند
   if (location.search.indexOf('theme=dark') !== -1) savedThemeSetting = 'dark';
   if (location.search.indexOf('theme=light') !== -1) savedThemeSetting = 'light';
@@ -40,6 +44,7 @@
     syncSettingOptions();
   }
   function applyFontSize(size, save) {
+    if (FONT_SIZES.indexOf(size) === -1) size = 'medium';
     savedFontSize = size;
     document.documentElement.setAttribute('data-font-size', size);
     if (save !== false) { try { localStorage.setItem(FONT_KEY, size); } catch (e) {} }
@@ -51,11 +56,14 @@
       b.classList.toggle('selected', on);
       b.setAttribute('aria-checked', on ? 'true' : 'false');
     });
-    document.querySelectorAll('[data-font-option]').forEach(function (b) {
-      var on = b.getAttribute('data-font-option') === savedFontSize;
-      b.classList.toggle('selected', on);
-      b.setAttribute('aria-checked', on ? 'true' : 'false');
-    });
+    /* استپر سایز فونت: نام پله فعلی + پیش‌نمایش با همان اندازه + غیرفعال در دو سر */
+    var idx = FONT_SIZES.indexOf(savedFontSize);
+    var label = $('fontCurrentLabel'), preview = $('fontCurrentPreview');
+    var minus = $('fontMinusBtn'), plus = $('fontPlusBtn');
+    if (label) label.textContent = FONT_LABELS[savedFontSize];
+    if (preview) preview.style.fontSize = FONT_PREVIEW_PX[savedFontSize];
+    if (minus) minus.disabled = idx <= 0;
+    if (plus) plus.disabled = idx >= FONT_SIZES.length - 1;
   }
   // اعمال اولیه (همان مقداری که اسکریپت head قبل از رندر گذاشته)
   applyThemeSetting(savedThemeSetting, false);
@@ -70,8 +78,13 @@
   document.querySelectorAll('[data-theme-option]').forEach(function (b) {
     b.addEventListener('click', function () { applyThemeSetting(b.getAttribute('data-theme-option')); });
   });
-  document.querySelectorAll('[data-font-option]').forEach(function (b) {
-    b.addEventListener('click', function () { applyFontSize(b.getAttribute('data-font-option')); });
+  $('fontMinusBtn').addEventListener('click', function () {
+    var i = FONT_SIZES.indexOf(savedFontSize);
+    if (i > 0) applyFontSize(FONT_SIZES[i - 1]);
+  });
+  $('fontPlusBtn').addEventListener('click', function () {
+    var i = FONT_SIZES.indexOf(savedFontSize);
+    if (i < FONT_SIZES.length - 1) applyFontSize(FONT_SIZES[i + 1]);
   });
 
   /* ---------- پیشرفت ---------- */
@@ -156,6 +169,8 @@
     var ch = CHAPTERS.find(function (c) { return c.id === l.ch; });
     $('lessonKicker').textContent = 'فصل ' + fa(l.ch) + ' — ' + (ch ? ch.title : '') + ' • درس ' + fa(l.id) + ' از ' + fa(LESSONS.length);
     $('lessonTitle').textContent = l.title;
+    $('lessonCover').src = 'images/cover-' + String(l.id).padStart(2, '0') + '.jpg';
+    $('lessonCover').alt = 'عکس عنوان درس: ' + l.title;
     $('lessonLevel').textContent = l.level;
     $('lessonTime').textContent = fa(l.min) + ' دقیقه';
     $('lessonBody').innerHTML = l.body;
@@ -177,24 +192,41 @@
     window.scrollTo(0, 0);
     try { history.replaceState(null, '', '#lesson-' + id); } catch (e) {}
   }
-  /* ---------- کوییز (فقط برای یادگیری؛ در پیشرفت حساب نمی‌شود) ---------- */
+  /* ---------- کوییز مرحله‌ای (فقط برای یادگیری؛ در پیشرفت حساب نمی‌شود) ----------
+     در هر لحظه فقط یک سوال دیده می‌شود؛ بعد از جواب، «سوال بعدی» می‌آید و در انتها
+     نتیجه کلی «X از ۳» با دکمه «تلاش دوباره» نشان داده می‌شود. */
   function renderQuiz(l) {
     var box = $('quizQuestions');
     box.innerHTML = '';
-    $('quizScore').textContent = 'هنوز جواب ندادی';
     var quiz = l.quiz || [];
-    var correct = 0, answered = 0;
-    quiz.forEach(function (item, qi) {
+    var correct = 0, qi = 0;
+    function showQuestion() {
+      box.innerHTML = '';
+      if (qi >= quiz.length) { showResult(); return; }
+      var item = quiz[qi];
       var qDiv = document.createElement('div');
       qDiv.className = 'quiz-q';
+      var prog = document.createElement('p');
+      prog.className = 'quiz-progress';
+      prog.textContent = 'سوال ' + fa(qi + 1) + ' از ' + fa(quiz.length);
+      qDiv.appendChild(prog);
       var qText = document.createElement('p');
-      qText.textContent = fa(qi + 1) + '. ' + item.q;
+      qText.textContent = item.q;
       qDiv.appendChild(qText);
       var opts = document.createElement('div');
       opts.className = 'quiz-opts';
       var why = document.createElement('p');
       why.className = 'quiz-why';
       why.hidden = true;
+      var nextWrap = document.createElement('div');
+      nextWrap.className = 'quiz-next';
+      nextWrap.hidden = true;
+      var nextBtn = document.createElement('button');
+      nextBtn.className = 'btn primary';
+      nextBtn.type = 'button';
+      nextBtn.textContent = qi === quiz.length - 1 ? 'دیدن نتیجه' : 'سوال بعدی';
+      nextBtn.addEventListener('click', function () { qi++; showQuestion(); });
+      nextWrap.appendChild(nextBtn);
       item.options.forEach(function (opt, oi) {
         var b = document.createElement('button');
         b.className = 'quiz-opt';
@@ -202,7 +234,6 @@
         b.textContent = opt;
         b.addEventListener('click', function () {
           if (b.disabled) return;
-          answered++;
           var isRight = oi === item.answer;
           if (isRight) correct++;
           opts.querySelectorAll('.quiz-opt').forEach(function (ob, oj) {
@@ -217,15 +248,34 @@
           why.appendChild(document.createTextNode(item.why));
           why.classList.toggle('wrong-why', !isRight);
           why.hidden = false;
-          $('quizScore').textContent = fa(correct) + ' از ' + fa(quiz.length) + ' درست' +
-            (answered < quiz.length ? ' — ' + fa(quiz.length - answered) + ' سوال مانده' : '');
+          nextWrap.hidden = false;
+          $('quizScore').textContent = fa(correct) + ' از ' + fa(quiz.length) + ' درست';
         });
         opts.appendChild(b);
       });
       qDiv.appendChild(opts);
       qDiv.appendChild(why);
+      qDiv.appendChild(nextWrap);
       box.appendChild(qDiv);
-    });
+      $('quizScore').textContent = 'سوال ' + fa(qi + 1) + ' از ' + fa(quiz.length);
+    }
+    function showResult() {
+      box.innerHTML = '';
+      var res = document.createElement('div');
+      res.className = 'quiz-result';
+      var p = document.createElement('p');
+      p.textContent = 'نتیجه کوییز: ' + fa(correct) + ' از ' + fa(quiz.length) + ' درست';
+      var retry = document.createElement('button');
+      retry.className = 'btn ghost';
+      retry.type = 'button';
+      retry.textContent = 'تلاش دوباره';
+      retry.addEventListener('click', function () { correct = 0; qi = 0; showQuestion(); });
+      res.appendChild(p);
+      res.appendChild(retry);
+      box.appendChild(res);
+      $('quizScore').textContent = fa(correct) + ' از ' + fa(quiz.length) + ' درست';
+    }
+    showQuestion();
   }
 
   function syncDoneBtn() {
@@ -388,31 +438,107 @@
     t('بدون سرریز افقی', document.documentElement.scrollWidth <= window.innerWidth + 1);
     t('هایلایتر کلمه کلیدی را رنگ می‌کند', highlight('package main').indexOf('tok-k') !== -1);
     openLesson(1);
-    t('باز شدن درس ۱', !$('lessonView').hidden && $('lessonTitle').textContent === LESSONS[0].title);
+    t('عکس عنوان درس ۱ تنظیم شده است', (function () {
+      var im = $('lessonCover');
+      return im && im.getAttribute('src') === 'images/cover-01.jpg' && im.alt.indexOf(LESSONS[0].title) !== -1;
+    })());
+    t('عکس گوفر رسمی در هدر و هیرو هست', (function () {
+      var b = document.querySelector('.brand-gopher');
+      var h = document.querySelector('.gopher-big');
+      return b && b.getAttribute('src') === 'images/gopher-official.png' &&
+        h && h.getAttribute('src') === 'images/gopher-official.png';
+    })());
     var before = doneCount();
     if (!done[1]) { $('doneBtn').click(); }
     t('کامل‌کردن درس درصد را بالا می‌برد', doneCount() === before + 1 && $('ringPct').textContent.indexOf('٪') !== -1);
     if (done[1]) { $('doneBtn').click(); }
     t('لغو کامل‌کردن برمی‌گردد', doneCount() === before);
-    /* تست کوییز */
-    var quizQs = document.querySelectorAll('.quiz-q');
-    t('کوییز درس ۳ سوال دارد', quizQs.length === 3);
-    t('هر سوال کوییز ۴ گزینه دارد', document.querySelectorAll('.quiz-q .quiz-opt').length === 12);
+    /* تست عکس گوفر زیر نکته‌ها */
+    t('همه نکته‌های درون‌متنی درس عکس گوفر زیرشان دارند', (function () {
+      var tips = document.querySelectorAll('.tip-inline');
+      if (tips.length !== 2) return false;
+      for (var i = 0; i < tips.length; i++) {
+        if (!tips[i].querySelector('img.tip-gopher-below[src="images/gopher-official.png"]')) return false;
+      }
+      return true;
+    })());
+    t('نکته گوفر پایانی هم عکس گوفر زیر متن دارد', !!document.querySelector('.tip img.tip-gopher-below[src="images/gopher-official.png"]'));
+    t('عکس گوفر زیر متن نکته است، نه کنارش', (function () {
+      var tip = document.querySelector('.tip');
+      var img = tip.querySelector('img.tip-gopher-below');
+      var txt = tip.querySelector('.tip-text');
+      return !!(img && txt && (img.compareDocumentPosition(txt) & Node.DOCUMENT_POSITION_PRECEDING));
+    })());
+    /* تست پالت کد در دو تم */
+    t('رنگ‌بندی کد در تم روشن و تاریک فرق می‌کند', (function () {
+      var codeEl = document.querySelector('.code-block');
+      var tok = document.querySelector('.code-block code .tok-k');
+      if (!codeEl || !tok) return false;
+      var savedBefore = savedThemeSetting;
+      var cur = document.documentElement.getAttribute('data-theme');
+      var bg1 = window.getComputedStyle(codeEl).backgroundColor;
+      var col1 = window.getComputedStyle(tok).color;
+      applyThemeSetting(cur === 'dark' ? 'light' : 'dark', false);
+      var bg2 = window.getComputedStyle(codeEl).backgroundColor;
+      var col2 = window.getComputedStyle(tok).color;
+      applyThemeSetting(savedBefore, false);
+      return bg1 !== bg2 && col1 !== col2;
+    })());
+    /* تست کوییز مرحله‌ای */
     var doneBeforeQuiz = doneCount();
-    var q0opts = quizQs[0].querySelectorAll('.quiz-opt');
+    t('کوییز در هر لحظه فقط یک سوال نشان می‌دهد', document.querySelectorAll('.quiz-q').length === 1);
+    t('نشانگر پیشرفت کوییز «سوال ۱ از ۳» است', (function () {
+      var p = document.querySelector('.quiz-progress');
+      return p && p.textContent.indexOf('۱ از ۳') !== -1;
+    })());
+    var q0opts = document.querySelectorAll('.quiz-q .quiz-opt');
+    t('سوال اول کوییز ۴ گزینه دارد', q0opts.length === 4);
     q0opts[LESSONS[0].quiz[0].answer].click();
     t('جواب درست کوییز سبز و توضیح را نشان می‌دهد',
       q0opts[LESSONS[0].quiz[0].answer].classList.contains('correct') &&
-      !quizQs[0].querySelector('.quiz-why').hidden &&
-      quizQs[0].querySelector('.quiz-why').textContent.indexOf(LESSONS[0].quiz[0].why.slice(0, 12)) !== -1);
+      !document.querySelector('.quiz-why').hidden &&
+      document.querySelector('.quiz-why').textContent.indexOf(LESSONS[0].quiz[0].why.slice(0, 12)) !== -1);
+    t('بعد از جواب، دکمه «سوال بعدی» می‌آید', (function () {
+      var w = document.querySelector('.quiz-next');
+      var b = w && w.querySelector('button');
+      return w && !w.hidden && b && b.textContent.indexOf('سوال بعدی') !== -1;
+    })());
     t('امتیاز کوییز بعد از یک جواب درست', $('quizScore').textContent.indexOf('۱ از ۳ درست') !== -1);
-    var q1opts = quizQs[1].querySelectorAll('.quiz-opt');
+    document.querySelector('.quiz-next button').click();
+    t('دکمه «سوال بعدی» فقط سوال ۲ را نشان می‌دهد',
+      document.querySelectorAll('.quiz-q').length === 1 &&
+      document.querySelector('.quiz-progress').textContent.indexOf('۲ از ۳') !== -1);
+    var q1opts = document.querySelectorAll('.quiz-q .quiz-opt');
     var wrongIdx = (LESSONS[0].quiz[1].answer + 1) % 4;
     q1opts[wrongIdx].click();
     t('جواب غلط کوییز قرمز و جواب درست را مشخص می‌کند',
       q1opts[wrongIdx].classList.contains('wrong') &&
       q1opts[LESSONS[0].quiz[1].answer].classList.contains('correct') &&
-      !quizQs[1].querySelector('.quiz-why').hidden);
+      !document.querySelector('.quiz-why').hidden);
+    document.querySelector('.quiz-next button').click();
+    t('بعد از «سوال بعدی»، سوال ۳ نشان داده می‌شود',
+      document.querySelectorAll('.quiz-q').length === 1 &&
+      document.querySelector('.quiz-progress').textContent.indexOf('۳ از ۳') !== -1);
+    var q2opts = document.querySelectorAll('.quiz-q .quiz-opt');
+    q2opts[LESSONS[0].quiz[2].answer].click();
+    t('بعد از سوال آخر دکمه «دیدن نتیجه» می‌آید', (function () {
+      var b = document.querySelector('.quiz-next button');
+      return b && b.textContent.indexOf('دیدن نتیجه') !== -1;
+    })());
+    document.querySelector('.quiz-next button').click();
+    t('نتیجه نهایی «۲ از ۳ درست» نشان داده می‌شود', (function () {
+      var r = document.querySelector('.quiz-result');
+      return r && r.textContent.indexOf('۲ از ۳') !== -1;
+    })());
+    t('دکمه «تلاش دوباره» در نتیجه هست', (function () {
+      var b = document.querySelector('.quiz-result button');
+      return b && b.textContent.indexOf('تلاش دوباره') !== -1;
+    })());
+    document.querySelector('.quiz-result button').click();
+    t('«تلاش دوباره» کوییز را از سوال ۱ شروع می‌کند',
+      document.querySelectorAll('.quiz-q').length === 1 &&
+      document.querySelector('.quiz-progress').textContent.indexOf('۱ از ۳') !== -1 &&
+      $('quizScore').textContent.indexOf('سوال ۱ از ۳') !== -1);
     t('کوییز در پروگرس ترکر حساب نمی‌شود', doneCount() === doneBeforeQuiz);
     t('همه ۵۰ درس کوییز ۳ سواله دارند', LESSONS.every(function (l) {
       return l.quiz && l.quiz.length === 3 && l.quiz.every(function (it) {
@@ -426,7 +552,7 @@
     var theme0 = document.documentElement.getAttribute('data-theme');
     t('دکمه تنظیمات در هدر هست و دکمه تم جدا نیست', !!$('settingsBtn') && !$('themeBtn'));
     t('هیچ کنترل تم/سایز فونت بیرون از تنظیمات نیست', (function () {
-      var outsiders = document.querySelectorAll('[data-theme-option], [data-font-option], #themeBtn');
+      var outsiders = document.querySelectorAll('[data-theme-option], #fontMinusBtn, #fontPlusBtn, #themeBtn');
       for (var i = 0; i < outsiders.length; i++) {
         if (!outsiders[i].closest('#settingsView')) return false;
       }
@@ -443,15 +569,23 @@
     lightOpt.click();
     t('انتخاب تم روشن در تنظیمات', document.documentElement.getAttribute('data-theme') === 'light');
     var bodyBefore = window.getComputedStyle(document.querySelector('.lesson-body p') || document.body).fontSize;
-    document.querySelector('[data-font-option="large"]').click();
-    t('انتخاب سایز بزرگ', document.documentElement.getAttribute('data-font-size') === 'large' &&
-      localStorage.getItem(FONT_KEY) === 'large');
+    $('fontPlusBtn').click();
+    t('دکمه + سایز را یک پله بزرگ می‌کند', document.documentElement.getAttribute('data-font-size') === 'large' &&
+      localStorage.getItem(FONT_KEY) === 'large' && $('fontCurrentLabel').textContent.indexOf('بزرگ') !== -1);
     var bodyAfter = window.getComputedStyle(document.querySelector('.lesson-body p') || document.body).fontSize;
     t('سایز بزرگ متن درس را بزرگ‌تر می‌کند', parseFloat(bodyAfter) > parseFloat(bodyBefore));
     var codeBefore = window.getComputedStyle(document.querySelector('.code-block code')).fontSize;
     t('سایز فونت اندازه کد را خراب نمی‌کند', codeBefore === '13.5px');
-    document.querySelector('[data-font-option="medium"]').click();
-    t('بازگشت سایز به متوسط', document.documentElement.getAttribute('data-font-size') === 'medium');
+    $('fontPlusBtn').click();
+    t('دکمه + به خیلی بزرگ می‌رسد و بعد غیرفعال می‌شود',
+      document.documentElement.getAttribute('data-font-size') === 'xl' && $('fontPlusBtn').disabled);
+    $('fontMinusBtn').click(); $('fontMinusBtn').click(); $('fontMinusBtn').click(); $('fontMinusBtn').click();
+    t('دکمه − چهار پله به خیلی کوچک می‌رسد و بعد غیرفعال می‌شود',
+      document.documentElement.getAttribute('data-font-size') === 'xs' && $('fontMinusBtn').disabled &&
+      $('fontCurrentLabel').textContent.indexOf('خیلی کوچک') !== -1);
+    t('در پله خیلی کوچک متن درس نمی‌شکند (بدون سرریز افقی)', document.documentElement.scrollWidth <= window.innerWidth + 1);
+    $('fontPlusBtn').click(); $('fontPlusBtn').click();
+    t('بازگشت سایز به متوسط با +', document.documentElement.getAttribute('data-font-size') === 'medium');
     $('checkUpdateBtn').click();
     sleep(4000).then(function () {
       var st = $('updateStatus').textContent;
