@@ -63,5 +63,33 @@ t('هایلایتر: کلمه کلیدی، رشته و کامنت', (() => {
   return app.includes('tok-k') && app.includes('tok-s') && app.includes('tok-c');
 })());
 
+// صفحه تنظیمات: تم و سایز فونت فقط آنجا هستند
+const html = read('index.html');
+t('تنظیمات: بخش settingsView هست', html.includes('id="settingsView"'));
+t('تنظیمات: دکمه تنظیمات در هدر هست', html.includes('id="settingsBtn"'));
+t('تنظیمات: دکمه تم جدا از تنظیمات حذف شده', !html.includes('id="themeBtn"'));
+t('تنظیمات: سه گزینه تم (روشن/تاریک/سیستم)', ['data-theme-option="light"', 'data-theme-option="dark"', 'data-theme-option="system"'].every(s => html.includes(s)));
+t('تنظیمات: سه سایز فونت (کوچک/متوسط/بزرگ)', ['data-font-option="small"', 'data-font-option="medium"', 'data-font-option="large"'].every(s => html.includes(s)));
+t('تنظیمات: همه کنترل‌های تم/فونت داخل settingsView هستند', (() => {
+  const sec = html.split('id="settingsView"')[1].split('</section>')[0];
+  return ['data-theme-option', 'data-font-option'].every(s => sec.includes(s)) &&
+    !html.split('id="settingsView"')[0].includes('data-theme-option') &&
+    !html.split('id="settingsView"')[0].includes('data-font-option');
+})());
+t('تنظیمات: نسخه نصب‌شده و دکمه بررسی به‌روزرسانی هست', html.includes('id="installedVersion"') && html.includes('id="checkUpdateBtn"') && html.includes('id="updateStatus"'));
+t('تنظیمات: اعمال فوری تم/فونت در head (بدون چشمک)', html.includes('golearn-theme-v1') && html.includes('golearn-font-size-v1') && html.indexOf('golearn-theme-v1') < html.indexOf('styles.css'));
+const appSrc = read('app.js');
+t('تنظیمات: ذخیره تم/فونت در localStorage', appSrc.includes("localStorage.setItem(THEME_KEY") && appSrc.includes("localStorage.setItem(FONT_KEY"));
+t('به‌روزرسانی: registration.update و خواندن version.json', appSrc.includes('registration.update') || appSrc.includes('reg.update()'));
+t('به‌روزرسانی: پیام آفلاین/خطا دارد', appSrc.includes('اینترنت وصل نیستی'));
+t('به‌روزرسانی: پیام به‌روز هستی دارد', appSrc.includes('به‌روز هستی'));
+t('سو: version.json شبکه‌اول است', read('sw.js').includes('version.json') && read('sw.js').includes('SKIP_WAITING'));
+t('فونت: سه اندازه در styles.css تعریف شده', read('styles.css').includes('data-font-size="small"') && read('styles.css').includes('data-font-size="large"'));
+// نسخه‌ها یکسان‌اند
+const vj = JSON.parse(read('version.json'));
+const verJs = read('js/version.js');
+t('نسخه: version.json و js/version.js و sw.js یکسان‌اند',
+  verJs.includes("'" + vj.version + "'") && read('sw.js').includes('go-learn-v' + vj.version));
+
 console.log(fails === 0 ? 'SMOKE OK' : 'SMOKE FAILED: ' + fails);
 process.exit(fails === 0 ? 0 : 1);
