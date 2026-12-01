@@ -8,6 +8,29 @@
 
   var done = {};
   try { done = JSON.parse(localStorage.getItem(DONE_KEY) || '{}'); } catch (e) { done = {}; }
+  /* مهاجرت پیشرفت (۱٫۴٫۰): درس‌ها دوباره شماره‌گذاری شدند؛ پیشرفت ذخیره‌شده
+     با شناسه‌های قدیمی را با نقشه RENUMBER_MAP (از lessons.js) به شماره جدید
+     منتقل کن تا پیشرفت کاربر از بین نرود. فقط یک بار اجرا می‌شود. */
+  var MIGRATION_KEY = 'golearn-renumber-migrated-1.4.0';
+  function migrateDone() {
+    try {
+      var RENUMBER_MAP = window.RENUMBER_MAP || null;
+      if (RENUMBER_MAP && !localStorage.getItem(MIGRATION_KEY)) {
+        var migrated = {};
+        Object.keys(done).forEach(function (k) {
+          var entry = RENUMBER_MAP[k];
+          var nid = entry && entry.new_id;
+          if (nid) migrated[nid] = true;
+        });
+        done = migrated;
+        saveDone();
+        localStorage.setItem(MIGRATION_KEY, '1');
+        return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+  migrateDone();
   function saveDone() { try { localStorage.setItem(DONE_KEY, JSON.stringify(done)); } catch (e) {} }
   function doneCount() { return LESSONS.filter(function (l) { return done[l.id]; }).length; }
   function lessonById(id) { return LESSONS.find(function (l) { return l.id === id; }); }
@@ -693,22 +716,34 @@
       $('searchInput').value = '';
       $('searchInput').dispatchEvent(new Event('input'));
       t('بازگشت به خانه همه فصل‌ها را نشان می‌دهد', document.querySelectorAll('.chapter').length === 8);
-      /* قانون ترتیب (از ۱٫۳٫۱): شماره‌ها در هر فصل صعودی‌اند؛ درس ۵۰ آخرین درس است */
-      t('ترتیب کارت‌ها در هر فصل بر اساس شماره است (درس ۵۰ آخرین است)', (function () {
-        var chapters = document.querySelectorAll('.chapter');
-        if (chapters.length !== 8) return false;
-        for (var i = 0; i < chapters.length; i++) {
-          var ids = [];
-          var cards = chapters[i].querySelectorAll('.lesson-card');
-          for (var j = 0; j < cards.length; j++) ids.push(+cards[j].getAttribute('data-lesson-id'));
-          if (i === 7) {
-            if (ids[ids.length - 1] !== 50) return false;
-            ids = ids.slice(0, -1);
-          }
-          for (var k = 1; k < ids.length; k++) if (ids[k] < ids[k - 1]) return false;
-        }
+      /* قانون ترتیب (از ۱٫۴٫۰): شماره درس = ترتیب آموزشی؛ کارت‌ها در کل اپ ۱ تا ۱۵۰ به ترتیب‌اند */
+      t('ترتیب کارت‌ها در کل اپ ۱ تا ۱۵۰ به ترتیب است (درس ۱۵۰ آخرین است)', (function () {
         var all = document.querySelectorAll('.lesson-card');
-        return +all[all.length - 1].getAttribute('data-lesson-id') === 50;
+        if (all.length !== 150) return false;
+        for (var j = 0; j < all.length; j++) {
+          if (+all[j].getAttribute('data-lesson-id') !== j + 1) return false;
+        }
+        return true;
+      })());
+      t('مهاجرت پیشرفت: پروگرس قدیمی با نقشه شماره‌گذاری منتقل می‌شود', (function () {
+        try {
+          var map = window.RENUMBER_MAP;
+          if (!map || map['50'].new_id !== 150 || map['32'].new_id !== 92) return false;
+          /* شبیه‌سازی پیشرفت قدیمی: درس‌های ۵۰ و ۳۲ و ۱ کامل شده‌اند */
+          localStorage.setItem('golearn-done-v1', JSON.stringify({ '50': true, '32': true, '1': true }));
+          localStorage.removeItem('golearn-renumber-migrated-1.4.0');
+          done = JSON.parse(localStorage.getItem('golearn-done-v1'));
+          if (!migrateDone()) return false;
+          var after = JSON.parse(localStorage.getItem('golearn-done-v1') || '{}');
+          var ok = after['150'] && after['92'] && after['1'] && !after['50'] && !after['32'] &&
+            localStorage.getItem('golearn-renumber-migrated-1.4.0') === '1';
+          /* وضعیت تست را به حالت قبل برگردان تا تست‌های بعدی پیشرفت خراب نشود */
+          localStorage.setItem('golearn-done-v1', JSON.stringify({}));
+          localStorage.removeItem('golearn-renumber-migrated-1.4.0');
+          done = {};
+          migrateDone();
+          return ok;
+        } catch (e) { return false; }
       })());
       applyThemeSetting(theme0 === 'dark' ? 'dark' : (theme0 === 'light' ? 'light' : 'system'));
       showHome();
