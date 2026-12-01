@@ -19,7 +19,10 @@ CORE_FILES = ['index.html', 'README.md', 'version.json', 'styles.css', 'app.js',
          'manifest.webmanifest', 'sw.js',
          'tests/smoke.test.js', 'tools/build-lessons.py', 'tools/build-icons.py',
          'tools/assemble.py', 'tools/batch1.py', 'tools/batch2.py', 'tools/batch3.py',
-         'tools/batch4.py', 'tools/batch5.py', 'tools/build-sw.py', 'LESSON_STYLE.md',
+         'tools/batch4.py', 'tools/batch5.py', 'tools/batch6.py', 'tools/batch7.py',
+         'tools/batch8.py', 'tools/batch9.py', 'tools/order-plan.json',
+         'tools/check-batch.py', 'tools/extract-codes.py', 'tools/verify-new-codes.py',
+         'tools/build-sw.py', 'LESSON_STYLE.md',
          'push.py', 'tools/verify-live.py']
 
 
