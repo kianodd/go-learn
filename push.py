@@ -81,7 +81,7 @@ repo = gh('GET', f'/repos/{REPO}')
 if repo.get('status') == 404:
     print('Repo not found — creating kianodd/go-learn ...')
     r = gh('POST', '/user/repos', {'name': 'go-learn',
-        'description': 'آموزش گولنگ — Go از صفر تا صد با ۵۰ درس فارسی، PWA آفلاین واقعی',
+        'description': 'آموزش گولنگ — Go از صفر تا صد با ۱۵۰ درس فارسی، PWA آفلاین واقعی',
         'public': True, 'has_issues': False, 'has_wiki': False})
     print('create repo:', r.get('status'), r.get('message'))
     if r.get('status') != 201:
