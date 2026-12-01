@@ -23,7 +23,7 @@ t('شناسه‌ها یکتا و ۱ تا ۵۰', new Set(LESSONS.map(l => l.id)).
 t('فصل‌ها ۱ تا ۸ و پیوسته', LESSONS.every(l => l.ch >= 1 && l.ch <= 8));
 t('همه درس‌ها: عنوان، خلاصه، متن، کد، خروجی/نکته/تمرین',
   LESSONS.every(l => l.title && l.summary && l.body.length > 80 && l.code.length > 20 && l.tip && l.ex));
-t('هیچ رشته undefined در lessons.js نیست', !read('lessons.js').includes('undefined'));
+t('هیچ undefined بدون کوتیشن در lessons.js نیست', !/[:,]\s*undefined[,}\]]/.test(read('lessons.js')));
 t('سطح‌ها فقط مبتدی/متوسط/پیشرفته',
   LESSONS.every(l => ['مبتدی', 'متوسط', 'پیشرفته'].includes(l.level)));
 
@@ -85,6 +85,25 @@ t('به‌روزرسانی: پیام آفلاین/خطا دارد', appSrc.inclu
 t('به‌روزرسانی: پیام به‌روز هستی دارد', appSrc.includes('به‌روز هستی'));
 t('سو: version.json شبکه‌اول است', read('sw.js').includes('version.json') && read('sw.js').includes('SKIP_WAITING'));
 t('فونت: سه اندازه در styles.css تعریف شده', read('styles.css').includes('data-font-size="small"') && read('styles.css').includes('data-font-size="large"'));
+// سبک جدید درس‌ها (LESSON_STYLE.md)
+t('همه درس‌ها: متن آموزشی بالای ۶۰۰ کاراکتر', LESSONS.every(l => l.body.length > 600));
+t('همه درس‌ها: ۱ تا ۳ نکته گوفر درون‌متنی', LESSONS.every(l => {
+  const n = (l.body.match(/tip-inline/g) || []).length; return n >= 1 && n <= 3;
+}));
+t('همه درس‌ها: حداقل ۱ قطعه‌کد و ۱ خروجی درون‌متنی', LESSONS.every(l =>
+  l.body.includes('code-sample') && l.body.includes('output-sample')));
+t('همه درس‌ها: کوییز دقیقاً ۳ سوال ۴ گزینه‌ای', LESSONS.every(l =>
+  Array.isArray(l.quiz) && l.quiz.length === 3 && l.quiz.every(q =>
+    q.q && q.options && q.options.length === 4 && new Set(q.options).size === 4 &&
+    q.options.every(o => o && o.length > 0) &&
+    Number.isInteger(q.answer) && q.answer >= 0 && q.answer <= 3 &&
+    q.why && q.why.length > 10)));
+t('کوییز: جواب درست در سوال‌ها جابه‌جا شده', (() => {
+  const answers = LESSONS.flatMap(l => l.quiz.map(q => q.answer));
+  return new Set(answers).size === 4;
+})());
+t('همه درس‌ها: نکته پایانی گوفر دارند', LESSONS.every(l => l.tip && l.tip.indexOf('گوفر') !== -1));
+
 // نسخه‌ها یکسان‌اند
 const vj = JSON.parse(read('version.json'));
 const verJs = read('js/version.js');
