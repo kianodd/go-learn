@@ -693,6 +693,23 @@
       $('searchInput').value = '';
       $('searchInput').dispatchEvent(new Event('input'));
       t('بازگشت به خانه همه فصل‌ها را نشان می‌دهد', document.querySelectorAll('.chapter').length === 8);
+      /* قانون ترتیب (از ۱٫۳٫۱): شماره‌ها در هر فصل صعودی‌اند؛ درس ۵۰ آخرین درس است */
+      t('ترتیب کارت‌ها در هر فصل بر اساس شماره است (درس ۵۰ آخرین است)', (function () {
+        var chapters = document.querySelectorAll('.chapter');
+        if (chapters.length !== 8) return false;
+        for (var i = 0; i < chapters.length; i++) {
+          var ids = [];
+          var cards = chapters[i].querySelectorAll('.lesson-card');
+          for (var j = 0; j < cards.length; j++) ids.push(+cards[j].getAttribute('data-lesson-id'));
+          if (i === 7) {
+            if (ids[ids.length - 1] !== 50) return false;
+            ids = ids.slice(0, -1);
+          }
+          for (var k = 1; k < ids.length; k++) if (ids[k] < ids[k - 1]) return false;
+        }
+        var all = document.querySelectorAll('.lesson-card');
+        return +all[all.length - 1].getAttribute('data-lesson-id') === 50;
+      })());
       applyThemeSetting(theme0 === 'dark' ? 'dark' : (theme0 === 'light' ? 'light' : 'system'));
       showHome();
       finish();
