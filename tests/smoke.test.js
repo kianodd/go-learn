@@ -30,6 +30,35 @@ t('ترتیب درس‌ها با order-plan.json یکی است', (() => {
   const want = [].concat(plan['1'], plan['2'], plan['3'], plan['4'], plan['5'], plan['6'], plan['7'], plan['8']);
   return JSON.stringify(LESSONS.map(l => l.id)) === JSON.stringify(want);
 })());
+// قانون ترتیب (از ۱٫۳٫۱): در هر فصل شماره‌ها صعودی‌اند؛ تنها استثنا درس ۵۰
+// (پروژه نهایی) است که آخرین درس فصل ۸ و آخرین درس کل اپ می‌ماند.
+t('ترتیب: شماره‌ها در هر فصل صعودی‌اند (به‌جز درس ۵۰ که آخر فصل ۸ است)', (() => {
+  const byCh = {};
+  LESSONS.forEach(l => (byCh[l.ch] = byCh[l.ch] || []).push(l.id));
+  return Object.keys(byCh).every(ch => {
+    const ids = byCh[ch];
+    if (+ch === 8) return ids[ids.length - 1] === 50 &&
+      JSON.stringify(ids.slice(0, -1)) === JSON.stringify([...ids.slice(0, -1)].sort((a, b) => a - b));
+    return JSON.stringify(ids) === JSON.stringify([...ids].sort((a, b) => a - b));
+  });
+})());
+t('ترتیب: درس ۵۰ (پروژه نهایی) آخرین درس کل اپ است',
+  LESSONS[LESSONS.length - 1].id === 50 && LESSONS[LESSONS.length - 1].title.indexOf('پروژه نهایی') !== -1);
+// افت سطح فقط در گذرهای مستندشده مجاز است: موضوع مستقل/ابزاری (مثل log یا
+// پکیج strings) یا دور دوم عمیق‌کننده (مثل چنل بافر‌دار بعد از Worker Pool)؛
+// اگر گذر جدیدی اضافه شد، این تست می‌افتد تا در LESSON_STYLE.md مستند شود.
+t('ترتیب: افت سطح فقط در ۱۵ گذر مستندشده است', (() => {
+  const lvl = { 'مبتدی': 0, 'متوسط': 1, 'پیشرفته': 2 };
+  const allow = new Set(['14->15', '19->75', '83->84', '87->88', '97->98',
+    '101->102', '36->111', '41->42', '44->123', '128->129', '132->133',
+    '135->136', '46->47', '140->141', '145->146']);
+  const drops = [];
+  for (let i = 1; i < LESSONS.length; i++) {
+    if (LESSONS[i].ch !== LESSONS[i - 1].ch) continue;
+    if (lvl[LESSONS[i].level] < lvl[LESSONS[i - 1].level]) drops.push(LESSONS[i - 1].id + '->' + LESSONS[i].id);
+  }
+  return drops.length === 15 && drops.every(d => allow.has(d));
+})());
 t('عنوان‌ها یکتا هستند (۱۵۰ عنوان متفاوت)', new Set(LESSONS.map(l => l.title)).size === 150);
 t('همه درس‌ها: عنوان، خلاصه، متن، کد، خروجی/نکته/تمرین',
   LESSONS.every(l => l.title && l.summary && l.body.length > 80 && l.code.length > 20 && l.tip && l.ex));
