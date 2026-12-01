@@ -69,12 +69,16 @@ t('تنظیمات: بخش settingsView هست', html.includes('id="settingsView"
 t('تنظیمات: دکمه تنظیمات در هدر هست', html.includes('id="settingsBtn"'));
 t('تنظیمات: دکمه تم جدا از تنظیمات حذف شده', !html.includes('id="themeBtn"'));
 t('تنظیمات: سه گزینه تم (روشن/تاریک/سیستم)', ['data-theme-option="light"', 'data-theme-option="dark"', 'data-theme-option="system"'].every(s => html.includes(s)));
-t('تنظیمات: سه سایز فونت (کوچک/متوسط/بزرگ)', ['data-font-option="small"', 'data-font-option="medium"', 'data-font-option="large"'].every(s => html.includes(s)));
+t('تنظیمات: استپر سایز فونت فقط در settingsView است', (() => {
+  const sec = html.split('id="settingsView"')[1].split('</section>')[0];
+  return sec.includes('fontMinusBtn') && sec.includes('fontPlusBtn') &&
+    !html.split('id="settingsView"')[0].includes('fontMinusBtn');
+})());
 t('تنظیمات: همه کنترل‌های تم/فونت داخل settingsView هستند', (() => {
   const sec = html.split('id="settingsView"')[1].split('</section>')[0];
-  return ['data-theme-option', 'data-font-option'].every(s => sec.includes(s)) &&
+  return ['data-theme-option', 'fontMinusBtn', 'fontPlusBtn'].every(s => sec.includes(s)) &&
     !html.split('id="settingsView"')[0].includes('data-theme-option') &&
-    !html.split('id="settingsView"')[0].includes('data-font-option');
+    !html.split('id="settingsView"')[0].includes('fontMinusBtn');
 })());
 t('تنظیمات: نسخه نصب‌شده و دکمه بررسی به‌روزرسانی هست', html.includes('id="installedVersion"') && html.includes('id="checkUpdateBtn"') && html.includes('id="updateStatus"'));
 t('تنظیمات: اعمال فوری تم/فونت در head (بدون چشمک)', html.includes('golearn-theme-v1') && html.includes('golearn-font-size-v1') && html.indexOf('golearn-theme-v1') < html.indexOf('styles.css'));
@@ -103,6 +107,87 @@ t('کوییز: جواب درست در سوال‌ها جابه‌جا شده', (
   return new Set(answers).size === 4;
 })());
 t('همه درس‌ها: نکته پایانی گوفر دارند', LESSONS.every(l => l.tip && l.tip.indexOf('گوفر') !== -1));
+t('نکته گوفر: هر نکته درون‌متنی عکس گوفر زیرش دارد (به تعداد نکته‌ها)',
+  LESSONS.every(l => (l.body.match(/tip-gopher-below/g) || []).length === (l.body.match(/tip-inline/g) || []).length));
+t('نکته گوفر: عکس زیر متن نکته است (img بعد از </p> هر نکته)', LESSONS.every(l =>
+  (l.body.match(/<\/p><img class="tip-gopher-below" src="images\/gopher-official\.png"/g) || []).length === (l.body.match(/tip-inline/g) || []).length));
+t('نکته گوفر پایانی: عکس گوفر زیر متن نکته در index.html است', (() => {
+  const iTip = html.indexOf('id="lessonTip"');
+  const iSvg = html.indexOf('tip-gopher-below', iTip);
+  return iTip !== -1 && iSvg !== -1 && html.indexOf('</div>', iSvg) !== -1;
+})());
+t('نکته گوفر: عکس از فایل رسمی لوکال است (بدون SVG داخلی و بدون هات‌لینک)', (() => {
+  const idx = html.indexOf('tip-gopher-below');
+  return html.includes('images/gopher-official.png') && idx !== -1 &&
+    !html.includes('<use href="#gopher"') && !html.includes('<symbol id="gopher"');
+})());
+// رنگ‌بندی کد بر اساس تم
+const css = read('styles.css');
+t('رنگ کد: پالت روشن و تاریک جدا با متغیر CSS تعریف شده',
+  (css.match(/--tok-k:/g) || []).length >= 2 && (css.match(/--code-bg:/g) || []).length >= 2);
+t('رنگ کد: توکن‌ها فقط از متغیر تم می‌خوانند (بدون رنگ hardcode)',
+  ['.tok-k', '.tok-s', '.tok-c', '.tok-n', '.tok-b', '.tok-t'].every(c =>
+    new RegExp(c.replace('.', '\\.') + '\\{color:var\\(--tok-[a-z]\\)').test(css)) &&
+  !/\.tok-[a-z]+\{color:#/.test(css));
+t('رنگ کد: سربرگ کد و دکمه کپی هم از متغیر تم می‌خوانند',
+  css.includes('.code-head') && css.includes('color:var(--code-head-text)') &&
+  css.includes('.copy-btn') && css.includes('background:var(--copy-bg)'));
+// کوییز مرحله‌ای
+t('کوییز مرحله‌ای: دکمه «سوال بعدی»، «دیدن نتیجه» و «تلاش دوباره» در app.js هست',
+  appSrc.includes('سوال بعدی') && appSrc.includes('دیدن نتیجه') && appSrc.includes('تلاش دوباره'));
+t('کوییز مرحله‌ای: نشانگر «سوال X از ۳» و باکس نتیجه دارد',
+  appSrc.includes('quiz-progress') && appSrc.includes('quiz-result'));
+
+// گوفر رسمی Go (Renée French، CC BY 4.0، منبع go.dev/blog/gopher)
+t('گوفر رسمی: فایل PNG رسمی لوکال هست', (() => {
+  const p = path.join(ROOT, 'images/gopher-official.png');
+  if (!fs.existsSync(p)) return false;
+  const b = fs.readFileSync(p);
+  return b.length > 10000 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4E && b[3] === 0x47; // PNG magic
+})());
+t('گوفر رسمی: در هدر، هیرو، نکته پایانی و تنظیمات همان فایل است',
+  (html.match(/images\/gopher-official\.png/g) || []).length >= 4);
+t('گوفر رسمی: نکته‌های درون‌متنی هم همان عکس رسمی را دارند',
+  LESSONS.every(l => (l.body.match(/images\/gopher-official\.png/g) || []).length === (l.body.match(/tip-inline/g) || []).length));
+t('گوفر رسمی: دیگر هیچ SVG کارتونی گوفر در اپ نیست',
+  !html.includes('#gopher') && !read('lessons.js').includes('#gopher') &&
+  !read('app.js').includes('<use href="#gopher"') && !read('app.js').includes('<symbol'));
+t('گوفر رسمی: انتساب CC BY 4.0 در فوتر هست', html.includes('CC BY 4.0') && html.includes('Renée French'));
+
+// سایز فونت: ۵ پله با کنترل + / −
+t('فونت: پنج پله (خیلی کوچک تا خیلی بزرگ) در styles.css هست',
+  read('styles.css').includes('data-font-size="xs"') && read('styles.css').includes('data-font-size="xl"') &&
+  read('styles.css').includes('data-font-size="small"') && read('styles.css').includes('data-font-size="large"'));
+t('فونت: استپر + / − در تنظیمات هست', html.includes('id="fontMinusBtn"') && html.includes('id="fontPlusBtn"') && html.includes('id="fontCurrentLabel"'));
+t('فونت: دیگر گزینه‌های رادیویی سایز نیست', !html.includes('data-font-option'));
+t('فونت: پنج پله در app.js تعریف شده', appSrc.includes("['xs', 'small', 'medium', 'large', 'xl']"));
+
+// عکس عنوان هر درس (۵۰ عکس لوکال، آفلاین)
+t('عکس عنوان: هر ۵۰ درس یک فایل لوکال دارد', (() => {
+  for (let i = 1; i <= 50; i++) {
+    const p = path.join(ROOT, 'images', 'cover-' + String(i).padStart(2, '0') + '.jpg');
+    if (!fs.existsSync(p)) return false;
+  }
+  return true;
+})());
+t('عکس عنوان: همه فایل‌ها JPEG معتبر با اندازه منطقی‌اند', (() => {
+  for (let i = 1; i <= 50; i++) {
+    const p = path.join(ROOT, 'images', 'cover-' + String(i).padStart(2, '0') + '.jpg');
+    if (!fs.existsSync(p)) return false;
+    const b = fs.readFileSync(p);
+    if (!(b[0] === 0xFF && b[1] === 0xD8)) return false; // JPEG magic
+    if (b.length < 5000 || b.length > 600000) return false;
+  }
+  return true;
+})());
+t('عکس عنوان: همه در precache سرویس‌ورکر هستند', (() => {
+  const sw = read('sw.js');
+  for (let i = 1; i <= 50; i++) {
+    if (!sw.includes('images/cover-' + String(i).padStart(2, '0') + '.jpg')) return false;
+  }
+  return sw.includes('images/gopher-official.png');
+})());
+t('عکس عنوان: در نمای درس لود می‌شود', html.includes('id="lessonCover"') && appSrc.includes("images/cover-' + String(l.id)"));
 
 // نسخه‌ها یکسان‌اند
 const vj = JSON.parse(read('version.json'));
