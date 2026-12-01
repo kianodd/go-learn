@@ -16,6 +16,8 @@ FILES = ['index.html', 'README.md', 'version.json', 'styles.css', 'app.js', 'les
          'manifest.webmanifest', 'sw.js',
          'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png',
          'tests/smoke.test.js', 'tools/build-lessons.py', 'tools/build-icons.py',
+         'tools/assemble.py', 'tools/batch1.py', 'tools/batch2.py', 'tools/batch3.py',
+         'tools/batch4.py', 'tools/batch5.py', 'LESSON_STYLE.md',
          'push.py', 'tools/verify-live.py']
 
 def bump_version():
