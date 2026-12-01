@@ -240,6 +240,16 @@ main{max-width:960px;margin:0 auto;padding:0 20px 40px}
 .update-status.info{color:var(--muted)}
 .update-status.error{color:var(--danger);font-weight:500}
 #checkUpdateBtn:disabled{opacity:.6;cursor:wait}
+/* همگام‌سازی پیشرفت با کد عددی */
+.sync-row{display:flex;gap:10px;flex-wrap:wrap}
+.sync-row input{flex:1;min-width:160px;padding:11px 16px;border-radius:12px;border:1px solid var(--border);
+  background:var(--surface2);color:var(--text);font-size:17px;letter-spacing:4px;text-align:center;direction:ltr}
+.sync-row .btn{flex-shrink:0}
+#syncCreateBtn{margin-top:12px}
+.sync-code-line{font-size:calc(var(--text-fs)*1.05);margin:0 0 14px}
+.sync-code-line strong{font-size:22px;letter-spacing:5px;direction:ltr;unicode-bidi:embed}
+#syncUnlinkBtn{margin-top:12px}
+.sync-row .btn:disabled,#syncCreateBtn:disabled{opacity:.6;cursor:wait}
 
 .footer{text-align:center;color:var(--muted);font-size:12.5px;padding:20px;border-top:1px solid var(--border)}
 .footer p{margin:4px 0}
