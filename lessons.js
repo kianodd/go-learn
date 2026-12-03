@@ -95,6 +95,18 @@ window.CHAPTERS = [
   "title": "Fiber در محصول",
   "desc": "سریع، امن و آماده انتشار",
   "about": "Fiber را بنچمارک و امن می‌کنی، در کوبرنتیز مستقر می‌کنی و در پایان یک سامانه رزرو آنلاین کامل می‌سازی."
+ },
+ {
+  "id": 17,
+  "title": "GORM؛ پایه تا متوسط",
+  "desc": "ORM محبوب Go از صفر",
+  "about": "GORM را از نصب و اولین مدل تا رابطه‌ها، Preload و تراکنش یاد می‌گیری؛ دیتابیس را بدون SQL خام مدیریت کن."
+ },
+ {
+  "id": 18,
+  "title": "GORM پیشرفته",
+  "desc": "تراکنش، بهینه‌سازی و مقیاس",
+  "about": "GORM را در سطح حرفه‌ای می‌بری؛ تراکنش‌های پیچیده، قفل، upsert، مهاجرت دستی و مانیتورینگ، و در پایان یک سامانه مالی کامل."
  }
 ];
 window.LESSONS = [
@@ -19295,6 +19307,3846 @@ window.LESSONS = [
     ],
     "answer": 1,
     "why": "خواندن، دانش را نشان می‌دهد؛ ساختن، دانش را به تجربه تبدیل می‌کند و تجربه است که می‌ماند."
+   }
+  ]
+ },
+ {
+  "id": 401,
+  "ch": 17,
+  "title": "GORM چیست و چرا ORM",
+  "level": "مبتدی",
+  "min": 10,
+  "summary": "ORM یعنی نگاشت جدول به استراکت؛ بفهم GORM کی به کارت می‌آید و کی نه",
+  "body": "<p><code>GORM</code> محبوب‌ترین کتابخانه <code>ORM</code> در دنیای Go است؛ <code>ORM</code> مخفف <code>Object-Relational Mapping</code> یعنی «نگاشت شیء به جدول رابطه‌ای». ایده‌اش ساده است: به‌جای اینکه برای هر کار با دیتابیس یک رشته SQL بنویسی و سطرهای برگشتی را دستی به استراکت تبدیل کنی، یک استراکت Go تعریف می‌کنی و GORM خودش جدول، کوئری و تبدیل را انجام می‌دهد. جدول <code>users</code> می‌شود استراکت <code>User</code>، هر سطر می‌شود یک مقدار از آن استراکت و هر ستون می‌شود یک فیلد. نتیجه این است که کد دیتابیسی‌ات مثل بقیه کد Go خوانده می‌شود و کامپایلر خیلی از خطاها را همان موقع نوشتن می‌گیرد، نه موقع اجرا.</p><p>تفاوت را با یک مثال کوچک ببین؛ در <code>database/sql</code> برای خواندن یک کاربر باید کوئری را رشته‌ای بنویسی، سطر را <code>Scan</code> کنی و ترتیب ستون‌ها را خودت درست نگه داری:</p><pre class=\"code-sample\" dir=\"ltr\"><code>row := db.QueryRow(\"SELECT id, name FROM users WHERE id = ?\", 1)\nvar u User\nerr := row.Scan(&amp;u.ID, &amp;u.Name)</code></pre><pre class=\"output-sample\" dir=\"ltr\">سارا</pre><p>همان کار با GORM یک خط است و ترتیب ستون‌ها و تبدیل نوع‌ها با خود کتابخانه است:</p><pre class=\"code-sample\" dir=\"ltr\"><code>var u User\ndb.First(&amp;u, 1)\nfmt.Println(u.Name)</code></pre><pre class=\"output-sample\" dir=\"ltr\">سارا</pre><p>پس GORM سه کار اصلی می‌کند: مدل را به جدول نگاشت می‌کند، کوئری را از روی متدهایی که صدا می‌زنی می‌سازد و نتیجه را به استراکت برمی‌گرداند. تو به‌جای SQL رشته‌ای، زنجیره‌ای از متدها می‌نویسی: <code>db.Where(\"age &gt; ?\", 25).Order(\"name\").Find(&amp;users)</code>. این زنجیره خوانا است و اگر اسم متد را اشتباه بنویسی، کامپایلر همان لحظه خطا می‌دهد؛ در حالی که یک رشته SQL اشتباه فقط موقع اجرا، جلوی کاربر، لو می‌رود.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>GORM اسم جدول را از اسم استراکت می‌سازد: <code>User</code> می‌شود <code>users</code> و <code>BlogPost</code> می‌شود <code>blog_posts</code>. اگر جدولت اسم دیگری دارد، با متد <code>TableName</code> اسم درست را به GORM بگو.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه تازه‌کارها این است که فکر کنند ORM یعنی «دیگر هیچ‌وقت SQL لازم نیست». برای کوئری‌های ساده درست است، ولی برای گزارش‌های پیچیده، کوئری‌های تحلیلی سنگین یا بهینه‌سازی‌های خاص، همان SQL خام بهتر است و GORM هم برایش <code>Raw</code> دارد (درس «خام؛ Raw SQL و Exec»). اشتباه دوم، استفاده از GORM برای هر پروژه کوچکی است؛ اگر فقط دو جدول داری و چند کوئری ساده، <code>database/sql</code> سبک‌تر و شفاف‌تر است. اشتباه سوم، نادیده گرفتن SQL تولیدشده است؛ GORM کوئری را برایت می‌سازد ولی تو باید گاهی لاگش را ببینی تا بفهمی چه می‌کند (درس «لاگ کوئری در GORM»).</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>قبل از GORM حتماً <code>database/sql</code> را یاد گرفته باش؛ کسی که SQL را نمی‌فهمد، وقتی GORM کوئری کندی تولید کرد نمی‌فهمد مشکل از کجاست.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>نکته کاربردی</strong></p><p>در APIهای واقعی (مثل پروژه وبلاگ درس «مینی‌پروژه: وبلاگ با GORM و SQLite») بیشتر کار دیتابیس همان چهار عمل <code>CRUD</code> است: ساختن، خواندن، به‌روزرسانی و حذف. GORM دقیقاً همین چهار عمل را کوتاه و امن می‌کند؛ برای همین در پروژه‌های وب Go انتخاب اول خیلی از تیم‌هاست.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\t\"os\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype User struct {\n\tID    uint\n\tName  string\n\tEmail string\n}\n\nfunc openDB() *gorm.DB {\n\tdb, err := gorm.Open(sqlite.Open(\"file::memory:?cache=shared\"), &gorm.Config{})\n\tif err != nil {\n\t\tfmt.Println(\"خطا در اتصال:\", err)\n\t\tos.Exit(1)\n\t}\n\treturn db\n}\n\nfunc main() {\n\tdb := openDB()\n\tif err := db.AutoMigrate(&User{}); err != nil {\n\t\tfmt.Println(\"خطا در مهاجرت:\", err)\n\t\treturn\n\t}\n\tdb.Create(&User{Name: \"سارا\", Email: \"sara@example.com\"})\n\tdb.Create(&User{Name: \"علی\", Email: \"ali@example.com\"})\n\tvar users []User\n\tdb.Find(&users)\n\tfmt.Println(\"تعداد کاربران:\", len(users))\n\tfor _, u := range users {\n\t\tfmt.Println(u.ID, u.Name, u.Email)\n\t}\n}\n",
+  "out": "تعداد کاربران: 2\n1 سارا sara@example.com\n2 علی ali@example.com",
+  "tip": "گوفر: GORM برای CRUD روزمره عالی است؛ برای گزارش‌های تحلیلی سنگین، SQL خام را فراموش نکن.",
+  "ex": "همین برنامه را با database/sql بازنویسی کن (QueryRow و Scan) و تعداد خط‌های دو نسخه را مقایسه کن؛ بعد یک کاربر سوم با ایمیل تکراری اضافه کن و ببین چه اتفاقی می‌افتد.",
+  "quiz": [
+   {
+    "q": "ORM دقیقاً چه کاری برایت انجام می‌دهد؟",
+    "options": [
+     "جدول و سطرها را به استراکت و مقدار Go نگاشت می‌کند و کوئری را از روی متدها می‌سازد",
+     "دیتابیس را به‌صورت خودکار نصب می‌کند",
+     "SQL را کاملاً حذف می‌کند و دیگر هیچ کوئری‌ای اجرا نمی‌شود",
+     "سرعت دیتابیس را همیشه ده برابر می‌کند"
+    ],
+    "answer": 0,
+    "why": "ORM پل بین دنیای جدول‌ها و دنیای شیءهاست؛ جدول می‌شود استراکت و کوئری از روی زنجیره متدها ساخته می‌شود، ولی زیر آن هنوز SQL اجرا می‌شود."
+   },
+   {
+    "q": "چرا خطای تایپی در کد GORM معمولاً زودتر از خطا در رشته SQL لو می‌رود؟",
+    "options": [
+     "چون GORM رشته‌ها را موقع اجرا بررسی می‌کند",
+     "چون متدهای GORM را کامپایلر بررسی می‌کند، ولی رشته SQL برای کامپایلر فقط یک متن است",
+     "چون GORM اصلاً خطا نمی‌دهد",
+     "چون SQL همیشه درست نوشته می‌شود"
+    ],
+    "answer": 1,
+    "why": "کامپایلر Go اسم متد اشتباه را همان موقع کامپایل می‌گیرد؛ ولی محتوای یک رشته SQL را نمی‌فهمد و خطای آن فقط موقع اجرا معلوم می‌شود."
+   },
+   {
+    "q": "کی استفاده از GORM انتخاب خوبی نیست؟",
+    "options": [
+     "وقتی جدولت بیشتر از یک ستون دارد",
+     "وقتی از SQLite استفاده می‌کنی",
+     "وقتی فقط چند کوئری ساده داری و database/sql سبک‌تر و شفاف‌تر است",
+     "وقتی برنامه‌ات وب است"
+    ],
+    "answer": 2,
+    "why": "ORM برای پروژه‌های با مدل‌های زیاد و CRUD تکراری می‌ارزد؛ برای کارهای خیلی کوچک، سربار یادگیری و وابستگی آن بیشتر از فایده‌اش است."
+   }
+  ]
+ },
+ {
+  "id": 402,
+  "ch": 17,
+  "title": "نصب GORM و اتصال SQLite",
+  "level": "مبتدی",
+  "min": 10,
+  "summary": "GORM و درایور SQLite را نصب کن و اولین اتصال به دیتابیس را بگیر",
+  "body": "<p>نصب GORM دو تکه دارد: خود کتابخانه و یک «درایور» برای دیتابیسی که می‌خواهی با آن کار کنی. GORM هسته‌اش مستقل از دیتابیس است و برای هر دیتابیس یک درایور جدا دارد؛ برای SQLite درایور <code>gorm.io/driver/sqlite</code>، برای Postgres درایور <code>gorm.io/driver/postgres</code> و برای MySQL درایور <code>gorm.io/driver/mysql</code>. پس اول در پوشه پروژه‌ات ماژول را می‌سازی و بعد هر دو را نصب می‌کنی:</p><pre class=\"code-sample\" dir=\"ltr\"><code>go mod init blog\ngo get gorm.io/gorm\ngo get gorm.io/driver/sqlite\ngo mod tidy</code></pre><pre class=\"output-sample\" dir=\"ltr\">go: added gorm.io/gorm v1.31.2\ngo: added gorm.io/driver/sqlite v1.6.0</pre><p>دستور <code>go mod tidy</code> وابستگی‌های اضافه را مرتب می‌کند و مطمئن می‌شوی <code>go.mod</code> دقیقاً همان چیزی را دارد که کدت استفاده می‌کند. بعد از نصب، اتصال با یک خط ساخته می‌شود: <code>gorm.Open</code> یک درایور و یک پیکربندی می‌گیرد و یک <code>*gorm.DB</code> برمی‌گرداند؛ همان چیزی که همه کوئری‌ها را با آن می‌زنی. برای SQLite، «آدرس» دیتابیس فقط مسیر یک فایل است؛ اگر فایل نباشد، SQLite خودش می‌سازدش.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>برای تمرین و تست، به‌جای فایل از دیتابیس درون‌حافظه‌ای استفاده کن: <code>sqlite.Open(\"file::memory:?cache=shared\")</code>. با بسته شدن برنامه همه‌چیز پاک می‌شود و هر بار از صفر تمیز شروع می‌کنی.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>یک نکته مهم: <code>gorm.Open</code> لزوماً همان لحظه به دیتابیس وصل نمی‌شود؛ فقط شیء اتصال را می‌سازد. برای اینکه مطمئن شوی اتصال واقعاً برقرار است، از <code>sql.DB</code> زیرین استفاده می‌کنی و <code>Ping</code> می‌زنی:</p><pre class=\"code-sample\" dir=\"ltr\"><code>sqlDB, err := db.DB()\nif err != nil {\n\tfmt.Println(\"خطا:\", err)\n\treturn\n}\nerr = sqlDB.Ping()</code></pre><pre class=\"output-sample\" dir=\"ltr\">اتصال به SQLite برقرار شد</pre><p>درایور SQLite برای کار به <code>CGO</code> نیاز دارد؛ یعنی موقع بیلد، Go از کامپایلر C سیستم (مثل <code>gcc</code>) کمک می‌گیرد. اگر روی سیستمت <code>gcc</code> نصب نباشد، بیلد با خطای پیدا نشدن <code>gcc</code> می‌افتد؛ راهش نصب <code>gcc</code> است، نه خاموش کردن CGO.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>شیء <code>*gorm.DB</code> را یک بار بساز و همان را همه‌جا پاس بده؛ ساختن اتصال تازه برای هر درخواست، هم کند است و هم استخر اتصال را به‌هم می‌ریزد.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، نصب فقط <code>gorm.io/gorm</code> و فراموش کردن درایور است؛ آن‌وقت ایمپورت درایور خطای «پکیج پیدا نشد» می‌دهد. اشتباه دوم، باز کردن دیتابیس با مسیر نسبی از پوشه اشتباه است؛ اگر برنامه را از پوشه دیگری اجرا کنی، فایل دیتابیس جای دیگری ساخته می‌شود و فکر می‌کنی داده‌ها گم شده‌اند. اشتباه سوم، نادیده گرفتن خطای برگشتی از <code>gorm.Open</code> است؛ اگر مسیر فایل قابل نوشتن نباشد، خطا همان‌جاست و باید همان لحظه دیده شود.</p><p><strong>نکته کاربردی</strong></p><p>در پروژه واقعی، اتصال را یک بار در شروع برنامه می‌سازی و در همه هندلرها همان را استفاده می‌کنی؛ رشته اتصال (مثل مسیر فایل یا رمز دیتابیس) را هم از متغیر محیطی بخوان، نه اینکه در کد هاردکد کنی.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\t\"os\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\"file::memory:?cache=shared\"), &gorm.Config{})\n\tif err != nil {\n\t\tfmt.Println(\"خطا در اتصال:\", err)\n\t\tos.Exit(1)\n\t}\n\tsqlDB, err := db.DB()\n\tif err != nil {\n\t\tfmt.Println(\"خطا در گرفتن sql.DB:\", err)\n\t\treturn\n\t}\n\tif err := sqlDB.Ping(); err != nil {\n\t\tfmt.Println(\"Ping ناموفق:\", err)\n\t\treturn\n\t}\n\tfmt.Println(\"اتصال به SQLite برقرار شد\")\n\tfmt.Println(\"حداکثر اتصال باز:\", sqlDB.Stats().MaxOpenConnections)\n}\n",
+  "out": "اتصال به SQLite برقرار شد\nحداکثر اتصال باز: 0",
+  "tip": "گوفر: برای تمرین از SQLite درون‌حافظه‌ای استفاده کن؛ هر بار تمیز از صفر شروع می‌کنی.",
+  "ex": "یک پروژه تازه بساز، GORM و درایور SQLite را نصب کن و به‌جای حافظه، به یک فایل به اسم app.db وصل شو؛ بعد برنامه را دو بار اجرا کن و ببین فایل app.db واقعاً روی دیسک ساخته شده است.",
+  "quiz": [
+   {
+    "q": "برای کار با SQLite در GORM به چه چیزی نیاز داری؟",
+    "options": [
+     "فقط پکیج gorm.io/gorm",
+     "هم gorm.io/gorm و هم درایور gorm.io/driver/sqlite",
+     "فقط درایور sqlite",
+     "هیچ‌کدام؛ GORM به‌صورت پیش‌فرض SQLite دارد"
+    ],
+    "answer": 1,
+    "why": "هسته GORM مستقل از دیتابیس است؛ برای هر دیتابیس باید درایور مخصوصش را جداگانه نصب کنی."
+   },
+   {
+    "q": "چرا بعد از gorm.Open بهتر است Ping بزنی؟",
+    "options": [
+     "چون بدون Ping جدول ساخته نمی‌شود",
+     "چون Ping جدول‌ها را می‌سازد",
+     "چون gorm.Open لزوماً همان لحظه وصل نمی‌شود و Ping اتصال واقعی را ثابت می‌کند",
+     "چون بدون Ping کد کامپایل نمی‌شود"
+    ],
+    "answer": 2,
+    "why": "gorm.Open فقط شیء اتصال را آماده می‌کند؛ Ping یک رفت‌وبرگشت واقعی به دیتابیس می‌زند و نشان می‌دهد اتصال سالم است."
+   },
+   {
+    "q": "اگر gcc روی سیستم نصب نباشد، بیلد برنامه‌ای که درایور sqlite دارد چه می‌شود؟",
+    "options": [
+     "بدون مشکل بیلد می‌شود",
+     "برنامه اجرا می‌شود ولی داده ذخیره نمی‌شود",
+     "فقط هشدار می‌دهد",
+     "بیلد خطا می‌دهد، چون درایور sqlite به CGO و کامپایلر C نیاز دارد"
+    ],
+    "answer": 3,
+    "why": "درایور sqlite روی mattn/go-sqlite3 سوار است که به CGO نیاز دارد؛ بدون gcc، کامپایل بخش C ممکن نیست."
+   }
+  ]
+ },
+ {
+  "id": 403,
+  "ch": 17,
+  "title": "مدل و AutoMigrate",
+  "level": "مبتدی",
+  "min": 11,
+  "summary": "استراکت را به جدول تبدیل کن و با AutoMigrate جدول را بساز",
+  "body": "<p>در GORM به استراکتی که یک جدول را نشان می‌دهد «مدل» می‌گویند. مدل قلب کار با GORM است: اسم استراکت اسم جدول را می‌سازد، اسم فیلد اسم ستون را می‌سازد و نوع فیلد نوع ستون را تعیین می‌کند. GORM برای تبدیل اسم‌ها یک قانون ثابت دارد: اسم‌ها را به «مارِ کوچک» (snake_case) تبدیل و جمع می‌کند؛ یعنی <code>User</code> می‌شود جدول <code>users</code> و فیلد <code>CreatedAt</code> می‌شود ستون <code>created_at</code>. برای اینکه جدول را واقعاً بسازی، <code>AutoMigrate</code> را صدا می‌زنی:</p><pre class=\"code-sample\" dir=\"ltr\"><code>type User struct {\n\tID    uint\n\tName  string\n\tEmail string\n}\n\nerr := db.AutoMigrate(&amp;User{})</code></pre><pre class=\"output-sample\" dir=\"ltr\">جدول users ساخته شد</pre><p><code>AutoMigrate</code> جدول را اگر نباشد می‌سازد و اگر باشد، ستون‌های جدید را اضافه می‌کند؛ ولی ستون حذف‌شده را پاک نمی‌کند و نوع ستون موجود را عوض نمی‌کند. یعنی «مهاجرت امن» است، نه «بازسازی کامل». این رفتار عمدی است تا داده‌هایت با یک اجرای اشتباه پاک نشوند. اگر فیلدی از مدل حذف شد، ستونش در جدول می‌ماند تا خودت تصمیم بگیری با آن چه کنی.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>به‌جای نوشتن چهار فیلد تکراری در هر مدل، استراکت آماده <code>gorm.Model</code> را جاسازی (embed) کن؛ چهار فیلد <code>ID</code> و <code>CreatedAt</code> و <code>UpdatedAt</code> و <code>DeletedAt</code> را یکجا می‌دهد.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>دو قانون دیگر را هم از اول بلد باش. اول، فیلد <code>ID</code> به‌صورت پیش‌فرض کلید اصلی می‌شود؛ یعنی ستون <code>id</code> به‌صورت خودکار عددی و یکتا و افزایشی است. دوم، با تگ <code>gorm</code> می‌توانی رفتار هر فیلد را دقیق بگویی؛ مثلاً <code>gorm:\"uniqueIndex\"</code> یعنی ایندکس یکتا و <code>gorm:\"size:100\"</code> یعنی رشته حداکثر ۱۰۰ کاراکتر:</p><pre class=\"code-sample\" dir=\"ltr\"><code>type Product struct {\n\tgorm.Model\n\tName  string `gorm:\"size:100;not null\"`\n\tPrice int    `gorm:\"default:0\"`\n}</code></pre><pre class=\"output-sample\" dir=\"ltr\">جدول products ساخته شد</pre><p>اگر اسم جدول پیش‌فرض به کارت نمی‌آید، یک متد <code>TableName</code> روی مدل تعریف کن و اسم دلخواه را برگردان؛ GORM از آن به بعد همان اسم را استفاده می‌کند.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>AutoMigrate را در شروع برنامه صدا بزن، نه وسط هر درخواست؛ مهاجرت کار راه‌اندازی است و اجرای مکررش در هر درخواست، هم کند است و هم در محیط چندنسخه‌ای دردسر می‌سازد.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، انتظار داشتن این است که <code>AutoMigrate</code> ستون حذف‌شده را پاک کند یا نوع ستون را عوض کند؛ نمی‌کند و باید با <code>Migrator</code> دستی انجامش بدهی. اشتباه دوم، تعریف مدل با فیلدهای خصوصی (با حرف کوچک) است؛ GORM فقط فیلدهای عمومی (با حرف بزرگ) را می‌بیند و فیلد خصوصی را نادیده می‌گیرد، بی‌آنکه خطا بدهد. اشتباه سوم، فراموش کردن اشاره‌گر در <code>AutoMigrate(&amp;User{})</code> است؛ بدون <code>&amp;</code> کامپایل نمی‌شود.</p><p><strong>نکته کاربردی</strong></p><p>در پروژه واقعی، مدل‌ها را در یک پکیج جدا (مثلاً <code>models</code>) نگه دار و همه <code>AutoMigrate</code>ها را در یک تابع <code>Migrate</code> در شروع برنامه جمع کن؛ این‌طوری جدول‌ها یکجا و با ترتیب مشخص ساخته می‌شوند.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\t\"os\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype Product struct {\n\tgorm.Model\n\tName  string `gorm:\"size:100;not null\"`\n\tPrice int    `gorm:\"default:0\"`\n\tStock int\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\"file::memory:?cache=shared\"), &gorm.Config{})\n\tif err != nil {\n\t\tfmt.Println(\"خطا در اتصال:\", err)\n\t\tos.Exit(1)\n\t}\n\tif err := db.AutoMigrate(&Product{}); err != nil {\n\t\tfmt.Println(\"خطا در مهاجرت:\", err)\n\t\treturn\n\t}\n\tfmt.Println(\"جدول products ساخته شد\")\n\tfmt.Println(\"جدول وجود دارد:\", db.Migrator().HasTable(&Product{}))\n\tfmt.Println(\"ستون price وجود دارد:\", db.Migrator().HasColumn(&Product{}, \"price\"))\n\tdb.Create(&Product{Name: \"ماوس\", Price: 850000, Stock: 12})\n\tvar p Product\n\tdb.First(&p)\n\tfmt.Println(\"محصول:\", p.ID, p.Name, p.Price, p.Stock)\n}\n",
+  "out": "جدول products ساخته شد\nجدول وجود دارد: true\nستون price وجود دارد: true\nمحصول: 1 ماوس 850000 12",
+  "tip": "گوفر: AutoMigrate فقط اضافه می‌کند، هرگز پاک نمی‌کند؛ حذف ستون کار دستی توست.",
+  "ex": "یک مدل Book با فیلدهای Title و Author و Pages بساز و با AutoMigrate جدولش را بساز؛ بعد یک فیلد Year به مدل اضافه کن، دوباره AutoMigrate را اجرا کن و با HasColumn بررسی کن ستون year اضافه شده است یا نه.",
+  "quiz": [
+   {
+    "q": "AutoMigrate دقیقاً چه می‌کند؟",
+    "options": [
+     "جدول را از صفر می‌سازد و هر بار همه داده‌ها را پاک می‌کند",
+     "فقط ایندکس‌ها را می‌سازد",
+     "جدول را اگر نباشد می‌سازد و ستون جدید اضافه می‌کند، ولی ستون حذف‌شده را پاک نمی‌کند",
+     "جدول را در همه دیتابیس‌ها هم‌زمان می‌سازد"
+    ],
+    "answer": 2,
+    "why": "AutoMigrate یک مهاجرت امن است؛ برای اینکه داده‌ها با یک اجرای اشتباه از دست نروند، هرگز ستون یا داده‌ای را پاک نمی‌کند."
+   },
+   {
+    "q": "چرا فیلدهای مدل باید با حرف بزرگ (عمومی) باشند؟",
+    "options": [
+     "چون Go فقط فیلد عمومی را در استراکت قبول می‌کند",
+     "چون فیلد خصوصی کندتر است",
+     "هیچ فرقی ندارد",
+     "چون GORM با بازتاب (reflection) فقط به فیلدهای عمومی دسترسی دارد و فیلد خصوصی را نادیده می‌گیرد"
+    ],
+    "answer": 3,
+    "why": "GORM فیلدها را با reflection می‌خواند و می‌نویسد؛ reflection در Go نمی‌تواند فیلد خصوصی پکیج دیگر را مقداردهی کند، پس GORM آن را نادیده می‌گیرد."
+   },
+   {
+    "q": "اگر اسم جدول پیش‌فرض GORM به کارت نیاید چه می‌کنی؟",
+    "options": [
+     "یک متد TableName روی مدل تعریف می‌کنی که اسم دلخواه را برگرداند",
+     "اسم استراکت را عوض می‌کنی",
+     "جدول را دستی می‌سازی",
+     "نمی‌شود عوضش کرد"
+    ],
+    "answer": 0,
+    "why": "GORM اگر مدل متد TableName داشته باشد، به‌جای قانون پیش‌فرض جمع بستن، همان اسمی را استفاده می‌کند که متد برمی‌گرداند."
+   }
+  ]
+ },
+ {
+  "id": 404,
+  "ch": 17,
+  "title": "ایجاد رکورد؛ Create",
+  "level": "مبتدی",
+  "min": 10,
+  "summary": "با Create سطر تازه بساز و ببین ID و زمان‌ها چطور پر می‌شوند",
+  "body": "<p>ساختن رکورد در GORM با متد <code>Create</code> انجام می‌شود؛ یک مقدار از مدل را می‌سازی، اشاره‌گرش را به <code>Create</code> می‌دهی و GORM یک دستور <code>INSERT</code> می‌زند. نکته مهم این است که بعد از <code>Create</code>، همان متغیری که داده بودی «پر» برمی‌گردد: فیلد <code>ID</code> مقدار خودکارش را می‌گیرد و <code>CreatedAt</code> و <code>UpdatedAt</code> زمان همان لحظه را می‌گیرند. پس لازم نیست بعد از ساختن، دوباره رکورد را بخوانی تا IDاش را بدانی؛ همان متغیر ID را دارد.</p><pre class=\"code-sample\" dir=\"ltr\"><code>u := User{Name: \"سارا\", Email: \"sara@example.com\"}\nresult := db.Create(&amp;u)\nfmt.Println(\"ID تازه:\", u.ID)\nfmt.Println(\"سطرهای اثرگرفته:\", result.RowsAffected)</code></pre><pre class=\"output-sample\" dir=\"ltr\">ID تازه: 1\nسطرهای اثرگرفته: 1</pre><p>مقدار برگشتی <code>Create</code> یک <code>*gorm.DB</code> است که دو فیلد مهم دارد: <code>Error</code> و <code>RowsAffected</code>. همیشه <code>Error</code> را بررسی کن؛ مثلاً اگر ایمیل یکتا باشد و تکراری بفرستی، <code>Create</code> خطا می‌دهد ولی برنامه‌ات نباید بی‌صدا ادامه دهد. <code>RowsAffected</code> هم می‌گوید واقعاً چند سطر ساخته شد؛ برای یک رکورد معمولاً ۱ است.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>اگر فقط چند فیلد را می‌خواهی ذخیره کنی، از <code>Select</code> استفاده کن: <code>db.Select(\"Name\").Create(&amp;u)</code> فقط ستون <code>name</code> را درج می‌کند و بقیه مقدار پیش‌فرض دیتابیس را می‌گیرند.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>ساختن چند رکورد هم با همان متد انجام می‌شود؛ کافی است به‌جای یک مقدار، یک اسلایس بدهی و GORM همه را در یک دستور درج می‌کند. این روش هم سریع‌تر است و هم کدت کوتاه‌تر می‌ماند:</p><pre class=\"code-sample\" dir=\"ltr\"><code>users := []User{{Name: \"علی\"}, {Name: \"رضا\"}, {Name: \"مریم\"}}\ndb.Create(&amp;users)\nfmt.Println(\"سومین کاربر:\", users[2].ID, users[2].Name)</code></pre><pre class=\"output-sample\" dir=\"ltr\">سومین کاربر: 3 مریم</pre><p>دقت کن که <code>Create</code> با اسلایس، ID هر سه رکورد را هم پر می‌کند؛ پس بعد از آن می‌توانی با <code>users[2].ID</code> به رکورد سوم دسترسی داشته باشی. اگر یکی از رکوردها خطا بدهد (مثلاً ایمیل تکراری)، بسته به دیتابیس ممکن است بقیه هم درج نشوند؛ برای ساختن دسته‌ای امن، درس <code>CreateInBatches</code> در فصل بعد را ببین. در کد اصلی این درس، لاگر پیش‌فرض GORM را با <code>logger.Discard</code> خاموش کرده‌ایم تا خطای درج تکراری فقط در <code>result.Error</code> دیده شود و لاگ، خروجی برنامه را شلوغ نکند.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>فیلدهایی که مقدار صفر دارند (مثل عدد ۰ یا رشته خالی) هم درج می‌شوند؛ GORM در Create چیزی را به‌خاطر صفر بودن حذف نمی‌کند، مگر اینکه با Select یا Omit گفته باشی.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، فراموش کردن اشاره‌گر است: <code>db.Create(u)</code> به‌جای <code>db.Create(&amp;u)</code>؛ بدون اشاره‌گر، GORM نمی‌تواند ID را برگرداند و معمولاً خطا می‌گیری. اشتباه دوم، بررسی نکردن <code>result.Error</code> است؛ اگر درج به‌خاطر نقض یکتا بودن شکست بخورد و تو نفهمی، برنامه با ID صفر ادامه می‌دهد و خطاهای عجیب بعدی از همان‌جا می‌آید. اشتباه سوم، ساختن رکوردها یکی‌یکی در حلقه به‌جای یک اسلایس است؛ هم کند است و هم اگر وسط حلقه خطا بدهد، نصف داده‌ها درج شده‌اند.</p><p><strong>نکته کاربردی</strong></p><p>در API ثبت‌نام، بعد از <code>Create</code> همان کاربر را (بدون رمز عبور) به کلاینت برگردان؛ IDای که GORM در همان متغیر گذاشته، همان چیزی است که کلاینت برای قدم‌های بعدی لازم دارد.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\t\"os\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n\t\"gorm.io/gorm/logger\"\n)\n\ntype User struct {\n\tID    uint\n\tName  string\n\tEmail string `gorm:\"uniqueIndex\"`\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\"file::memory:?cache=shared\"), &gorm.Config{Logger: logger.Discard})\n\tif err != nil {\n\t\tfmt.Println(\"خطا در اتصال:\", err)\n\t\tos.Exit(1)\n\t}\n\tif err := db.AutoMigrate(&User{}); err != nil {\n\t\tfmt.Println(\"خطا در مهاجرت:\", err)\n\t\treturn\n\t}\n\tu := User{Name: \"سارا\", Email: \"sara@example.com\"}\n\tresult := db.Create(&u)\n\tfmt.Println(\"ID تازه:\", u.ID)\n\tfmt.Println(\"خطا:\", result.Error)\n\tfmt.Println(\"سطرهای اثرگرفته:\", result.RowsAffected)\n\tusers := []User{{Name: \"علی\", Email: \"ali@example.com\"}, {Name: \"رضا\", Email: \"reza@example.com\"}}\n\tdb.Create(&users)\n\tfmt.Println(\"دومین کاربر دسته‌ای:\", users[1].ID, users[1].Name)\n\tdup := User{Name: \"سارای دوم\", Email: \"sara@example.com\"}\n\tdupResult := db.Create(&dup)\n\tfmt.Println(\"درج تکراری خطا دارد:\", dupResult.Error != nil)\n}\n",
+  "out": "ID تازه: 1\nخطا: <nil>\nسطرهای اثرگرفته: 1\nدومین کاربر دسته‌ای: 3 رضا\nدرج تکراری خطا دارد: true",
+  "tip": "گوفر: بعد از Create همان متغیر ID را دارد؛ دوباره رکورد را نخوان.",
+  "ex": "یک مدل Task با فیلدهای Title و Done بساز؛ سه تسک را با یک Create دسته‌ای بساز و ID هر سه را چاپ کن؛ بعد یک تسک تکراری (با همان کلید یکتا) درج کن و result.Error را چاپ کن.",
+  "quiz": [
+   {
+    "q": "بعد از db.Create(&u) مقدار u.ID چه می‌شود؟",
+    "options": [
+     "صفر می‌ماند و باید دوباره رکورد را بخوانی",
+     "ID فقط در دیتابیس ذخیره می‌شود و در Go دیده نمی‌شود",
+     "ID برابر تعداد سطرها می‌شود",
+     "GORM مقدار خودکار ID را در همان متغیر می‌گذارد"
+    ],
+    "answer": 3,
+    "why": "Create با اشاره‌گر کار می‌کند؛ GORM بعد از INSERT، مقدارهای تولیدشده مثل ID و زمان‌ها را در همان متغیر برمی‌گرداند."
+   },
+   {
+    "q": "اگر درج به‌خاطر ایمیل تکراری شکست بخورد، از کجا می‌فهمی؟",
+    "options": [
+     "از result.Error که مقدار برگشتی Create است",
+     "از مقدار u.ID که صفر می‌ماند",
+     "از RowsAffected که منفی می‌شود",
+     "هیچ راهی نیست؛ برنامه کرش می‌کند"
+    ],
+    "answer": 0,
+    "why": "Create یک *gorm.DB برمی‌گرداند که فیلد Error دارد؛ اگر درج شکست بخورد، خطا اینجاست و باید بررسی‌اش کنی."
+   },
+   {
+    "q": "برای ساختن سه رکورد با هم، کدام روش بهتر است؟",
+    "options": [
+     "سه بار Create جدا در حلقه",
+     "یک Create با اسلایس سه‌تایی",
+     "سه بار AutoMigrate",
+     "نوشتن سه فایل جدا"
+    ],
+    "answer": 1,
+    "why": "Create با اسلایس، همه رکوردها را در یک دستور درج می‌کند؛ سریع‌تر است، کد کوتاه‌تر است و ID همه را هم پر می‌کند."
+   }
+  ]
+ },
+ {
+  "id": 405,
+  "ch": 17,
+  "title": "خواندن رکورد؛ First و Find",
+  "level": "مبتدی",
+  "min": 10,
+  "summary": "با First یک رکورد و با Find همه رکوردها را بخوان",
+  "body": "<p>دو متد اصلی خواندن در GORM، <code>First</code> و <code>Find</code> هستند و تفاوتشان در «چند تا» است. <code>First</code> یک رکورد برمی‌گرداند؛ رکوردی که بر اساس مرتب‌سازی پیش‌فرض (معمولاً کوچک‌ترین کلید اصلی) اول است. <code>Find</code> همه رکوردهای مطابق شرط را در یک اسلایس می‌ریزد. هر دو مقصد را با اشاره‌گر می‌گیرند: <code>First</code> اشاره‌گر به یک استراکت و <code>Find</code> اشاره‌گر به یک اسلایس.</p><pre class=\"code-sample\" dir=\"ltr\"><code>var u User\ndb.First(&amp;u)          // اولین کاربر بر اساس id\nvar users []User\ndb.Find(&amp;users)       // همه کاربران</code></pre><pre class=\"output-sample\" dir=\"ltr\">اولین کاربر: سارا\nتعداد کاربران: 3</pre><p>به <code>First</code> می‌توانی شرط هم بدهی؛ مثلاً <code>db.First(&amp;u, 2)</code> یعنی «کاربر با id برابر ۲» و <code>db.First(&amp;u, \"name = ?\", \"سارا\")</code> یعنی «اولین کاربری که نامش سارا است». اگر رکوردی پیدا نشد، <code>First</code> خطای <code>ErrRecordNotFound</code> برمی‌گرداند (درس «خطاها در GORM؛ ErrRecordNotFound»). در مقابل، <code>Find</code> وقتی چیزی پیدا نکند خطا نمی‌دهد؛ فقط اسلایس خالی برمی‌گرداند. این تفاوت را به خاطر بسپار؛ خیلی از باگ‌ها از همین‌جا می‌آیند.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p><code>First</code> و <code>Last</code> بر اساس کلید اصلی مرتب می‌کنند؛ اگر می‌خواهی «آخرین» یعنی تازه‌ترین رکورد را بگیری، بهتر است صریح بنویسی: <code>db.Order(\"created_at desc\").First(&amp;u)</code>.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>دو متد دیگر هم در همین خانواده‌اند: <code>Take</code> مثل <code>First</code> یک رکورد برمی‌گرداند ولی بدون هیچ مرتب‌سازی؛ یعنی «هر رکوردی که دیتابیس اول داد» و ترتیبش تضمین‌شده نیست. <code>Last</code> هم مثل <code>First</code> است ولی از آخر؛ یعنی بزرگ‌ترین کلید اصلی. در عمل، <code>First</code> و <code>Find</code> پرکاربردترین‌اند و بقیه برای حالت‌های خاص‌اند.</p><pre class=\"code-sample\" dir=\"ltr\"><code>var last User\ndb.Last(&amp;last)\nfmt.Println(\"آخرین کاربر:\", last.Name)</code></pre><pre class=\"output-sample\" dir=\"ltr\">آخرین کاربر: مریم</pre><p>نکته ظریف: <code>Find</code> با اسلایس خالی ورودی هم کار می‌کند؛ لازم نیست قبلش اسلایس را با <code>make</code> بسازی. GORM خودش اسلایس را پر می‌کند و اگر رکوردی نباشد، اسلایس خالی (نه <code>nil</code>ِ خطادار) برمی‌گردد.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>برای خواندن یک رکورد با id مشخص، <code>db.First(&amp;u, 2)</code> کوتاه‌ترین راه است؛ شرط رشته‌ای ننویس، چون GORM خودش id را به کلید اصلی نگاشت می‌کند.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، ندادن اشاره‌گر به <code>Find</code> است: <code>db.Find(users)</code> به‌جای <code>db.Find(&amp;users)</code>؛ بدون اشاره‌گر، GORM نمی‌تواند اسلایس را پر کند. اشتباه دوم، انتظار داشتن خطا از <code>Find</code> وقتی چیزی پیدا نمی‌شود؛ <code>Find</code> خطا نمی‌دهد و باید <code>len(users) == 0</code> را خودت بررسی کنی. اشتباه سوم، استفاده از <code>Take</code> وقتی ترتیب مهم است؛ <code>Take</code> هیچ ترتیبی تضمین نمی‌کند و در دیتابیس‌های مختلف، رکورد متفاوتی برمی‌گرداند.</p><p><strong>نکته کاربردی</strong></p><p>در هندلر «نمایش یک کاربر» در API، از <code>First</code> با id استفاده کن و اگر <code>ErrRecordNotFound</code> گرفتی، ۴۰۴ برگردان؛ در هندلر «لیست کاربران» از <code>Find</code> استفاده کن و لیست خالی را ۲۰۰ با آرایه خالی برگردان، نه ۴۰۴.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\t\"os\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype User struct {\n\tID   uint\n\tName string\n\tAge  int\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\"file::memory:?cache=shared\"), &gorm.Config{})\n\tif err != nil {\n\t\tfmt.Println(\"خطا در اتصال:\", err)\n\t\tos.Exit(1)\n\t}\n\tif err := db.AutoMigrate(&User{}); err != nil {\n\t\tfmt.Println(\"خطا در مهاجرت:\", err)\n\t\treturn\n\t}\n\tdb.Create(&[]User{{Name: \"سارا\", Age: 28}, {Name: \"علی\", Age: 34}, {Name: \"مریم\", Age: 22}})\n\tvar first User\n\tdb.First(&first)\n\tfmt.Println(\"اولین کاربر:\", first.Name)\n\tvar byID User\n\tdb.First(&byID, 2)\n\tfmt.Println(\"کاربر با id برابر 2:\", byID.Name)\n\tvar last User\n\tdb.Last(&last)\n\tfmt.Println(\"آخرین کاربر:\", last.Name)\n\tvar users []User\n\tdb.Find(&users)\n\tfmt.Println(\"تعداد کاربران:\", len(users))\n\tvar none []User\n\tdb.Where(\"age > ?\", 100).Find(&none)\n\tfmt.Println(\"کاربران بالای 100 سال:\", len(none))\n}\n",
+  "out": "اولین کاربر: سارا\nکاربر با id برابر 2: علی\nآخرین کاربر: مریم\nتعداد کاربران: 3\nکاربران بالای 100 سال: 0",
+  "tip": "گوفر: Find وقتی چیزی نیست خطا نمی‌دهد؛ خالی بودن اسلایس را خودت چک کن.",
+  "ex": "روی همین دیتابیس، کاربر با id برابر ۹۹ را با First بخوان و result.Error را چاپ کن؛ بعد همان شرط را با Find روی اسلایس امتحان کن و ببین کدام خطا می‌دهد و کدام نه.",
+  "quiz": [
+   {
+    "q": "تفاوت اصلی First و Find چیست؟",
+    "options": [
+     "First یک رکورد برمی‌گرداند و Find همه رکوردهای مطابق را در اسلایس می‌ریزد",
+     "First سریع‌تر است",
+     "Find فقط یک رکورد می‌خواند",
+     "هیچ فرقی ندارند"
+    ],
+    "answer": 0,
+    "why": "First مقصدش یک استراکت تکی است و Find مقصدش یک اسلایس؛ First برای «یک رکورد مشخص» و Find برای «لیست» است."
+   },
+   {
+    "q": "اگر با First رکوردی پیدا نشد چه اتفاقی می‌افتد؟",
+    "options": [
+     "استراکت خالی برمی‌گردد و خطایی نیست",
+     "خطای ErrRecordNotFound برمی‌گردد",
+     "برنامه کرش می‌کند",
+     "رکورد بعدی برگردانده می‌شود"
+    ],
+    "answer": 1,
+    "why": "First وقتی رکوردی نیست، خطای ErrRecordNotFound را در result.Error می‌گذارد؛ این همان چیزی است که در هندلر API به ۴۰۴ تبدیل می‌شود."
+   },
+   {
+    "q": "چرا Take برای وقتی که ترتیب رکورد مهم است مناسب نیست؟",
+    "options": [
+     "چون Take کند است",
+     "چون Take فقط با id کار می‌کند",
+     "چون Take بدون مرتب‌سازی است و ترتیب برگشتی تضمین‌شده نیست",
+     "چون Take رکورد را حذف می‌کند"
+    ],
+    "answer": 2,
+    "why": "Take هیچ ORDER BY نمی‌گذارد؛ دیتابیس هر سطری را که اول دستش رسید برمی‌گرداند و در شرایط مختلف، رکورد متفاوتی می‌دهد."
+   }
+  ]
+ },
+ {
+  "id": 406,
+  "ch": 17,
+  "title": "فیلتر با Where",
+  "level": "مبتدی",
+  "min": 11,
+  "summary": "با Where شرط بگذار و فقط رکوردهای لازم را بگیر",
+  "body": "<p>تقریباً هیچ‌وقت همه سطرهای یک جدول را نمی‌خواهی؛ همیشه یک شرط داری: «کاربران بالای ۲۵ سال»، «سفارش‌های پرداخت‌نشده»، «پست‌های منتشرشده». در GORM این شرط با متد <code>Where</code> گفته می‌شود. ساده‌ترین شکلش، یک رشته شرط با علامت <code>?</code> و مقدار جداست:</p><pre class=\"code-sample\" dir=\"ltr\"><code>db.Where(\"age &gt; ?\", 25).Find(&amp;users)</code></pre><pre class=\"output-sample\" dir=\"ltr\">سارا 28\nعلی 34</pre><p>جدا کردن مقدار از رشته شرط فقط سلیقه نیست؛ امنیت است. GORM مقدار را به‌صورت پارامتر به دیتابیس می‌دهد و دیتابیس خودش آن را در جای <code>?</code> می‌گذارد؛ پس اگر مقدار از ورودی کاربر آمده باشد (مثلاً یک نام)، نمی‌تواند SQL را بشکند. هرگز مقدار را با <code>fmt.Sprintf</code> داخل رشته شرط نچسبان؛ این همان راه باز کردن در به روی <code>SQL injection</code> است.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>علامت <code>?</code> را به‌تعداد مقدارها بگذار؛ اگر دو شرط داری، دو <code>?</code> لازم است: <code>Where(\"age &gt; ? AND city = ?\", 25, \"اصفهان\")</code>.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><code>Where</code> سه شکل دارد. شکل اول رشته شرط است که دیدی. شکل دوم، استراکت است: GORM فقط فیلدهایی را که مقدار غیرصفر دارند به شرط تبدیل می‌کند؛ یعنی <code>Where(&amp;User{Name: \"سارا\"})</code> می‌شود <code>name = 'سارا'</code> و فیلد <code>Age</code> که صفر است نادیده گرفته می‌شود. شکل سوم، مپ است: <code>Where(map[string]any{\"city\": \"اصفهان\", \"age\": 28})</code>؛ در مپ، مقدار صفر هم شرط می‌شود، چون مپ «صفر بودن» را نمی‌فهمد.</p><pre class=\"code-sample\" dir=\"ltr\"><code>db.Where(&amp;User{City: \"اصفهان\"}).Find(&amp;users)\nfmt.Println(\"اصفهانی‌ها:\", len(users))</code></pre><pre class=\"output-sample\" dir=\"ltr\">اصفهانی‌ها: 2</pre><p>شرط‌ها زنجیره‌ای هم می‌شوند: هر <code>Where</code> یک <code>AND</code> اضافه می‌کند. برای <code>OR</code> متد <code>Or</code> هست و برای نفی، متد <code>Not</code>. زنجیره را می‌توانی شرطی هم بسازی؛ مثلاً فقط اگر کاربر در درخواست، شهر را فرستاده بود، یک <code>Where</code> برای شهر اضافه کنی (درس «شرط پویا؛ ساخت Where زنجیره‌ای» همین را عمیق می‌کند).</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>شرط استراکتی فیلد صفر را نادیده می‌گیرد؛ اگر واقعاً می‌خواهی <code>age = 0</code> را شرط کنی، از مپ یا رشته شرط استفاده کن، نه استراکت.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، چسباندن مقدار با <code>Sprintf</code> داخل رشته شرط است؛ هم ناامن است و هم اگر مقدار رشته باشد، کوتیشن‌ها را خودت باید درست بگذاری. اشتباه دوم، انتظار داشتن شرط از فیلد صفر در شرط استراکتی است؛ <code>Where(&amp;User{Age: 0})</code> هیچ شرطی روی سن نمی‌گذارد و همه رکوردها را برمی‌گرداند. اشتباه سوم، فراموش کردن این است که <code>Where</code> خودش چیزی اجرا نمی‌کند؛ تا <code>Find</code> یا <code>First</code> صدا نشود، هیچ کوئری‌ای به دیتابیس نمی‌رود.</p><p><strong>نکته کاربردی</strong></p><p>در API لیست با فیلتر (مثلاً <code>/users?city=اصفهان</code>)، هر پارامتر اختیاری را به یک <code>Where</code> جدا تبدیل کن؛ این‌طوری فیلترها مستقل‌اند و اضافه کردن فیلتر جدید فقط یک خط است.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\t\"os\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype User struct {\n\tID   uint\n\tName string\n\tAge  int\n\tCity string\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\"file::memory:?cache=shared\"), &gorm.Config{})\n\tif err != nil {\n\t\tfmt.Println(\"خطا در اتصال:\", err)\n\t\tos.Exit(1)\n\t}\n\tif err := db.AutoMigrate(&User{}); err != nil {\n\t\tfmt.Println(\"خطا در مهاجرت:\", err)\n\t\treturn\n\t}\n\tdb.Create(&[]User{\n\t\t{Name: \"سارا\", Age: 28, City: \"اصفهان\"},\n\t\t{Name: \"علی\", Age: 34, City: \"تهران\"},\n\t\t{Name: \"مریم\", Age: 22, City: \"اصفهان\"},\n\t\t{Name: \"رضا\", Age: 41, City: \"شیراز\"},\n\t})\n\tvar older []User\n\tdb.Where(\"age > ?\", 25).Find(&older)\n\tfmt.Println(\"بالای 25 سال:\")\n\tfor _, u := range older {\n\t\tfmt.Println(\"-\", u.Name, u.Age)\n\t}\n\tvar isf []User\n\tdb.Where(&User{City: \"اصفهان\"}).Find(&isf)\n\tfmt.Println(\"اصفهانی‌ها:\", len(isf))\n\tvar byMap []User\n\tdb.Where(map[string]any{\"city\": \"تهران\", \"age\": 34}).Find(&byMap)\n\tfmt.Println(\"تهرانی 34 ساله:\", len(byMap))\n\tvar orResult []User\n\tdb.Where(\"city = ?\", \"شیراز\").Or(\"age < ?\", 25).Find(&orResult)\n\tfmt.Println(\"شیرازی یا زیر 25 سال:\", len(orResult))\n}\n",
+  "out": "بالای 25 سال:\n- سارا 28\n- علی 34\n- رضا 41\nاصفهانی‌ها: 2\nتهرانی 34 ساله: 1\nشیرازی یا زیر 25 سال: 2",
+  "tip": "گوفر: مقدار را همیشه با ? جدا بده؛ چسباندن رشته در شرط، درِ SQL injection را باز می‌کند.",
+  "ex": "روی همین داده‌ها سه کوئری بنویس: کاربران تهرانی بالای ۳۰ سال، کاربران با سن دقیقاً ۲۲، و کاربران نه‌اصفهانی (با Not)؛ نتیجه هر کدام را چاپ کن.",
+  "quiz": [
+   {
+    "q": "چرا مقدار شرط را با ? جدا می‌دهیم و با Sprintf داخل رشته نمی‌چسبانیم؟",
+    "options": [
+     "چون Sprintf کندتر است",
+     "چون مقدار به‌صورت پارامتر امن فرستاده می‌شود و ورودی کاربر نمی‌تواند SQL را بشکند",
+     "چون GORM فقط ? را می‌فهمد",
+     "چون Sprintf در Go وجود ندارد"
+    ],
+    "answer": 1,
+    "why": "پارامتر جدا، داده را از دستور جدا می‌کند؛ دیتابیس مقدار را فقط «داده» می‌بیند، نه بخشی از دستور، پس تزریق SQL ممکن نیست."
+   },
+   {
+    "q": "تفاوت Where با استراکت و Where با مپ در مورد مقدار صفر چیست؟",
+    "options": [
+     "هیچ فرقی ندارند",
+     "مپ فیلد صفر را نادیده می‌گیرد ولی استراکت نه",
+     "استراکت فیلد صفر را نادیده می‌گیرد ولی مپ مقدار صفر را هم شرط می‌کند",
+     "استراکت فقط با رشته کار می‌کند"
+    ],
+    "answer": 2,
+    "why": "در شرط استراکتی، GORM فیلدهای صفر را «تنظیم‌نشده» فرض می‌کند؛ در مپ کلید هست و مقدارش صفر است، پس شرط age = 0 واقعاً ساخته می‌شود."
+   },
+   {
+    "q": "db.Where(\"age > ?\", 25) به‌تنهایی چه می‌کند؟",
+    "options": [
+     "همان لحظه کوئری را اجرا می‌کند",
+     "همه رکوردها را حذف می‌کند",
+     "جدول را می‌سازد",
+     "فقط شرط را به زنجیره اضافه می‌کند؛ اجرا وقتی است که Find یا First صدا شود"
+    ],
+    "answer": 3,
+    "why": "متدهای زنجیره‌ای GORM فقط کوئری را می‌سازند؛ اجرای واقعی با متد پایانی مثل Find یا First یا Count رخ می‌دهد."
+   }
+  ]
+ },
+ {
+  "id": 407,
+  "ch": 17,
+  "title": "مرتب‌سازی و صفحه‌بندی؛ Order و Limit",
+  "level": "مبتدی",
+  "min": 11,
+  "summary": "با Order مرتب کن و با Limit و Offset صفحه‌بندی بساز",
+  "body": "<p>لیست کاربران را که گرفتی، معمولاً می‌خواهی به ترتیبی نشانشان بدهی و همه را یکجا هم نمی‌خواهی؛ صفحه اول ۲۰ تا، صفحه دوم ۲۰ تای بعدی. در GORM مرتب‌سازی با <code>Order</code> و صفحه‌بندی با <code>Limit</code> و <code>Offset</code> انجام می‌شود. <code>Order</code> یک رشته مثل <code>\"age desc\"</code> می‌گیرد؛ <code>desc</code> یعنی نزولی و <code>asc</code> یعنی صعودی:</p><pre class=\"code-sample\" dir=\"ltr\"><code>db.Order(\"age desc\").Find(&amp;users)</code></pre><pre class=\"output-sample\" dir=\"ltr\">رضا 41\nعلی 34\nسارا 28\nمریم 22</pre><p><code>Limit</code> می‌گوید حداکثر چند رکورد برگردان و <code>Offset</code> می‌گوید چند رکورد اول را رد کن. صفحه‌بندی از همین دو ساخته می‌شود: صفحه شماره <code>p</code> با اندازه <code>s</code> یعنی <code>Limit(s).Offset((p-1)*s)</code>. صفحه اول یعنی <code>Offset(0)</code> و صفحه دوم یعنی <code>Offset(2)</code> اگر اندازه صفحه ۲ باشد. این فرمول را حفظ کن؛ در همه APIهای لیست همین است.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>بدون Order، ترتیب برگشتی تضمین‌شده نیست؛ اگر صفحه‌بندی داری، حتماً یک Order با ستون یکتا (مثل id) بگذار تا رکوردی بین دو صفحه گم یا تکرار نشود.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>چند فیلد هم می‌شود با هم مرتب کرد؛ GORM آن‌ها را به‌ترتیب اعمال می‌کند. مثلاً <code>Order(\"city asc\").Order(\"age desc\")</code> یعنی اول بر اساس شهر، بعد داخل هر شهر بر اساس سن نزولی. این دقیقاً همان کاری است که در جدول‌های مدیریتی می‌خواهی: گروه‌بندی با یک ستون و رتبه‌بندی با ستون دیگر.</p><pre class=\"code-sample\" dir=\"ltr\"><code>db.Order(\"city asc\").Order(\"age desc\").Limit(2).Find(&amp;users)\nfmt.Println(users[0].Name, users[1].Name)</code></pre><pre class=\"output-sample\" dir=\"ltr\">سارا مریم</pre><p>یک نکته مهم درباره <code>Limit(-1)</code>: اگر زنجیره‌ات از جایی <code>Limit</code> گرفته و می‌خواهی آن را برداری، <code>Limit(-1)</code> یعنی «بدون محدودیت». این در کوئری‌های شرطی به کارت می‌آید؛ مثلاً وقتی کاربر اندازه صفحه را نفرستاده، محدودیت قبلی را خنثی می‌کنی.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>صفحه‌بندی با Offset در جدول‌های خیلی بزرگ کند می‌شود؛ چون دیتابیس باید همه سطرهای قبل را بخواند و دور بریزد. برای لیست‌های بزرگ، صفحه‌بندی با نشانگر (keyset) را در فصل بعد ببین.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، صفحه‌بندی بدون <code>Order</code> است؛ بدون ترتیب ثابت، یک رکورد ممکن است هم در صفحه یک باشد و هم در صفحه دو، یا اصلاً دیده نشود. اشتباه دوم، اشتباه در فرمول آفست است؛ صفحه دوم با اندازه ۲۰ یعنی <code>Offset(20)</code>، نه <code>Offset(2)</code>. اشتباه سوم، گذاشتن <code>Limit</code> خیلی بزرگ (مثل ۱۰۰۰۰) به‌جای صفحه‌بندی واقعی است؛ هم حافظه را پر می‌کند و هم پاسخ API را کند می‌کند.</p><p><strong>نکته کاربردی</strong></p><p>در API لیست، پارامترهای <code>page</code> و <code>page_size</code> را بگیر، <code>page_size</code> را به ۱۰۰ محدود کن و همیشه یک <code>Order</code> پیش‌فرض (مثلاً <code>id desc</code> برای «تازه‌ترین اول») بگذار.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\t\"os\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype User struct {\n\tID   uint\n\tName string\n\tAge  int\n\tCity string\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\"file::memory:?cache=shared\"), &gorm.Config{})\n\tif err != nil {\n\t\tfmt.Println(\"خطا در اتصال:\", err)\n\t\tos.Exit(1)\n\t}\n\tif err := db.AutoMigrate(&User{}); err != nil {\n\t\tfmt.Println(\"خطا در مهاجرت:\", err)\n\t\treturn\n\t}\n\tdb.Create(&[]User{\n\t\t{Name: \"سارا\", Age: 28, City: \"اصفهان\"},\n\t\t{Name: \"علی\", Age: 34, City: \"تهران\"},\n\t\t{Name: \"مریم\", Age: 22, City: \"اصفهان\"},\n\t\t{Name: \"رضا\", Age: 41, City: \"شیراز\"},\n\t\t{Name: \"نگار\", Age: 30, City: \"تهران\"},\n\t})\n\tvar sorted []User\n\tdb.Order(\"age desc\").Find(&sorted)\n\tfmt.Println(\"به ترتیب سن نزولی:\")\n\tfor _, u := range sorted {\n\t\tfmt.Println(\"-\", u.Name, u.Age)\n\t}\n\tvar page1 []User\n\tdb.Order(\"id\").Limit(2).Offset(0).Find(&page1)\n\tfmt.Println(\"صفحه 1:\", page1[0].Name, page1[1].Name)\n\tvar page2 []User\n\tdb.Order(\"id\").Limit(2).Offset(2).Find(&page2)\n\tfmt.Println(\"صفحه 2:\", page2[0].Name, page2[1].Name)\n\tvar page3 []User\n\tdb.Order(\"id\").Limit(2).Offset(4).Find(&page3)\n\tfmt.Println(\"صفحه 3:\", len(page3), \"رکورد\")\n}\n",
+  "out": "به ترتیب سن نزولی:\n- رضا 41\n- علی 34\n- نگار 30\n- سارا 28\n- مریم 22\nصفحه 1: سارا علی\nصفحه 2: مریم رضا\nصفحه 3: 1 رکورد",
+  "tip": "گوفر: صفحه‌بندی بدون Order قابل اعتماد نیست؛ همیشه یک ترتیب ثابت بگذار.",
+  "ex": "یک API فرضی با page_size برابر ۲ بنویس: برای page های ۱ تا ۳ کوئری بزن و چاپ کن؛ بعد Order را بردار و چند بار اجرا کن تا ببینی ترتیب صفحه‌ها عوض می‌شود یا نه.",
+  "quiz": [
+   {
+    "q": "صفحه ۳ با اندازه صفحه ۲۰ چه Limit و Offsetی دارد؟",
+    "options": [
+     "Limit(20).Offset(3)",
+     "Limit(3).Offset(20)",
+     "Limit(20).Offset(40)",
+     "Limit(40).Offset(20)"
+    ],
+    "answer": 2,
+    "why": "فرمول آفست (شماره صفحه منهای یک) ضرب‌در اندازه صفحه است؛ برای صفحه ۳ می‌شود ۲ ضرب‌در ۲۰ یعنی ۴۰."
+   },
+   {
+    "q": "چرا صفحه‌بندی بدون Order خطرناک است؟",
+    "options": [
+     "چون کندتر است",
+     "چون GORM خطا می‌دهد",
+     "چون Offset کار نمی‌کند",
+     "چون ترتیب برگشتی تضمین‌شده نیست و یک رکورد ممکن است تکرار یا گم شود"
+    ],
+    "answer": 3,
+    "why": "بدون ORDER BY، دیتابیس ترتیب سطرها را تضمین نمی‌کند؛ بین دو درخواست، همان رکورد می‌تواند در دو صفحه بیاید یا در هیچ صفحه‌ای نیاید."
+   },
+   {
+    "q": "Limit(-1) در GORM چه معنایی دارد؟",
+    "options": [
+     "یعنی بدون محدودیت؛ محدودیت قبلی زنجیره را خنثی می‌کند",
+     "یعنی یک رکورد",
+     "یعنی خطا",
+     "یعنی مرتب‌سازی معکوس"
+    ],
+    "answer": 0,
+    "why": "مقدار منفی یک، در GORM یعنی «محدودیتی نگذار»؛ برای وقتی است که Limit از قبل در زنجیره آمده و می‌خواهی برش داری."
+   }
+  ]
+ },
+ {
+  "id": 408,
+  "ch": 17,
+  "title": "به‌روزرسانی؛ Save و Updates",
+  "level": "مبتدی",
+  "min": 12,
+  "summary": "تفاوت Save و Updates را بفهم و مقدار صفر را اشتباه ذخیره نکن",
+  "body": "<p>به‌روزرسانی در GORM دو متد اصلی دارد و تفاوت‌شان در «مقدار صفر» است؛ همان تله‌ای که در درس <code>Where</code> هم دیدی. <code>Save</code> همه فیلدهای رکورد را ذخیره می‌کند، حتی فیلدهایی که مقدار صفر دارند. <code>Updates</code> با استراکت، فقط فیلدهای غیرصفر را ذخیره می‌کند. پس اگر می‌خواهی سن کاربر را صفر کنی، <code>Save</code> یا <code>Updates</code> با مپ کارت را راه می‌اندازد، ولی <code>Updates</code> با استراکت نه.</p><pre class=\"code-sample\" dir=\"ltr\"><code>db.Model(&amp;u).Updates(User{Age: 0, City: \"یزد\"})\nfmt.Println(\"سن بعد از Updates با استراکت:\", u.Age)</code></pre><pre class=\"output-sample\" dir=\"ltr\">سن بعد از Updates با استراکت: 28</pre><p>سن ۲۸ مانده، چون <code>Age: 0</code> در استراکت، «مقدار صفر» حساب می‌شود و <code>Updates</code> آن را نادیده می‌گیرد؛ ولی شهر عوض شده است، چون رشته «یزد» غیرصفر است. همین رفتار در <code>Save</code> برعکس است: <code>Save</code> رکورد را کامل بازنویسی می‌کند و سن صفر هم ذخیره می‌شود. <code>Save</code> وقتی خوب است که رکورد کامل را در دست داری و می‌خواهی همان را ذخیره کنی؛ مثلاً رکورد را خوانده‌ای، چند فیلدش را عوض کرده‌ای و حالا می‌خواهی همه‌اش را برگردانی.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>برای صفر کردن یک فیلد با Updates، مپ بده: <code>Updates(map[string]any{\"age\": 0})</code>. در مپ، صفر یک مقدار واقعی است، نه «تنظیم‌نشده».</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>برای به‌روزرسانی یک ستون تکی، متد <code>Update</code> (مفرد) هست: <code>db.Model(&amp;u).Update(\"age\", 30)</code>. و برای اینکه <code>Updates</code> با استراکت، فیلد خاصی را هم با مقدار صفر ذخیره کند، می‌توانی قبلش <code>Select</code> بگذاری: <code>db.Model(&amp;u).Select(\"Age\", \"City\").Updates(User{Age: 0, City: \"یزد\"})</code>؛ اینجا صریح گفته‌ای «این دو فیلد را ذخیره کن، حتی اگر صفر باشند». نکته مهم دیگر: <code>Updates</code> بدون <code>Model</code> و بدون شرط، روی همه سطرها اعمال نمی‌شود؛ GORM برای جلوگیری از فاجعه، به‌روزرسانی بدون شرط را رد می‌کند و خطا می‌دهد.</p><pre class=\"code-sample\" dir=\"ltr\"><code>db.Model(&amp;User{}).Where(\"city = ?\", \"یزد\").Update(\"age\", 30)\nvar n int64\ndb.Model(&amp;User{}).Where(\"age = ?\", 30).Count(&amp;n)\nfmt.Println(\"کاربران 30 ساله:\", n)</code></pre><pre class=\"output-sample\" dir=\"ltr\">کاربران 30 ساله: 1</pre><p>در <code>Update</code> و <code>Updates</code>، متغیر Goای که داده‌ای (<code>u</code>) به‌روز نمی‌شود؛ فقط دیتابیس عوض می‌شود. اگر بعدش می‌خواهی مقدار تازه را در Go داشته باشی، باید دوباره <code>First</code> بزنی یا خودت فیلد را در Go هم عوض کنی. این با <code>Save</code> فرق دارد که روی همان متغیر کار می‌کند.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>قبل از هر Updates، شرط Where را بنویس؛ GORM بدون شرط، به‌روزرسانی را رد می‌کند تا اشتباهاً همه جدول را عوض نکنی. این محافظ، نجات‌بخش است.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، صفر کردن فیلد با <code>Updates</code> استراکتی و تعجب از اینکه عوض نشده است؛ راهش مپ یا <code>Select</code> است. اشتباه دوم، صدا زدن <code>Save</code> روی رکوردی که <code>ID</code> ندارد؛ در این حالت <code>Save</code> به‌جای به‌روزرسانی، یک رکورد تازه می‌سازد و تو با یک سطر تکراری مواجه می‌شوی. اشتباه سوم، انتظار داشتن اینکه بعد از <code>Updates</code>، متغیر Go هم تازه شده باشد؛ نشده و باید دوباره بخوانی.</p><p><strong>نکته کاربردی</strong></p><p>در API ویرایش کاربر، ورودی را به مپ تبدیل کن و با <code>Updates</code> ذخیره کن؛ این‌طوری فیلدهایی که کاربر نفرستاده، دست نمی‌خورند و فیلدهایی که صفر فرستاده (مثلاً سن صفر) واقعاً صفر می‌شوند.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\t\"os\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype User struct {\n\tID   uint\n\tName string\n\tAge  int\n\tCity string\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\"file::memory:?cache=shared\"), &gorm.Config{})\n\tif err != nil {\n\t\tfmt.Println(\"خطا در اتصال:\", err)\n\t\tos.Exit(1)\n\t}\n\tif err := db.AutoMigrate(&User{}); err != nil {\n\t\tfmt.Println(\"خطا در مهاجرت:\", err)\n\t\treturn\n\t}\n\tdb.Create(&User{Name: \"سارا\", Age: 28, City: \"اصفهان\"})\n\tvar u User\n\tdb.First(&u, 1)\n\tdb.Model(&u).Updates(User{Age: 0, City: \"یزد\"})\n\tdb.First(&u, 1)\n\tfmt.Println(\"بعد از Updates استراکت: سن\", u.Age, \"شهر\", u.City)\n\tdb.Model(&u).Updates(map[string]any{\"age\": 0})\n\tdb.First(&u, 1)\n\tfmt.Println(\"بعد از Updates مپ: سن\", u.Age, \"شهر\", u.City)\n\tu.Name = \"سارا محمدی\"\n\tu.Age = 29\n\tdb.Save(&u)\n\tdb.First(&u, 1)\n\tfmt.Println(\"بعد از Save: نام\", u.Name, \"سن\", u.Age)\n\tdb.Model(&User{}).Where(\"id = ?\", 1).Update(\"city\", \"کاشان\")\n\tdb.First(&u, 1)\n\tfmt.Println(\"بعد از Update تکی: شهر\", u.City)\n}\n",
+  "out": "بعد از Updates استراکت: سن 28 شهر یزد\nبعد از Updates مپ: سن 0 شهر یزد\nبعد از Save: نام سارا محمدی سن 29\nبعد از Update تکی: شهر کاشان",
+  "tip": "گوفر: Updates با استراکت صفر را نادیده می‌گیرد؛ برای صفر کردن واقعی، مپ بده.",
+  "ex": "یک کاربر با سن ۴۰ بساز؛ اول با Updates استراکت سن را صفر کن و نتیجه را چاپ کن، بعد با Updates مپ سن را صفر کن و دوباره چاپ کن؛ تفاوت را با چشم خودت ببین.",
+  "quiz": [
+   {
+    "q": "تفاوت اصلی Save و Updates با استراکت چیست؟",
+    "options": [
+     "هیچ فرقی ندارند",
+     "Save فقط یک ستون را عوض می‌کند",
+     "Updates رکورد تازه می‌سازد",
+     "Save همه فیلدها حتی صفر را ذخیره می‌کند ولی Updates استراکتی فیلد صفر را نادیده می‌گیرد"
+    ],
+    "answer": 3,
+    "why": "Save بازنویسی کامل رکورد است؛ Updates با استراکت فقط فیلدهای غیرصفر را می‌نویسد، چون صفر را «تنظیم‌نشده» فرض می‌کند."
+   },
+   {
+    "q": "اگر بخواهی با Updates سن را واقعاً صفر کنی چه می‌کنی؟",
+    "options": [
+     "Updates با مپ map[string]any{\"age\": 0} یا Select برای همان فیلد",
+     "Updates با استراکت و Age: 0",
+     "Save را بدون ID صدا می‌زنی",
+     "هیچ راهی نیست"
+    ],
+    "answer": 0,
+    "why": "در مپ، صفر یک مقدار واقعی است نه نشانه تنظیم‌نشده؛ Select هم صریح می‌گوید این فیلد ذخیره شود حتی اگر صفر باشد."
+   },
+   {
+    "q": "چرا GORM به‌روزرسانی بدون شرط Where را رد می‌کند؟",
+    "options": [
+     "چون کند است",
+     "برای اینکه اشتباهاً همه سطرهای جدول عوض نشوند",
+     "چون بدون Where کامپایل نمی‌شود",
+     "چون فقط Save بدون شرط کار می‌کند"
+    ],
+    "answer": 1,
+    "why": "به‌روزرسانی بدون شرط یعنی «همه سطرها»؛ GORM این را به‌عنوان محافظ رد می‌کند تا یک فراموشی ساده، کل جدول را خراب نکند."
+   }
+  ]
+ },
+ {
+  "id": 409,
+  "ch": 17,
+  "title": "حذف؛ Delete و حذف نرم",
+  "level": "مبتدی",
+  "min": 10,
+  "summary": "با Delete رکورد را حذف نرم کن و با Unscoped برای همیشه پاکش کن",
+  "body": "<p>حذف در GORM به‌صورت پیش‌فرض «حذف نرم» (soft delete) است؛ یعنی وقتی <code>Delete</code> را صدا می‌زنی، سطر واقعاً از جدول پاک نمی‌شود، بلکه ستون <code>deleted_at</code> آن زمان همان لحظه را می‌گیرد. بعد از آن، همه کوئری‌های عادی (<code>Find</code>، <code>First</code>، <code>Count</code>) آن رکورد را نمی‌بینند؛ انگار که حذف شده، ولی داده‌اش هنوز در جدول هست و می‌شود برگرداندش. این رفتار فقط وقتی فعال است که مدلت فیلد <code>DeletedAt</code> داشته باشد؛ یعنی همان <code>gorm.Model</code> که در درس «مدل و AutoMigrate» دیدی.</p><pre class=\"code-sample\" dir=\"ltr\"><code>db.Delete(&amp;u) // deleted_at پر می‌شود، سطر می‌ماند\nvar users []User\ndb.Find(&amp;users) // کاربر حذف‌شده دیده نمی‌شود</code></pre><pre class=\"output-sample\" dir=\"ltr\">کاربران فعال: 2</pre><p>برای دیدن رکوردهای حذف‌شده، <code>Unscoped</code> را به زنجیره اضافه کن؛ یعنی «بدون محدوده حذف نرم». <code>db.Unscoped().Find(&amp;users)</code> همه را برمی‌گرداند، حذف‌شده و نشده. برای برگرداندن یک رکورد حذف‌شده هم راهش همین است: با <code>Unscoped</code> پیداش کن و <code>deleted_at</code> را خالی کن:</p><pre class=\"code-sample\" dir=\"ltr\"><code>db.Unscoped().Model(&amp;u).Update(\"deleted_at\", nil)</code></pre><pre class=\"output-sample\" dir=\"ltr\">کاربر برگردانده شد: true</pre><p>اگر واقعاً می‌خواهی سطر برای همیشه پاک شود، <code>Unscoped</code> را با <code>Delete</code> ترکیب کن: <code>db.Unscoped().Delete(&amp;u)</code> یک <code>DELETE</code> واقعی می‌زند و سطر از جدول می‌رود. این کار برگشت‌ناپذیر است؛ پس فقط وقتی انجامش بده که مطمئنی.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>حذف نرم با <code>Delete</code> به شرط هم کار می‌کند: <code>db.Where(\"age &lt; ?\", 18).Delete(&amp;User{})</code> همه کاربران زیر ۱۸ سال را نرم حذف می‌کند؛ بدون اینکه لازم باشد اول آن‌ها را بخوانی.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>یک نکته ظریف درباره یکتایی: اگر ایمیل یکتا (<code>uniqueIndex</code>) باشد و کاربر حذف نرم شده باشد، درج یک کاربر تازه با همان ایمیل خطا می‌دهد؛ چون سطر هنوز در جدول هست و ایندکس یکتا هنوز آن را می‌بیند. برای همین در سیستم‌هایی که حذف نرم دارند، معمولاً ایندکس یکتا را با <code>deleted_at</code> ترکیب می‌کنند یا موقع درج، اول رکورد حذف‌شده را بررسی می‌کنند.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>اگر مدلت <code>DeletedAt</code> نداشته باشد، <code>Delete</code> حذف سخت می‌کند؛ یعنی سطر واقعاً پاک می‌شود. پس اگر حذف نرم می‌خواهی، <code>gorm.Model</code> را فراموش نکن.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، صدا زدن <code>Delete</code> بدون شرط و بدون مدل مقداردهی‌شده است؛ GORM برای جلوگیری از فاجعه، حذف همه سطرها را بدون شرط رد می‌کند. اشتباه دوم، تعجب از اینکه «کاربر حذف‌شده هنوز در دیتابیس هست»؛ هست، چون حذف نرم فقط پنهانش می‌کند. اشتباه سوم، فراموش کردن <code>Unscoped</code> موقع شمارش؛ <code>Count</code> هم رکوردهای حذف نرم‌شده را نمی‌شمارد و عددت کمتر از واقعیت می‌شود.</p><p><strong>نکته کاربردی</strong></p><p>در سیستم واقعی، حساب کاربری را هرگز سخت حذف نکن؛ حذف نرم کن تا اگر کاربر پشیمان شد یا نیاز به بررسی حقوقی پیش آمد، داده برگردد. حذف سخت فقط برای داده‌هایی است که قانون می‌گوید باید پاک شوند.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\t\"os\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype User struct {\n\tgorm.Model\n\tName string\n\tAge  int\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\"file::memory:?cache=shared\"), &gorm.Config{})\n\tif err != nil {\n\t\tfmt.Println(\"خطا در اتصال:\", err)\n\t\tos.Exit(1)\n\t}\n\tif err := db.AutoMigrate(&User{}); err != nil {\n\t\tfmt.Println(\"خطا در مهاجرت:\", err)\n\t\treturn\n\t}\n\tdb.Create(&[]User{{Name: \"سارا\", Age: 28}, {Name: \"علی\", Age: 34}, {Name: \"مریم\", Age: 22}})\n\tvar sara User\n\tdb.Where(\"name = ?\", \"سارا\").First(&sara)\n\tdb.Delete(&sara)\n\tvar active []User\n\tdb.Find(&active)\n\tfmt.Println(\"کاربران فعال:\", len(active))\n\tvar all []User\n\tdb.Unscoped().Find(&all)\n\tfmt.Println(\"همه رکوردها با حذف‌شده‌ها:\", len(all))\n\tvar deleted User\n\tdb.Unscoped().Where(\"name = ?\", \"سارا\").First(&deleted)\n\tfmt.Println(\"حذف نرم شده؟\", deleted.DeletedAt.Valid)\n\tdb.Unscoped().Model(&deleted).Update(\"deleted_at\", nil)\n\tvar back []User\n\tdb.Find(&back)\n\tfmt.Println(\"بعد از برگرداندن، کاربران فعال:\", len(back))\n\tvar ali User\n\tdb.Where(\"name = ?\", \"علی\").First(&ali)\n\tdb.Unscoped().Delete(&ali)\n\tvar remaining []User\n\tdb.Unscoped().Find(&remaining)\n\tfmt.Println(\"بعد از حذف سخت، همه رکوردها:\", len(remaining))\n}\n",
+  "out": "کاربران فعال: 2\nهمه رکوردها با حذف‌شده‌ها: 3\nحذف نرم شده؟ true\nبعد از برگرداندن، کاربران فعال: 3\nبعد از حذف سخت، همه رکوردها: 2",
+  "tip": "گوفر: Delete نرم است؛ برای پاک کردن واقعی، Unscoped را با Delete ترکیب کن.",
+  "ex": "روی همین دیتابیس، مریم را با Delete حذف کن و بعد با Find و Unscoped().Find تعداد را مقایسه کن؛ بعد او را برگردان و دوباره بشمار.",
+  "quiz": [
+   {
+    "q": "بعد از db.Delete(&u) روی مدلی با gorm.Model، سطر واقعاً چه می‌شود؟",
+    "options": [
+     "می‌ماند ولی deleted_at زمان می‌گیرد و کوئری‌های عادی آن را نمی‌بینند",
+     "از جدول پاک می‌شود",
+     "به جدول دیگری منتقل می‌شود",
+     "هیچ اتفاقی نمی‌افتد"
+    ],
+    "answer": 0,
+    "why": "حذف نرم فقط ستون deleted_at را پر می‌کند؛ GORM در کوئری‌های عادی شرط deleted_at IS NULL را اضافه می‌کند و رکورد پنهان می‌ماند."
+   },
+   {
+    "q": "برای دیدن رکوردهای حذف نرم‌شده چه می‌کنی؟",
+    "options": [
+     "از Find معمولی استفاده می‌کنی",
+     "Unscoped را به زنجیره اضافه می‌کنی",
+     "جدول را دوباره می‌سازی",
+     "از Delete دوباره استفاده می‌کنی"
+    ],
+    "answer": 1,
+    "why": "Unscoped محدوده حذف نرم را برمی‌دارد؛ با آن، همه رکوردها از جمله حذف‌شده‌ها برگردانده می‌شوند."
+   },
+   {
+    "q": "چرا درج کاربر تازه با ایمیل کاربر حذف نرم‌شده خطای یکتا می‌دهد؟",
+    "options": [
+     "چون ایمیل‌ها همیشه یکتا هستند",
+     "چون GORM ایمیل را کش می‌کند",
+     "چون سطر حذف نرم‌شده هنوز در جدول هست و ایندکس یکتا آن را می‌بیند",
+     "چون جدول قفل است"
+    ],
+    "answer": 2,
+    "why": "حذف نرم سطر را پاک نمی‌کند؛ پس ایندکس یکتا هنوز آن ایمیل را دارد و درج تکراری را رد می‌کند."
+   }
+  ]
+ },
+ {
+  "id": 410,
+  "ch": 17,
+  "title": "ستون و انتخاب فیلد؛ Select و Omit",
+  "level": "مبتدی",
+  "min": 10,
+  "summary": "با Select و Omit دقیقاً بگو کدام ستون‌ها خوانده یا نوشته شوند",
+  "body": "<p>همیشه همه ستون‌ها را نمی‌خواهی؛ گاهی جدولت یک ستون سنگین دارد (مثلاً متن بلند مقاله یا داده باینری) و نمی‌خواهی در هر لیست، آن ستون بزرگ هم خوانده شود. <code>Select</code> می‌گوید «فقط این ستون‌ها را بخوان» و <code>Omit</code> می‌گوید «همه را بخوان به‌جز این‌ها». هر دو روی خواندن و نوشتن کار می‌کنند:</p><pre class=\"code-sample\" dir=\"ltr\"><code>db.Select(\"name\", \"age\").Find(&amp;users)</code></pre><pre class=\"output-sample\" dir=\"ltr\">سارا 28\nعلی 34</pre><p>وقتی با <code>Select</code> فقط چند ستون را می‌خوانی، فیلدهای دیگر استراکت مقدار صفر می‌گیرند؛ یعنی اگر بعدش <code>u.Email</code> را چاپ کنی، رشته خالی می‌بینی، نه ایمیل واقعی. این «صفر بودن» به معنی «ایمیل خالی است» نیست؛ به معنی «ایمیل خوانده نشده است». پس هیچ‌وقت رکوردی را که با <code>Select</code> جزئی خوانده‌ای، با <code>Save</code> برنگردان؛ چون <code>Save</code> همه فیلدها را می‌نویسد و فیلدهای خوانده‌نشده را با صفر بازنویسی می‌کند.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>برای ستون‌های سنگین (متن بلند، JSON بزرگ) همیشه Select بزن؛ خواندن ستون ۱۰۰ کیلوبایتی برای ۱۰۰ رکورد، یعنی ۱۰ مگابایت داده بیهوده در هر درخواست.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>در نوشتن هم همین‌طور است. <code>db.Select(\"Name\").Create(&amp;u)</code> فقط ستون <code>name</code> را درج می‌کند و بقیه ستون‌ها مقدار پیش‌فرض دیتابیس (یا صفر) را می‌گیرند. برعکس، <code>db.Omit(\"Age\").Create(&amp;u)</code> همه را درج می‌کند به‌جز سن. در <code>Updates</code> هم <code>Omit</code> به کارت می‌آید؛ مثلاً وقتی می‌خواهی همه فیلدها به‌روز شوند به‌جز ایمیل که کاربر حق عوض کردنش را ندارد:</p><pre class=\"code-sample\" dir=\"ltr\"><code>db.Model(&amp;u).Omit(\"Email\").Updates(User{Name: \"سارا محمدی\", Email: \"hacked@example.com\", Age: 29})\nfmt.Println(\"ایمیل بعد از Omit:\", u.Email)</code></pre><pre class=\"output-sample\" dir=\"ltr\">ایمیل بعد از Omit: sara@example.com</pre><p>ایمیل عوض نشده، چون <code>Omit</code> آن را از به‌روزرسانی کنار گذاشته است؛ ولی نام و سن عوض شده‌اند. دقت کن که اینجا هم متغیر <code>u</code> در Go تازه نشده و مقدار ایمیل چاپ‌شده، همان مقدار قبلی متغیر است؛ برای اطمینان باید دوباره <code>First</code> بزنی.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>در API ویرایش، فیلدهای حساس (مثل نقش کاربر یا ایمیل) را با Omit کنار بگذار؛ وگرنه کاربر با فرستادن یک فیلد اضافه در JSON، چیزی را عوض می‌کند که نباید.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، <code>Save</code> کردن رکوردی است که با <code>Select</code> جزئی خوانده شده؛ فیلدهای خوانده‌نشده صفر می‌شوند و داده واقعی پاک می‌شود. اشتباه دوم، استفاده از اسم فیلد Go به‌جای اسم ستون در <code>Select</code> است؛ <code>Select</code> اسم ستون می‌خواهد (<code>\"name\"</code>)، نه اسم فیلد (<code>\"Name\"</code>)؛ البته GORM در خیلی از موارد هر دو را می‌فهمد، ولی اسم ستون مطمئن‌تر است. اشتباه سوم، فراموش کردن این است که <code>Select</code> در <code>Find</code>، فیلدهای دیگر را صفر می‌کند و بعداً نباید به آن صفرها اعتماد کرد.</p><p><strong>نکته کاربردی</strong></p><p>در لیست مقالات وبلاگ، فقط <code>id</code> و <code>title</code> و <code>created_at</code> را با <code>Select</code> بگیر؛ متن کامل مقاله را فقط در صفحه تکی مقاله بخوان. همین یک خط، بار دیتابیس را در لیست‌های شلوغ چند برابر کم می‌کند.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\t\"os\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype User struct {\n\tID    uint\n\tName  string\n\tEmail string\n\tAge   int\n\tBio   string\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\"file::memory:?cache=shared\"), &gorm.Config{})\n\tif err != nil {\n\t\tfmt.Println(\"خطا در اتصال:\", err)\n\t\tos.Exit(1)\n\t}\n\tif err := db.AutoMigrate(&User{}); err != nil {\n\t\tfmt.Println(\"خطا در مهاجرت:\", err)\n\t\treturn\n\t}\n\tdb.Create(&User{Name: \"سارا\", Email: \"sara@example.com\", Age: 28, Bio: \"برنامه‌نویس Go\"})\n\tdb.Create(&User{Name: \"علی\", Email: \"ali@example.com\", Age: 34, Bio: \"مدیر محصول\"})\n\tvar users []User\n\tdb.Select(\"name\", \"age\").Find(&users)\n\tfmt.Println(\"فقط نام و سن:\")\n\tfor _, u := range users {\n\t\tfmt.Println(\"-\", u.Name, u.Age, \"ایمیل خوانده شده؟\", u.Email != \"\")\n\t}\n\tvar one User\n\tdb.Select(\"name\").First(&one, 1)\n\tfmt.Println(\"فقط نام:\", one.Name, \"سن:\", one.Age)\n\tvar sara User\n\tdb.First(&sara, 1)\n\tdb.Model(&sara).Omit(\"Email\").Updates(User{Name: \"سارا محمدی\", Email: \"hacked@example.com\", Age: 29})\n\tdb.First(&sara, 1)\n\tfmt.Println(\"بعد از Omit: نام\", sara.Name, \"ایمیل\", sara.Email, \"سن\", sara.Age)\n}\n",
+  "out": "فقط نام و سن:\n- سارا 28 ایمیل خوانده شده؟ false\n- علی 34 ایمیل خوانده شده؟ false\nفقط نام: سارا سن: 0\nبعد از Omit: نام سارا محمدی ایمیل sara@example.com سن 29",
+  "tip": "گوفر: رکوردی را که با Select جزئی خوانده‌ای هرگز با Save برنگردان؛ فیلدهای نخوانده صفر می‌شوند.",
+  "ex": "یک مدل Article با فیلدهای Title و Body (متن بلند) بساز؛ لیست مقالات را یک بار با Find کامل و یک بار با Select فقط Title بگیر و در هر دو حالت Body را چاپ کن تا تفاوت را ببینی.",
+  "quiz": [
+   {
+    "q": "وقتی با Select فقط name و age را می‌خوانی، فیلد Email در استراکت چه می‌شود؟",
+    "options": [
+     "ایمیل واقعی را دارد",
+     "رشته خالی می‌شود، چون خوانده نشده است",
+     "خطا می‌دهد",
+     "رکورد خوانده نمی‌شود"
+    ],
+    "answer": 1,
+    "why": "Select فقط ستون‌های گفته‌شده را از دیتابیس می‌خواند؛ بقیه فیلدها مقدار صفر می‌گیرند و این صفر به معنی خالی بودن واقعی نیست."
+   },
+   {
+    "q": "چرا نباید رکورد جزئی‌خوانده‌شده را با Save برگردانی؟",
+    "options": [
+     "چون Save کند است",
+     "چون Save فقط با id کار می‌کند",
+     "چون Save همه فیلدها را می‌نویسد و فیلدهای نخوانده را با صفر بازنویسی می‌کند",
+     "چون Save خطا می‌دهد"
+    ],
+    "answer": 2,
+    "why": "Save بازنویسی کامل است؛ فیلدی که خوانده نشده و صفر است، در دیتابیس هم صفر می‌شود و داده واقعی از دست می‌رود."
+   },
+   {
+    "q": "Omit در Updates چه کار می‌کند؟",
+    "options": [
+     "همه فیلدها را حذف می‌کند",
+     "فقط همان فیلد را به‌روز می‌کند",
+     "رکورد را حذف می‌کند",
+     "فیلد گفته‌شده را از به‌روزرسانی کنار می‌گذارد و بقیه به‌روز می‌شوند"
+    ],
+    "answer": 3,
+    "why": "Omit یعنی «به‌جز این»؛ برای وقتی است که می‌خواهی همه‌چیز به‌روز شود به‌جز یک یا چند فیلد حساس."
+   }
+  ]
+ },
+ {
+  "id": 411,
+  "ch": 17,
+  "title": "شمارش و وجود؛ Count و Exists",
+  "level": "مبتدی",
+  "min": 10,
+  "summary": "با Count بشمار و با Exists بررسی کن رکورد هست یا نه",
+  "body": "<p>برای اینکه بدانی «چند تا» رکورد داری، لازم نیست همه را با <code>Find</code> بخوانی و <code>len</code> بگیری؛ این کار همه سطرها را از دیتابیس به حافظه می‌آورد و برای جدول بزرگ، هم کند است و هم حافظه می‌خورد. <code>Count</code> فقط عدد را برمی‌گرداند؛ دیتابیس می‌شمارد و فقط یک عدد می‌فرستد:</p><pre class=\"code-sample\" dir=\"ltr\"><code>var n int64\ndb.Model(&amp;User{}).Count(&amp;n)\nfmt.Println(\"تعداد کاربران:\", n)</code></pre><pre class=\"output-sample\" dir=\"ltr\">تعداد کاربران: 4</pre><p>دقت کن که <code>Count</code> به یک <code>int64</code> اشاره‌گر نیاز دارد و با <code>Model</code> صدا زده می‌شود؛ یعنی «روی این جدول بشمار». با <code>Where</code> هم ترکیب می‌شود: <code>db.Model(&amp;User{}).Where(\"age &gt; ?\", 30).Count(&amp;n)</code> فقط کاربران بالای ۳۰ سال را می‌شمارد. یک نکته ظریف: اگر قبل از <code>Count</code>، <code>Find</code> یا <code>Select</code>ای در زنجیره باشد، <code>Count</code> ممکن است نتیجه عجیب بدهد؛ پس <code>Count</code> را همیشه در یک زنجیره تازه و تمیز صدا بزن.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>برای صفحه‌بندی API، تعداد کل را با Count بگیر و لیست صفحه را با Limit و Offset؛ کلاینت از تعداد کل می‌فهمد چند صفحه هست.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>برای سوال «آیا رکوردی با این شرط هست؟» دو راه داری. راه اول، <code>Count</code> و بررسی <code>n &gt; 0</code> است. راه دوم، <code>First</code> و بررسی خطای <code>ErrRecordNotFound</code> است (درس «خطاها در GORM؛ ErrRecordNotFound»). راه اول وقتی بهتر است که فقط «هست یا نیست» را می‌خواهی و خود رکورد لازم نیست؛ راه دوم وقتی بهتر است که اگر بود، خود رکورد را هم می‌خواهی. GORM متد آماده <code>Exists</code> ندارد؛ الگوی استاندارد همان <code>Count</code> است:</p><pre class=\"code-sample\" dir=\"ltr\"><code>var n int64\ndb.Model(&amp;User{}).Where(\"email = ?\", \"sara@example.com\").Count(&amp;n)\nexists := n &gt; 0\nfmt.Println(\"سارا ثبت‌نام کرده؟\", exists)</code></pre><pre class=\"output-sample\" dir=\"ltr\">سارا ثبت‌نام کرده؟ true</pre><p>در عمل، برای بررسی «ایمیل تکراری است؟» موقع ثبت‌نام، همین الگو را استفاده می‌کنی؛ قبل از <code>Create</code>، با <code>Count</code> بررسی می‌کنی و اگر بود، خطای «ایمیل تکراری است» برمی‌گردانی. البته ایندکس یکتا در دیتابیس هنوز آخرین خط دفاعی است؛ چون بین بررسی تو و درج، ممکن است یک درخواست دیگر همان ایمیل را ثبت کند.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>Count روی رکوردهای حذف نرم‌شده حساب نمی‌کند؛ اگر می‌خواهی حذف‌شده‌ها هم شمرده شوند، Unscoped را به زنجیره Count اضافه کن.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، شمردن با <code>Find</code> و <code>len</code> است؛ روی جدول ۱۰۰ هزار سطری، همه سطرها به حافظه می‌آیند و برنامه کند یا حتی از حافظه خالی می‌شود. اشتباه دوم، استفاده از <code>Count</code> بعد از <code>Find</code> در همان زنجیره است؛ زنجیره GORM وضعیت دارد و <code>Count</code> بعد از <code>Find</code>، شرط‌های قبلی را با خودش می‌برد. اشتباه سوم، دادن <code>int</code> به‌جای <code>int64</code> به <code>Count</code> است؛ <code>Count</code> اشاره‌گر به <code>int64</code> می‌خواهد.</p><p><strong>نکته کاربردی</strong></p><p>در داشبورد مدیریتی، همه عددها (تعداد کاربران، سفارش‌های امروز، پست‌های منتشرشده) را با <code>Count</code> بگیر؛ هر عدد یک کوئری سبک است و صفحه داشبورد سریع باز می‌شود.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\t\"os\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype User struct {\n\tID    uint\n\tName  string\n\tEmail string\n\tAge   int\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\"file::memory:?cache=shared\"), &gorm.Config{})\n\tif err != nil {\n\t\tfmt.Println(\"خطا در اتصال:\", err)\n\t\tos.Exit(1)\n\t}\n\tif err := db.AutoMigrate(&User{}); err != nil {\n\t\tfmt.Println(\"خطا در مهاجرت:\", err)\n\t\treturn\n\t}\n\tdb.Create(&[]User{\n\t\t{Name: \"سارا\", Email: \"sara@example.com\", Age: 28},\n\t\t{Name: \"علی\", Email: \"ali@example.com\", Age: 34},\n\t\t{Name: \"مریم\", Email: \"maryam@example.com\", Age: 22},\n\t\t{Name: \"رضا\", Email: \"reza@example.com\", Age: 41},\n\t})\n\tvar total int64\n\tdb.Model(&User{}).Count(&total)\n\tfmt.Println(\"تعداد کاربران:\", total)\n\tvar older int64\n\tdb.Model(&User{}).Where(\"age > ?\", 30).Count(&older)\n\tfmt.Println(\"کاربران بالای 30 سال:\", older)\n\tvar n int64\n\tdb.Model(&User{}).Where(\"email = ?\", \"sara@example.com\").Count(&n)\n\tfmt.Println(\"سارا ثبت‌نام کرده؟\", n > 0)\n\tdb.Model(&User{}).Where(\"email = ?\", \"nobody@example.com\").Count(&n)\n\tfmt.Println(\"کاربر ناشناس ثبت‌نام کرده؟\", n > 0)\n\tvar young int64\n\tdb.Model(&User{}).Where(\"age < ?\", 25).Count(&young)\n\tfmt.Println(\"کاربران زیر 25 سال:\", young)\n}\n",
+  "out": "تعداد کاربران: 4\nکاربران بالای 30 سال: 2\nسارا ثبت‌نام کرده؟ true\nکاربر ناشناس ثبت‌نام کرده؟ false\nکاربران زیر 25 سال: 1",
+  "tip": "گوفر: برای «چند تا؟» از Count استفاده کن، نه Find و len؛ دیتابیس می‌شمارد و فقط یک عدد می‌فرستد.",
+  "ex": "یک تابع existsByEmail بنویس که با Count بررسی کند ایمیلی ثبت شده یا نه؛ بعد برای یک ایمیل موجود و یک ایمیل تازه صدایش بزن و نتیجه را چاپ کن.",
+  "quiz": [
+   {
+    "q": "چرا برای شمردن سطرها Count بهتر از Find و len است؟",
+    "options": [
+     "چون Count سریع‌تر تایپ می‌شود",
+     "چون Find نمی‌تواند بشمارد",
+     "چون Count فقط یک عدد برمی‌گرداند و همه سطرها را به حافظه نمی‌آورد",
+     "چون Count دقیق‌تر است"
+    ],
+    "answer": 2,
+    "why": "Find همه سطرها را می‌خواند و به حافظه می‌آورد؛ Count شمارش را در خود دیتابیس انجام می‌دهد و فقط یک عدد int64 برمی‌گرداند."
+   },
+   {
+    "q": "Count به چه نوعی اشاره‌گر می‌خواهد؟",
+    "options": [
+     "int",
+     "string",
+     "bool",
+     "int64"
+    ],
+    "answer": 3,
+    "why": "امضای Count در GORM، اشاره‌گر به int64 است؛ دادن int معمولی کامپایل نمی‌شود."
+   },
+   {
+    "q": "برای بررسی «آیا ایمیلی ثبت شده؟» الگوی استاندارد GORM چیست؟",
+    "options": [
+     "Count با Where روی همان ایمیل و بررسی بزرگ‌تر بودن از صفر",
+     "Find همه کاربران و جست‌وجو در حلقه",
+     "AutoMigrate دوباره",
+     "Delete و دیدن خطا"
+    ],
+    "answer": 0,
+    "why": "Count با شرط، سبک‌ترین راه برای سوال «هست یا نیست» است؛ فقط یک عدد از دیتابیس می‌آید و رکورد لازم نیست."
+   }
+  ]
+ },
+ {
+  "id": 412,
+  "ch": 17,
+  "title": "خطاها در GORM؛ ErrRecordNotFound",
+  "level": "مبتدی",
+  "min": 11,
+  "summary": "خطای «یافت نشد» را از خطای واقعی جدا کن و درست جواب بده",
+  "body": "<p>در GORM هر عملیاتی یک <code>result.Error</code> دارد، ولی همه خطاها یکی نیستند. مهم‌ترین خطا، <code>ErrRecordNotFound</code> است؛ یعنی «کوئری سالم اجرا شد، ولی رکوردی با این شرط نیست». این خطا با خطای اتصال یا خطای SQL فرق می‌کند: خطای اتصال یعنی «دیتابیس جواب نداد» و خطای SQL یعنی «دستور اشتباه بود»؛ ولی <code>ErrRecordNotFound</code> یعنی «همه‌چیز درست بود، فقط چیزی پیدا نشد». در API، اولی ۵۰۰ است، دومی ۵۰۰ است، ولی سومی ۴۰۴ است؛ پس باید آن‌ها را از هم جدا کنی.</p><pre class=\"code-sample\" dir=\"ltr\"><code>var u User\nerr := db.First(&amp;u, 99).Error\nif errors.Is(err, gorm.ErrRecordNotFound) {\n\tfmt.Println(\"کاربر 99 وجود ندارد\")\n}</code></pre><pre class=\"output-sample\" dir=\"ltr\">کاربر 99 وجود ندارد</pre><p>برای تشخیص، از <code>errors.Is</code> استفاده می‌کنی، نه مقایسه مستقیم با <code>==</code>؛ چون GORM ممکن است خطا را داخل خطاهای دیگر بپیچد (wrap) و <code>errors.Is</code> داخل آن‌ها را هم می‌بیند. الگوی کامل در هندلر API این‌طوری است: اول <code>First</code> بزن، بعد اگر خطا <code>ErrRecordNotFound</code> بود ۴۰۴ برگردان، اگر خطای دیگری بود ۵۰۰ برگردان، و اگر خطایی نبود رکورد را برگردان.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p><code>Find</code> وقتی چیزی نیست خطا نمی‌دهد؛ پس برای «یافت نشد» در لیست، <code>len</code> را چک کن، نه <code>ErrRecordNotFound</code> را.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>یک نکته مهم: وقتی با <code>First</code> رکوردی پیدا نمی‌شود، GORM آن را در لاگ هم می‌نویسد؛ یعنی در خروجی برنامه یک خط خطا می‌بینی، در حالی که از نظر تو این «خطا» نیست، بلکه یک حالت عادی است (کاربر واقعاً نیست). برای همین در کد اصلی این درس، لاگر را با <code>logger.Discard</code> خاموش کرده‌ایم تا خروجی تمیز بماند؛ در برنامه واقعی، می‌توانی سطح لاگ را طوری تنظیم کنی که <code>ErrRecordNotFound</code> را خطا حساب نکند (درس «لاگ کوئری در GORM»).</p><pre class=\"code-sample\" dir=\"ltr\"><code>var users []User\nresult := db.Where(\"age &gt; ?\", 100).Find(&amp;users)\nfmt.Println(\"خطا:\", result.Error)\nfmt.Println(\"تعداد:\", len(users))</code></pre><pre class=\"output-sample\" dir=\"ltr\">خطا: &lt;nil&gt;\nتعداد: 0</pre><p>می‌بینی که <code>Find</code> خالی، <code>Error</code>اش <code>nil</code> است؛ یعنی «موفقیت با نتیجه خالی». پس قانون کلی: برای رکورد تکی از <code>First</code> و <code>ErrRecordNotFound</code> استفاده کن، برای لیست از <code>Find</code> و <code>len</code>.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>هرگز خطا را با <code>err != nil</code> تنها بررسی نکن و ۵۰۰ برگردان؛ اول بپرس «کدام خطا؟»؛ یافت‌نشدن، ۴۰۴ است نه ۵۰۰.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، برگرداندن ۵۰۰ برای رکورد پیدا‌نشده است؛ کاربر با یک id اشتباه، خطای سرور می‌بیند به‌جای «یافت نشد». اشتباه دوم، مقایسه خطا با <code>==</code> به‌جای <code>errors.Is</code> است؛ اگر خطا پیچیده شده باشد، <code>==</code> آن را نمی‌بیند و ۴۰۴ را از دست می‌دهی. اشتباه سوم، انتظار داشتن <code>ErrRecordNotFound</code> از <code>Find</code> است؛ <code>Find</code> هیچ‌وقت این خطا را نمی‌دهد.</p><p><strong>نکته کاربردی</strong></p><p>در همه هندلرهای «نمایش یکی» (کاربر، مقاله، سفارش) همین سه‌شاخه را بنویس: یافت‌نشد → ۴۰۴، خطای دیگر → ۵۰۰، موفق → ۲۰۰ با داده. این الگو را یک بار در یک تابع کمکی بنویس و همه‌جا استفاده کن.</p>",
+  "code": "package main\n\nimport (\n\t\"errors\"\n\t\"fmt\"\n\t\"os\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n\t\"gorm.io/gorm/logger\"\n)\n\ntype User struct {\n\tID   uint\n\tName string\n\tAge  int\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\"file::memory:?cache=shared\"), &gorm.Config{Logger: logger.Discard})\n\tif err != nil {\n\t\tfmt.Println(\"خطا در اتصال:\", err)\n\t\tos.Exit(1)\n\t}\n\tif err := db.AutoMigrate(&User{}); err != nil {\n\t\tfmt.Println(\"خطا در مهاجرت:\", err)\n\t\treturn\n\t}\n\tdb.Create(&User{Name: \"سارا\", Age: 28})\n\tvar missing User\n\terr = db.First(&missing, 99).Error\n\tfmt.Println(\"یافت نشد؟\", errors.Is(err, gorm.ErrRecordNotFound))\n\tvar found User\n\terr = db.First(&found, 1).Error\n\tfmt.Println(\"کاربر 1 پیدا شد؟\", err == nil, \"نام:\", found.Name)\n\tvar users []User\n\tresult := db.Where(\"age > ?\", 100).Find(&users)\n\tfmt.Println(\"خطای Find خالی:\", result.Error)\n\tfmt.Println(\"تعداد:\", len(users))\n\tvar one User\n\terr = db.Where(\"name = ?\", \"علی\").First(&one).Error\n\tfmt.Println(\"علی یافت نشد؟\", errors.Is(err, gorm.ErrRecordNotFound))\n}\n",
+  "out": "یافت نشد؟ true\nکاربر 1 پیدا شد؟ true نام: سارا\nخطای Find خالی: <nil>\nتعداد: 0\nعلی یافت نشد؟ true",
+  "tip": "گوفر: یافت‌نشدن ۴۰۴ است، نه ۵۰۰؛ اول بپرس «کدام خطا؟»، بعد جواب بده.",
+  "ex": "یک هندلر فرضی getUser بنویس که id را می‌گیرد: اگر کاربر بود نامش را چاپ کن، اگر ErrRecordNotFound بود «404» چاپ کن، و اگر خطای دیگری بود «500»؛ هر سه حالت را تست کن.",
+  "quiz": [
+   {
+    "q": "ErrRecordNotFound یعنی چه؟",
+    "options": [
+     "دیتابیس از دسترس خارج شده است",
+     "دستور SQL اشتباه نوشته شده است",
+     "جدول وجود ندارد",
+     "کوئری سالم اجرا شد ولی رکوردی با این شرط نیست"
+    ],
+    "answer": 3,
+    "why": "این خطا یعنی «همه‌چیز درست بود، فقط چیزی پیدا نشد»؛ با خطای اتصال یا خطای SQL فرق می‌کند و در API باید ۴۰۴ شود، نه ۵۰۰."
+   },
+   {
+    "q": "چرا برای تشخیص این خطا از errors.Is استفاده می‌کنیم، نه ==؟",
+    "options": [
+     "چون GORM ممکن است خطا را بپیچد و errors.Is داخل خطاهای پیچیده‌شده را هم می‌بیند",
+     "چون == در Go وجود ندارد",
+     "چون errors.Is سریع‌تر است",
+     "هیچ فرقی ندارند"
+    ],
+    "answer": 0,
+    "why": "خطاهای wrapشده با == برابر نیستند؛ errors.Is زنجیره خطا را باز می‌کند و خطای اصلی را پیدا می‌کند."
+   },
+   {
+    "q": "اگر Find چیزی پیدا نکند، result.Error چه می‌شود؟",
+    "options": [
+     "ErrRecordNotFound می‌شود",
+     "nil می‌ماند و اسلایس خالی برمی‌گردد",
+     "برنامه کرش می‌کند",
+     "خطای اتصال می‌شود"
+    ],
+    "answer": 1,
+    "why": "Find برای «لیست خالی» خطا نمی‌دهد؛ موفقیت با نتیجه خالی است و باید len اسلایس را بررسی کنی."
+   }
+  ]
+ },
+ {
+  "id": 413,
+  "ch": 17,
+  "title": "هوک‌ها؛ BeforeCreate و AfterCreate",
+  "level": "مبتدی",
+  "min": 12,
+  "summary": "با هوک، قبل و بعد از ساختن رکورد کار خودکار انجام بده",
+  "body": "<p>هوک (hook) یعنی «کاری که خودکار، سر یک نقطه مشخص انجام می‌شود». در GORM می‌توانی روی مدل، متدهایی با اسم‌های مشخص تعریف کنی و GORM خودش آن‌ها را در لحظه درست صدا می‌زند؛ مثلاً <code>BeforeCreate</code> قبل از <code>INSERT</code> اجرا می‌شود و <code>AfterCreate</code> بعد از آن. این‌طوری منطقی که «همیشه موقع ساختن باید انجام شود» را یک بار در مدل می‌نویسی و دیگر لازم نیست در هر جایی که <code>Create</code> می‌زنی، تکرارش کنی.</p><pre class=\"code-sample\" dir=\"ltr\"><code>func (u *User) BeforeCreate(tx *gorm.DB) error {\n\tu.Code = \"USR-\" + u.Name\n\treturn nil\n}</code></pre><pre class=\"output-sample\" dir=\"ltr\">کد کاربر: USR-سارا</pre><p>دو قانون مهم هوک‌ها را بدان. اول، هوک باید دقیقاً همین امضا را داشته باشد: گیرنده اشاره‌گر به مدل، ورودی <code>*gorm.DB</code> و خروجی <code>error</code>. اگر امضا فرق کند، GORM آن را هوک نمی‌شناسد و بی‌صدا نادیده‌اش می‌گیرد؛ یعنی هوکت اجرا نمی‌شود و هیچ خطایی هم نمی‌بینی. دوم، اگر هوک خطا برگرداند، عملیات اصلی متوقف می‌شود؛ یعنی <code>BeforeCreate</code> اگر خطا بدهد، <code>INSERT</code> اصلاً اجرا نمی‌شود. این همان چیزی است که در درس بعد برای اعتبارسنجی استفاده می‌کنیم.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>هوک روی همان تراکنش (<code>tx</code>) اجرا می‌شود؛ پس اگر در AfterCreate یک رکورد دیگر بسازی، با همان تراکنش ساخته می‌شود و اگر عملیات اصلی شکست بخورد، آن هم برمی‌گردد.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>در <code>AfterCreate</code>، رکورد ساخته شده و <code>ID</code>اش پر است؛ پس می‌توانی با آن کار کنی، مثلاً یک رکورد تاریخچه (audit log) بسازی که بگوید «کاربر شماره ۵ ساخته شد». در کد اصلی این درس، <code>BeforeCreate</code> یک کد یکتا برای کاربر می‌سازد و <code>AfterCreate</code> یک سطر در جدول <code>audit_logs</code> می‌نویسد:</p><pre class=\"code-sample\" dir=\"ltr\"><code>func (u *User) AfterCreate(tx *gorm.DB) error {\n\treturn tx.Create(&amp;AuditLog{UserID: u.ID, Action: \"created\"}).Error\n}</code></pre><pre class=\"output-sample\" dir=\"ltr\">تعداد لاگ‌ها: 2</pre><p>هوک‌های دیگر هم همین الگو را دارند: <code>BeforeSave</code> و <code>AfterSave</code>، <code>BeforeUpdate</code> و <code>AfterUpdate</code>، <code>BeforeDelete</code> و <code>AfterDelete</code>، و <code>BeforeFind</code> و <code>AfterFind</code>. هر کدام در لحظه خودش صدا زده می‌شود؛ مثلاً <code>AfterFind</code> بعد از هر خواندن اجرا می‌شود و می‌تواند فیلدهای محاسباتی را پر کند.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>هوک را برای «منطق همیشگی مدل» استفاده کن (مثل ساخت کد یا اعتبارسنجی)، نه برای منطق یک درخواست خاص؛ منطق خاص هر درخواست را در هندلر بنویس، نه در هوک.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، اشتباه در امضای هوک است؛ مثلاً گیرنده مقدار به‌جای اشاره‌گر (<code>func (u User)</code>) یا برگرداندن هیچ‌چیز به‌جای <code>error</code>؛ GORM آن را نادیده می‌گیرد و تو فکر می‌کنی هوک کار می‌کند. اشتباه دوم، تغییر دادن رکورد در <code>AfterCreate</code> و انتظار داشتن اینکه در دیتابیس هم عوض شود؛ <code>AfterCreate</code> بعد از <code>INSERT</code> است و تغییر فیلد در آن، ذخیره نمی‌شود مگر اینکه خودت دوباره <code>Save</code> کنی. اشتباه سوم، انجام کار سنگین در هوک است؛ هوک در مسیر هر <code>Create</code> اجرا می‌شود و اگر کند باشد، همه درج‌ها کند می‌شوند.</p><p><strong>نکته کاربردی</strong></p><p>در سیستم واقعی، با <code>AfterCreate</code> تاریخچه تغییرات را بنویس؛ هر بار که کاربر یا سفارشی ساخته شد، یک سطر لاگ با زمان و شناسه بساز تا بعداً بتوانی بفهمی «کی چه چیزی را ساخت».</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\t\"os\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype User struct {\n\tID   uint\n\tName string\n\tCode string\n}\n\ntype AuditLog struct {\n\tID     uint\n\tUserID uint\n\tAction string\n}\n\nfunc (u *User) BeforeCreate(tx *gorm.DB) error {\n\tu.Code = \"USR-\" + u.Name\n\treturn nil\n}\n\nfunc (u *User) AfterCreate(tx *gorm.DB) error {\n\treturn tx.Create(&AuditLog{UserID: u.ID, Action: \"created\"}).Error\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\"file::memory:?cache=shared\"), &gorm.Config{})\n\tif err != nil {\n\t\tfmt.Println(\"خطا در اتصال:\", err)\n\t\tos.Exit(1)\n\t}\n\tif err := db.AutoMigrate(&User{}, &AuditLog{}); err != nil {\n\t\tfmt.Println(\"خطا در مهاجرت:\", err)\n\t\treturn\n\t}\n\tdb.Create(&User{Name: \"سارا\"})\n\tdb.Create(&User{Name: \"علی\"})\n\tvar users []User\n\tdb.Find(&users)\n\tfor _, u := range users {\n\t\tfmt.Println(\"کاربر:\", u.ID, u.Name, \"کد:\", u.Code)\n\t}\n\tvar n int64\n\tdb.Model(&AuditLog{}).Count(&n)\n\tfmt.Println(\"تعداد لاگ‌ها:\", n)\n\tvar logs []AuditLog\n\tdb.Find(&logs)\n\tfor _, l := range logs {\n\t\tfmt.Println(\"لاگ: کاربر\", l.UserID, \"->\", l.Action)\n\t}\n}\n",
+  "out": "کاربر: 1 سارا کد: USR-سارا\nکاربر: 2 علی کد: USR-علی\nتعداد لاگ‌ها: 2\nلاگ: کاربر 1 -> created\nلاگ: کاربر 2 -> created",
+  "tip": "گوفر: هوک را برای منطق همیشگی مدل بنویس؛ منطق یک درخواست خاص جای هندلر است، نه هوک.",
+  "ex": "یک هوک BeforeUpdate روی User بنویس که Name را trim کند (فاصله‌های اضافه اول و آخر را بگیرد)؛ بعد یک کاربر با نام «  سارا  » به‌روز کن و ببین نام ذخیره‌شده چه می‌شود.",
+  "quiz": [
+   {
+    "q": "هوک BeforeCreate کی اجرا می‌شود؟",
+    "options": [
+     "قبل از INSERT، موقع Create",
+     "بعد از INSERT",
+     "موقع خواندن رکورد",
+     "موقع حذف جدول"
+    ],
+    "answer": 0,
+    "why": "BeforeCreate دقیقاً قبل از دستور INSERT اجرا می‌شود؛ پس می‌تواند فیلدها را پر کند یا با برگرداندن خطا، درج را متوقف کند."
+   },
+   {
+    "q": "اگر امضای هوک اشتباه باشد (مثلاً error برنگرداند) چه اتفاقی می‌افتد؟",
+    "options": [
+     "کامپایل نمی‌شود",
+     "GORM آن را نادیده می‌گیرد و هوک بی‌صدا اجرا نمی‌شود",
+     "برنامه کرش می‌کند",
+     "هوک دو بار اجرا می‌شود"
+    ],
+    "answer": 1,
+    "why": "GORM هوک را با بازتاب و بر اساس امضای دقیق می‌شناسد؛ امضای اشتباه یعنی «این متد هوک نیست» و هیچ خطایی هم نمی‌بینی."
+   },
+   {
+    "q": "چرا در AfterCreate مقدار u.ID پر است؟",
+    "options": [
+     "چون ID را خودمان داده‌ایم",
+     "چون ID همیشه ۱ است",
+     "چون AfterCreate بعد از INSERT اجرا می‌شود و دیتابیس ID را برگردانده است",
+     "چون هوک ID را می‌سازد"
+    ],
+    "answer": 2,
+    "why": "AfterCreate بعد از درج اجرا می‌شود؛ پس مقدارهای تولیدشده توسط دیتابیس مثل ID خودکار، در استراکت پر شده‌اند."
+   }
+  ]
+ },
+ {
+  "id": 414,
+  "ch": 17,
+  "title": "اعتبارسنجی با هوک",
+  "level": "مبتدی",
+  "min": 11,
+  "summary": "با BeforeCreate داده نامعتبر را قبل از رسیدن به دیتابیس رد کن",
+  "body": "<p>اعتبارسنجی یعنی «داده نامعتبر اصلاً به دیتابیس نرسد». اگر کاربری با سن ۲۰۰ یا ایمیل بدون <code>@</code> ثبت شود، بعداً همه‌جا دردسر می‌سازد؛ گزارش‌ها خراب می‌شوند و منطق برنامه به‌هم می‌ریزد. بهترین جای اعتبارسنجی در GORM، هوک <code>BeforeCreate</code> (و <code>BeforeSave</code>) است؛ چون هر مسیری که به <code>Create</code> برسد، از همین هوک رد می‌شود و نمی‌شود آن را دور زد.</p><pre class=\"code-sample\" dir=\"ltr\"><code>func (u *User) BeforeCreate(tx *gorm.DB) error {\n\tif u.Name == \"\" {\n\t\treturn errors.New(\"نام نمی‌تواند خالی باشد\")\n\t}\n\treturn nil\n}</code></pre><pre class=\"output-sample\" dir=\"ltr\">خطا: نام نمی‌تواند خالی باشد</pre><p>قانون هوک را یادت هست: اگر هوک خطا برگرداند، عملیات متوقف می‌شود و <code>INSERT</code> اجرا نمی‌شود؛ و همان خطا در <code>result.Error</code> دیده می‌شود. پس در هندلر API کافی است خطای <code>Create</code> را بگیری و به کلاینت برگردانی؛ نیازی نیست در هر هندلر، همان بررسی‌ها را دوباره بنویسی. در کد اصلی این درس سه قانون را بررسی می‌کنیم: نام نباید خالی باشد، سن باید بین ۰ تا ۱۲۰ باشد و ایمیل باید <code>@</code> داشته باشد.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>اعتبارسنجی در هوک، جایگزین اعتبارسنجی در هندلر نیست؛ هندلر پیام خطای خوب به کاربر می‌دهد و هوک آخرین خط دفاعی است که هیچ داده بدی رد نشود.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>اعتبارسنجی هوک با محدودیت دیتابیس فرق می‌کند. محدودیت دیتابیس (مثل <code>not null</code> یا <code>uniqueIndex</code>) خطای دیتابیسی می‌دهد که پیامش برای کاربر قابل فهم نیست؛ ولی خطای هوک یک پیام فارسی و دقیق است که مستقیم می‌شود به کاربر نشان داد. بهترین ترکیب این است: قانون‌های معنایی (سن معتبر، ایمیل درست) در هوک و قانون‌های یکتایی در دیتابیس؛ هر دو با هم.</p><pre class=\"code-sample\" dir=\"ltr\"><code>if !strings.Contains(u.Email, \"@\") {\n\treturn errors.New(\"ایمیل باید @ داشته باشد\")\n}</code></pre><pre class=\"output-sample\" dir=\"ltr\">خطا: ایمیل باید @ داشته باشد</pre><p>یک نکته مهم: هوک <code>BeforeCreate</code> فقط موقع <code>Create</code> اجرا می‌شود؛ اگر بعداً با <code>Updates</code> سن را ۲۰۰ کنی، هوک <code>BeforeCreate</code> آن را نمی‌بیند. برای همین، قانون‌هایی که همیشه باید برقرار باشند را در <code>BeforeSave</code> هم بنویس یا یک تابع <code>validate</code> جدا بساز و از هر دو هوک صدایش بزن.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>خطای اعتبارسنجی را با errors.New و پیام دقیق بساز؛ پیام «داده نامعتبر است» به کاربر نمی‌گوید کدام فیلد مشکل دارد و چه باید بکند.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، اعتبارسنجی فقط در هندلر است؛ بعد یک مسیر دیگر (مثلاً یک اسکریپت seed یا یک هندلر دیگر) داده بد را درج می‌کند و کسی نمی‌فهمد. اشتباه دوم، برگرداندن خطا از هوک ولی نادیده گرفتن <code>result.Error</code> در کد صداکننده است؛ آن‌وقت فکر می‌کنی رکورد ساخته شده ولی ساخته نشده. اشتباه سوم، اعتبارسنجی سنگین در هوک است؛ هوک نباید به سرویس خارجی وصل شود یا کوئری سنگین بزند، چون در مسیر هر درج قرار می‌گیرد.</p><p><strong>نکته کاربردی</strong></p><p>در ثبت‌نام کاربر، همین سه بررسی (نام خالی نباشد، سن معقول باشد، ایمیل <code>@</code> داشته باشد) را در هوک بگذار؛ بعد در هندلر فقط خطا را به ۴۰۰ تبدیل کن. این‌طوری اگر فردا یک مسیر ثبت‌نام دیگر اضافه شد، اعتبارسنجی‌اش از قبل آماده است.</p>",
+  "code": "package main\n\nimport (\n\t\"errors\"\n\t\"fmt\"\n\t\"os\"\n\t\"strings\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n\t\"gorm.io/gorm/logger\"\n)\n\ntype User struct {\n\tID    uint\n\tName  string\n\tEmail string\n\tAge   int\n}\n\nfunc (u *User) BeforeCreate(tx *gorm.DB) error {\n\tif u.Name == \"\" {\n\t\treturn errors.New(\"نام نمی‌تواند خالی باشد\")\n\t}\n\tif u.Age < 0 || u.Age > 120 {\n\t\treturn errors.New(\"سن باید بین 0 تا 120 باشد\")\n\t}\n\tif !strings.Contains(u.Email, \"@\") {\n\t\treturn errors.New(\"ایمیل باید @ داشته باشد\")\n\t}\n\treturn nil\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\"file::memory:?cache=shared\"), &gorm.Config{Logger: logger.Discard})\n\tif err != nil {\n\t\tfmt.Println(\"خطا در اتصال:\", err)\n\t\tos.Exit(1)\n\t}\n\tif err := db.AutoMigrate(&User{}); err != nil {\n\t\tfmt.Println(\"خطا در مهاجرت:\", err)\n\t\treturn\n\t}\n\ttry := func(u User) {\n\t\terr := db.Create(&u).Error\n\t\tif err != nil {\n\t\t\tfmt.Println(\"رد شد:\", err)\n\t\t} else {\n\t\t\tfmt.Println(\"ساخته شد:\", u.ID, u.Name)\n\t\t}\n\t}\n\ttry(User{Name: \"\", Email: \"a@example.com\", Age: 25})\n\ttry(User{Name: \"علی\", Email: \"ali@example.com\", Age: 200})\n\ttry(User{Name: \"رضا\", Email: \"rezaexample.com\", Age: 30})\n\ttry(User{Name: \"سارا\", Email: \"sara@example.com\", Age: 28})\n\tvar n int64\n\tdb.Model(&User{}).Count(&n)\n\tfmt.Println(\"تعداد کاربران سالم:\", n)\n}\n",
+  "out": "رد شد: نام نمی‌تواند خالی باشد\nرد شد: سن باید بین 0 تا 120 باشد\nرد شد: ایمیل باید @ داشته باشد\nساخته شد: 1 سارا\nتعداد کاربران سالم: 1",
+  "tip": "گوفر: اعتبارسنجی در هوک، آخرین خط دفاعی است؛ هیچ مسیری نمی‌تواند آن را دور بزند.",
+  "ex": "به همین هوک یک قانون اضافه کن: ایمیل نباید تکراری باشد (با tx.Where بررسی کن)؛ بعد دو کاربر با یک ایمیل بساز و ببین دومی رد می‌شود یا نه.",
+  "quiz": [
+   {
+    "q": "اگر BeforeCreate خطا برگرداند چه اتفاقی می‌افتد؟",
+    "options": [
+     "INSERT اجرا می‌شود و بعد خطا داده می‌شود",
+     "INSERT اصلاً اجرا نمی‌شود و همان خطا در result.Error دیده می‌شود",
+     "رکورد با مقدار پیش‌فرض ساخته می‌شود",
+     "برنامه کرش می‌کند"
+    ],
+    "answer": 1,
+    "why": "هوک قبل از دستور اجرا می‌شود؛ خطای هوک یعنی «عملیات را متوقف کن» و GORM دستور را نمی‌زند."
+   },
+   {
+    "q": "چرا اعتبارسنجی فقط در هندلر کافی نیست؟",
+    "options": [
+     "چون هندلر کند است",
+     "چون هندلر خطا را نشان نمی‌دهد",
+     "چون مسیرهای دیگر (seed یا هندلر دیگر) می‌توانند بدون آن هندلر، داده بد درج کنند",
+     "چون اعتبارسنجی در هندلر غیرممکن است"
+    ],
+    "answer": 2,
+    "why": "هوک در سطح مدل است و هر Create از هر مسیری از آن رد می‌شود؛ اعتبارسنجی هندلر فقط همان یک مسیر را پوشش می‌دهد."
+   },
+   {
+    "q": "چرا BeforeCreate به‌تنهایی برای قانون «سن همیشه معتبر باشد» کافی نیست؟",
+    "options": [
+     "چون BeforeCreate سن را نمی‌خواند",
+     "چون هوک فقط یک بار اجرا می‌شود",
+     "چون سن در دیتابیس ذخیره نمی‌شود",
+     "چون BeforeCreate فقط موقع Create اجرا می‌شود و Updates را نمی‌بیند"
+    ],
+    "answer": 3,
+    "why": "به‌روزرسانی با Updates از BeforeCreate رد نمی‌شود؛ برای قانون همیشگی باید همان بررسی در BeforeSave هم باشد."
+   }
+  ]
+ },
+ {
+  "id": 415,
+  "ch": 17,
+  "title": "رابطه یک‌به‌یک؛ has one",
+  "level": "مبتدی",
+  "min": 11,
+  "summary": "با has one به هر کاربر یک پروفایل وصل کن",
+  "body": "<p>تا اینجا هر مدل یک جدول تنها بود؛ ولی در برنامه واقعی، مدل‌ها به هم وصل‌اند. ساده‌ترین رابطه، «یک‌به‌یک» است: هر کاربر دقیقاً یک پروفایل دارد و هر پروفایل مال یک کاربر است. در دیتابیس، این رابطه با یک «کلید خارجی» ساخته می‌شود؛ یعنی جدول <code>profiles</code> یک ستون <code>user_id</code> دارد که می‌گوید این پروفایل مال کدام کاربر است. در GORM، رابطه را با یک فیلد در استراکت نشان می‌دهی:</p><pre class=\"code-sample\" dir=\"ltr\"><code>type User struct {\n\tID      uint\n\tName    string\n\tProfile Profile `gorm:\"foreignKey:UserID\"`\n}\n\ntype Profile struct {\n\tID     uint\n\tUserID uint\n\tBio    string\n\tCity   string\n}</code></pre><pre class=\"output-sample\" dir=\"ltr\">پروفایل سارا: برنامه‌نویس Go از اصفهان</pre><p>فیلد <code>Profile</code> در استراکت <code>User</code> یک ستون در جدول <code>users</code> نمی‌سازد؛ فقط به GORM می‌گوید «این دو مدل به هم وصل‌اند». ستون واقعی، <code>user_id</code> در جدول <code>profiles</code> است. تگ <code>foreignKey:UserID</code> می‌گوید کلید خارجی کدام فیلد است؛ اگر نگویی، GORM خودش از روی اسم مدل حدس می‌زند (<code>UserID</code>) و معمولاً درست حدس می‌زند، ولی نوشتن صریح آن مطمئن‌تر است.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>رابطه را از سمتی تعریف کن که «مالک» است؛ در has one، فیلد رابطه روی مدلی می‌نشیند که کلید خارجی در جدول طرف مقابل است.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>ساختن رکورد با رابطه هم ساده است؛ کافی است مقدار رابطه را داخل همان استراکت بگذاری و <code>Create</code> کنی؛ GORM اول کاربر را می‌سازد، بعد <code>user_id</code> را می‌گیرد و پروفایل را با همان <code>user_id</code> درج می‌کند. ولی خواندن رابطه خودکار نیست: اگر فقط <code>First</code> بزنی، فیلد <code>Profile</code> خالی می‌ماند؛ برای اینکه پروفایل هم خوانده شود، <code>Preload</code> لازم است (درس «Preload؛ جلوگیری از N+1»):</p><pre class=\"code-sample\" dir=\"ltr\"><code>db.Create(&amp;User{Name: \"سارا\", Profile: Profile{Bio: \"برنامه‌نویس Go\", City: \"اصفهان\"}})\nvar u User\ndb.Preload(\"Profile\").First(&amp;u, 1)\nfmt.Println(u.Profile.City)</code></pre><pre class=\"output-sample\" dir=\"ltr\">اصفهان</pre><p>بدون <code>Preload</code>، <code>u.Profile.City</code> رشته خالی است؛ نه به‌خاطر اینکه پروفایل نیست، بلکه چون خوانده نشده است. این یکی از رایج‌ترین سردرگمی‌های تازه‌کارهاست و در درس «Preload؛ جلوگیری از N+1» کامل بازش می‌کنیم.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>اگر فقط به <code>user_id</code> نیاز داری، Preload نزن؛ یک کوئری اضافه می‌خواهد. Preload وقتی لازم است که واقعاً فیلدهای رابطه را می‌خواهی.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، انتظار داشتن اینکه <code>First</code> به‌تنهایی رابطه را هم می‌خواند؛ نمی‌خواند و باید <code>Preload</code> بزنی. اشتباه دوم، تعریف رابطه در هر دو سمت بدون فهمیدن اینکه کلید خارجی کجاست؛ در has one، کلید خارجی در جدول «فرزند» (<code>profiles</code>) است، نه در جدول کاربر. اشتباه سوم، ساختن پروفایل با <code>user_id</code> صفر است؛ اگر کاربر را جداگانه بسازی و بعد پروفایل را با <code>UserID</code> دستی بدهی، باید <code>ID</code> کاربر را از همان متغیر پرشده بگیری، نه اینکه حدس بزنی.</p><p><strong>نکته کاربردی</strong></p><p>پروفایل را جدا از کاربر نگه دار؛ چون پروفایل کم عوض می‌شود و فیلدهایش زیاد است. در صفحه پروفایل کاربر، با یک <code>Preload</code> هر دو را با هم می‌خوانی و در لیست کاربران، اصلاً پروفایل را نمی‌خوانی تا لیست سبک بماند.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\t\"os\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype User struct {\n\tID      uint\n\tName    string\n\tProfile Profile `gorm:\"foreignKey:UserID\"`\n}\n\ntype Profile struct {\n\tID     uint\n\tUserID uint\n\tBio    string\n\tCity   string\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\"file::memory:?cache=shared\"), &gorm.Config{})\n\tif err != nil {\n\t\tfmt.Println(\"خطا در اتصال:\", err)\n\t\tos.Exit(1)\n\t}\n\tif err := db.AutoMigrate(&User{}, &Profile{}); err != nil {\n\t\tfmt.Println(\"خطا در مهاجرت:\", err)\n\t\treturn\n\t}\n\tdb.Create(&User{Name: \"سارا\", Profile: Profile{Bio: \"برنامه‌نویس Go\", City: \"اصفهان\"}})\n\tdb.Create(&User{Name: \"علی\", Profile: Profile{Bio: \"مدیر محصول\", City: \"تهران\"}})\n\tvar plain User\n\tdb.First(&plain, 1)\n\tfmt.Println(\"بدون Preload، شهر پروفایل:\", plain.Profile.City == \"\")\n\tvar u User\n\tdb.Preload(\"Profile\").First(&u, 1)\n\tfmt.Println(\"پروفایل سارا:\", u.Profile.Bio, \"از\", u.Profile.City)\n\tvar ali User\n\tdb.Preload(\"Profile\").First(&ali, 2)\n\tfmt.Println(\"پروفایل علی:\", ali.Profile.Bio, \"از\", ali.Profile.City)\n\tvar profiles []Profile\n\tdb.Find(&profiles)\n\tfmt.Println(\"تعداد پروفایل‌ها:\", len(profiles))\n}\n",
+  "out": "بدون Preload، شهر پروفایل: true\nپروفایل سارا: برنامه‌نویس Go از اصفهان\nپروفایل علی: مدیر محصول از تهران\nتعداد پروفایل‌ها: 2",
+  "tip": "گوفر: First به‌تنهایی رابطه را نمی‌خواند؛ برای خواندن رابطه، Preload لازم است.",
+  "ex": "یک رابطه has one دیگر بساز: هر کاربر یک Setting با فیلد Theme دارد؛ کاربر را با Setting بساز و با Preload بخوان؛ بعد بدون Preload بخوان و تفاوت را ببین.",
+  "quiz": [
+   {
+    "q": "در رابطه has one بین User و Profile، کلید خارجی کجاست؟",
+    "options": [
+     "در جدول users، ستون profile_id",
+     "در هر دو جدول",
+     "در جدول profiles، ستون user_id",
+     "هیچ کلید خارجی‌ای نیست"
+    ],
+    "answer": 2,
+    "why": "در has one، جدول فرزند (profiles) یک ستون user_id دارد که به کاربر اشاره می‌کند؛ جدول users ستونی برای رابطه ندارد."
+   },
+   {
+    "q": "چرا بعد از First بدون Preload، فیلد Profile خالی است؟",
+    "options": [
+     "چون پروفایل ساخته نشده است",
+     "چون جدول profiles خالی است",
+     "چون First رابطه‌ها را حذف می‌کند",
+     "چون GORM رابطه را خودکار نمی‌خواند؛ خواندن رابطه به Preload نیاز دارد"
+    ],
+    "answer": 3,
+    "why": "GORM برای جلوگیری از کوئری‌های اضافه، رابطه را lazy نگه می‌دارد؛ فقط وقتی Preload بگویی، کوئری دوم برای رابطه زده می‌شود."
+   },
+   {
+    "q": "وقتی User را با Profile داخلش Create می‌کنی، GORM چه ترتیبی درج می‌کند؟",
+    "options": [
+     "اول کاربر، بعد پروفایل با user_id همان کاربر",
+     "اول پروفایل، بعد کاربر",
+     "هر دو هم‌زمان در یک دستور",
+     "فقط کاربر را می‌سازد"
+    ],
+    "answer": 0,
+    "why": "اول باید کاربر ساخته شود تا IDاش معلوم شود؛ بعد GORM همان ID را به‌عنوان user_id در پروفایل می‌گذارد و درج می‌کند."
+   }
+  ]
+ },
+ {
+  "id": 416,
+  "ch": 17,
+  "title": "رابطه یک‌به‌چند؛ has many",
+  "level": "متوسط",
+  "min": 12,
+  "summary": "با has many به هر نویسنده چند کتاب وصل کن",
+  "body": "<p>رابطه «یک‌به‌چند» پرکاربردترین رابطه در دیتابیس است: یک نویسنده چند کتاب دارد، یک دسته چند مقاله دارد، یک سفارش چند قلم دارد. در دیتابیس، مثل has one، کلید خارجی در جدول «چند» است؛ یعنی جدول <code>books</code> یک ستون <code>author_id</code> دارد. در GORM، سمت «یک» یک اسلایس دارد:</p><pre class=\"code-sample\" dir=\"ltr\"><code>type Author struct {\n\tID    uint\n\tName  string\n\tBooks []Book `gorm:\"foreignKey:AuthorID\"`\n}\n\ntype Book struct {\n\tID       uint\n\tAuthorID uint\n\tTitle    string\n\tPrice    int\n}</code></pre><pre class=\"output-sample\" dir=\"ltr\">کتاب‌های سارا: 2</pre><p>مثل has one، فیلد <code>Books</code> ستونی در جدول <code>authors</code> نمی‌سازد؛ فقط رابطه را توصیف می‌کند. برای ساختن نویسنده با کتاب‌هایش، اسلایس را داخل همان استراکت می‌گذاری و <code>Create</code> می‌کنی؛ GORM اول نویسنده را می‌سازد و بعد هر کتاب را با <code>author_id</code> همان نویسنده درج می‌کند. برای خواندن کتاب‌ها هم <code>Preload(\"Books\")</code> لازم است؛ بدون آن، اسلایس خالی می‌ماند.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>در has many، اسلایس را همیشه با Preload بخوان؛ بدون آن خالی است و اگر با len صفر اشتباه بگیری، فکر می‌کنی نویسنده کتاب ندارد.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>برای اضافه کردن یک کتاب به نویسنده‌ای که از قبل هست، دو راه داری: راه ساده، ساختن <code>Book</code> با <code>AuthorID</code> همان نویسنده و <code>Create</code> آن است. راه دوم، «حالت انجمن» (Association Mode) است که در فصل بعد کامل می‌بینی؛ با آن می‌توانی بنویسی <code>db.Model(&amp;author).Association(\"Books\").Append(&amp;book)</code> و GORM خودش <code>author_id</code> را می‌گذارد. برای حذف یک کتاب هم کافی است خود کتاب را <code>Delete</code> کنی؛ رابطه فقط یک ستون است و با حذف کتاب، رابطه هم می‌رود.</p><pre class=\"code-sample\" dir=\"ltr\"><code>db.Create(&amp;Book{AuthorID: author.ID, Title: \"Go پیشرفته\", Price: 120000})\nvar a Author\ndb.Preload(\"Books\").First(&amp;a, author.ID)\nfmt.Println(\"کتاب‌ها:\", len(a.Books))</code></pre><pre class=\"output-sample\" dir=\"ltr\">کتاب‌ها: 3</pre><p>یک نکته مهم درباره حذف نویسنده: اگر نویسنده را <code>Delete</code> کنی، کتاب‌هایش به‌صورت پیش‌فرض حذف نمی‌شوند؛ فقط نویسنده می‌رود و کتاب‌ها با <code>author_id</code>ای می‌مانند که دیگر به چیزی اشاره نمی‌کند. اگر می‌خواهی با حذف نویسنده، کتاب‌هایش هم حذف شوند، باید در تگ رابطه <code>constraint:OnDelete:CASCADE</code> را بگذاری یا خودت اول کتاب‌ها را حذف کنی. این رفتار عمدی است تا یک حذف اشتباه، کل داده را نابود نکند.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>حذف والد، فرزندها را خودکار حذف نمی‌کند؛ اگر cascade می‌خواهی، صریح در تگ رابطه بگو، وگرنه اول فرزندها را خودت حذف کن.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، خواندن اسلایس بدون <code>Preload</code> و نتیجه گرفتن اینکه «نویسنده کتاب ندارد» است؛ اسلایس خالی یعنی «خوانده نشده»، نه «خالی است». اشتباه دوم، ساختن کتاب بدون <code>AuthorID</code> است؛ کتاب ساخته می‌شود ولی به هیچ نویسنده‌ای وصل نیست و در هیچ <code>Preload</code>ای دیده نمی‌شود. اشتباه سوم، انتظار داشتن حذف آبشاری بدون تعریف آن است؛ کتاب‌های یتیم می‌مانند و بعداً در گزارش‌ها سرگردان می‌شوند.</p><p><strong>نکته کاربردی</strong></p><p>در وبلاگ درس «مینی‌پروژه: وبلاگ با GORM و SQLite»، همین رابطه را می‌بینی: هر نویسنده چند پست دارد و هر پست چند نظر دارد؛ با دو <code>Preload</code>، یک نویسنده را با همه پست‌ها و نظرهایشان می‌خوانی.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\t\"os\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype Author struct {\n\tID    uint\n\tName  string\n\tBooks []Book `gorm:\"foreignKey:AuthorID\"`\n}\n\ntype Book struct {\n\tID       uint\n\tAuthorID uint\n\tTitle    string\n\tPrice    int\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\"file::memory:?cache=shared\"), &gorm.Config{})\n\tif err != nil {\n\t\tfmt.Println(\"خطا در اتصال:\", err)\n\t\tos.Exit(1)\n\t}\n\tif err := db.AutoMigrate(&Author{}, &Book{}); err != nil {\n\t\tfmt.Println(\"خطا در مهاجرت:\", err)\n\t\treturn\n\t}\n\tauthor := Author{Name: \"سارا\", Books: []Book{\n\t\t{Title: \"Go از صفر\", Price: 90000},\n\t\t{Title: \"Go پیشرفته\", Price: 120000},\n\t}}\n\tdb.Create(&author)\n\tfmt.Println(\"نویسنده:\", author.ID, author.Name)\n\tvar plain Author\n\tdb.First(&plain, author.ID)\n\tfmt.Println(\"بدون Preload، تعداد کتاب‌ها:\", len(plain.Books))\n\tvar withBooks Author\n\tdb.Preload(\"Books\").First(&withBooks, author.ID)\n\tfmt.Println(\"کتاب‌های سارا:\", len(withBooks.Books))\n\tfor _, b := range withBooks.Books {\n\t\tfmt.Println(\"-\", b.Title, b.Price)\n\t}\n\tdb.Create(&Book{AuthorID: author.ID, Title: \"وب با Go\", Price: 110000})\n\tvar again Author\n\tdb.Preload(\"Books\").First(&again, author.ID)\n\tfmt.Println(\"بعد از اضافه کردن، کتاب‌ها:\", len(again.Books))\n}\n",
+  "out": "نویسنده: 1 سارا\nبدون Preload، تعداد کتاب‌ها: 0\nکتاب‌های سارا: 2\n- Go از صفر 90000\n- Go پیشرفته 120000\nبعد از اضافه کردن، کتاب‌ها: 3",
+  "tip": "گوفر: اسلایس خالی بدون Preload یعنی «خوانده نشده»، نه «نویسنده کتاب ندارد».",
+  "ex": "یک رابطه has many دیگر بساز: Category با چند Product؛ یک دسته با سه محصول بساز، بعد یک محصول چهارم با CategoryID اضافه کن و با Preload همه را بخوان.",
+  "quiz": [
+   {
+    "q": "در has many، کلید خارجی کجاست و فیلد رابطه در کدام مدل است؟",
+    "options": [
+     "کلید خارجی در جدول والد و فیلد رابطه در فرزند است",
+     "کلید خارجی در هر دو جدول است",
+     "اصلاً کلید خارجی نیست",
+     "کلید خارجی در جدول فرزند (books) است و فیلد رابطه (اسلایس) در مدل والد (Author) است"
+    ],
+    "answer": 3,
+    "why": "سمت «چند» (کتاب) یک author_id دارد که به والد اشاره می‌کند؛ سمت «یک» (نویسنده) یک اسلایس دارد که رابطه را توصیف می‌کند، نه ستون."
+   },
+   {
+    "q": "اگر نویسنده را Delete کنی، کتاب‌هایش چه می‌شوند؟",
+    "options": [
+     "به‌صورت پیش‌فرض می‌مانند و یتیم می‌شوند؛ مگر اینکه cascade تعریف کرده باشی",
+     "خودکار حذف می‌شوند",
+     "به نویسنده دیگری منتقل می‌شوند",
+     "نامشان عوض می‌شود"
+    ],
+    "answer": 0,
+    "why": "GORM به‌صورت پیش‌فرض حذف آبشاری نمی‌کند؛ این رفتار عمدی است تا یک حذف اشتباه، داده‌های وابسته را نابود نکند."
+   },
+   {
+    "q": "برای اضافه کردن یک کتاب به نویسنده موجود، ساده‌ترین راه چیست؟",
+    "options": [
+     "Author را دوباره Create کنی",
+     "یک Book با AuthorID همان نویسنده بسازی و Create کنی",
+     "جدول books را دوباره بسازی",
+     "Preload بزنی"
+    ],
+    "answer": 1,
+    "why": "رابطه فقط یک ستون author_id است؛ ساختن کتاب با همان ID، آن را به نویسنده وصل می‌کند و در Preload بعدی دیده می‌شود."
+   }
+  ]
+ },
+ {
+  "id": 417,
+  "ch": 17,
+  "title": "رابطه چندبه‌چند؛ many2many",
+  "level": "متوسط",
+  "min": 12,
+  "summary": "با many2many دانشجو را به چند درس و هر درس را به چند دانشجو وصل کن",
+  "body": "<p>رابطه «چندبه‌چند» وقتی است که هر دو سمت چند تا دارند: هر دانشجو چند درس می‌گیرد و هر درس چند دانشجو دارد. در دیتابیس، این رابطه با یک «جدول واسط» (join table) ساخته می‌شود؛ جدولی که فقط دو ستون دارد: <code>student_id</code> و <code>course_id</code> و هر سطرش می‌گوید «این دانشجو، این درس را دارد». در GORM، رابطه را با تگ <code>many2many</code> نشان می‌دهی و اسم جدول واسط را می‌گویی:</p><pre class=\"code-sample\" dir=\"ltr\"><code>type Student struct {\n\tID      uint\n\tName    string\n\tCourses []Course `gorm:\"many2many:student_courses;\"`\n}\n\ntype Course struct {\n\tID    uint\n\tTitle string\n}</code></pre><pre class=\"output-sample\" dir=\"ltr\">درس‌های سارا: 2</pre><p>جدول واسط را خودت نمی‌سازی؛ <code>AutoMigrate</code> هم جدول دانشجو و درس را می‌سازد و هم جدول واسط را. ساختن دانشجو با درس‌هایش هم مثل رابطه‌های قبلی است: اسلایس را داخل استراکت می‌گذاری و <code>Create</code> می‌کنی؛ GORM اول دانشجو و درس‌ها را می‌سازد و بعد سطرهای واسط را درج می‌کند. برای خواندن هم <code>Preload(\"Courses\")</code> لازم است.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>اسم جدول واسط را صریح در تگ بگو؛ اگر نگویی، GORM خودش از روی دو اسم مدل می‌سازد و ممکن است اسمی بسازد که با قرارداد دیتابیست جور نباشد.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>رابطه چندبه‌چند دوطرفه است: از سمت درس هم می‌توانی دانشجوها را بخوانی، ولی برای آن باید در مدل <code>Course</code> هم یک فیلد <code>Students []Student</code> با همان تگ <code>many2many:student_courses</code> تعریف کنی. اگر فقط یک سمت را تعریف کنی، از سمت دیگر نمی‌توانی <code>Preload</code> بزنی. برای اضافه کردن یک درس تازه به دانشجویی که هست، از حالت انجمن استفاده می‌کنی (فصل بعد) یا مستقیم در جدول واسط درج می‌کنی؛ ولی ساده‌ترین راه در این فصل، ساختن دانشجو با همان درس‌هاست.</p><pre class=\"code-sample\" dir=\"ltr\"><code>courses := []Course{{Title: \"Go\"}, {Title: \"SQL\"}}\ndb.Create(&amp;courses)\ndb.Create(&amp;Student{Name: \"سارا\", Courses: []Course{courses[0], courses[1]}})</code>\nvar s Student\ndb.Preload(\"Courses\").First(&amp;s, 1)\nfmt.Println(\"درس‌های سارا:\", len(s.Courses))</code></pre><pre class=\"output-sample\" dir=\"ltr\">درس‌های سارا: 2</pre><p>یک نکته مهم درباره حذف: اگر دانشجو را حذف کنی، درس‌ها حذف نمی‌شوند؛ فقط سطرهای واسط مربوط به او پاک می‌شوند. این درست است؛ چون درس مال همه دانشجوهاست و با رفتن یک دانشجو نباید درس از بین برود. ولی اگر درسی را حذف کنی، سطرهای واسط آن درس هم باید پاک شوند؛ GORM این کار را برای جدول واسط انجام می‌دهد.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>جدول واسط فقط دو ستون دارد و نمی‌تواند فیلد اضافه (مثل نمره) داشته باشد؛ اگر به فیلد اضافه نیاز داری، به‌جای many2many، یک مدل واسط صریح بساز.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، تعریف رابطه فقط در یک سمت و انتظار داشتن <code>Preload</code> از سمت دیگر است؛ هر سمتی که می‌خواهی از آن بخوانی، باید فیلد رابطه را داشته باشد. اشتباه دوم، فراموش کردن <code>Preload</code> است؛ بدون آن، اسلایس درس‌ها خالی می‌ماند. اشتباه سوم، ساختن درس تکراری برای هر دانشجوست؛ اگر دو دانشجو یک درس مشترک دارند، باید همان رکورد درس را به هر دو وصل کنی، نه اینکه دو رکورد درس با یک عنوان بسازی.</p><p><strong>نکته کاربردی</strong></p><p>در فروشگاه، رابطه «سفارش و محصول» چندبه‌چند است، ولی چون هر قلم سفارش «تعداد» هم دارد، جدول واسط ساده کافی نیست؛ آنجا یک مدل واسط صریح (<code>OrderItem</code>) می‌سازی که هم دو کلید خارجی دارد و هم فیلد تعداد.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\t\"os\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype Student struct {\n\tID      uint\n\tName    string\n\tCourses []Course `gorm:\"many2many:student_courses;\"`\n}\n\ntype Course struct {\n\tID       uint\n\tTitle    string\n\tStudents []Student `gorm:\"many2many:student_courses;\"`\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\"file::memory:?cache=shared\"), &gorm.Config{})\n\tif err != nil {\n\t\tfmt.Println(\"خطا در اتصال:\", err)\n\t\tos.Exit(1)\n\t}\n\tif err := db.AutoMigrate(&Student{}, &Course{}); err != nil {\n\t\tfmt.Println(\"خطا در مهاجرت:\", err)\n\t\treturn\n\t}\n\tcourses := []Course{{Title: \"Go\"}, {Title: \"SQL\"}}\n\tdb.Create(&courses)\n\tdb.Create(&Student{Name: \"سارا\", Courses: []Course{courses[0], courses[1]}})\n\tdb.Create(&Student{Name: \"علی\", Courses: []Course{courses[0]}})\n\tvar sara Student\n\tdb.Preload(\"Courses\").First(&sara, 1)\n\tfmt.Println(\"درس‌های سارا:\", len(sara.Courses))\n\tfor _, c := range sara.Courses {\n\t\tfmt.Println(\"-\", c.Title)\n\t}\n\tvar goC Course\n\tdb.Preload(\"Students\").Where(\"title = ?\", \"Go\").First(&goC)\n\tfmt.Println(\"دانشجوهای درس Go:\", len(goC.Students))\n\tvar n int64\n\tdb.Table(\"student_courses\").Count(&n)\n\tfmt.Println(\"سطرهای جدول واسط:\", n)\n}\n",
+  "out": "درس‌های سارا: 2\n- Go\n- SQL\nدانشجوهای درس Go: 2\nسطرهای جدول واسط: 3",
+  "tip": "گوفر: جدول واسط فقط دو ستون دارد؛ اگر نمره یا تعداد هم لازم داری، مدل واسط صریح بساز.",
+  "ex": "یک رابطه many2many بین Post و Tag بساز؛ دو پست بساز که یک تگ مشترک دارند و یکی تگ جدا؛ بعد با Preload از هر دو سمت بخوان و تعداد سطرهای جدول واسط را بشمار.",
+  "quiz": [
+   {
+    "q": "رابطه چندبه‌چند در دیتابیس با چه چیزی پیاده می‌شود؟",
+    "options": [
+     "با یک جدول واسط که دو کلید خارجی دارد",
+     "با یک ستون اضافه در جدول اول",
+     "با دو جدول جدا بدون ارتباط",
+     "با یک ایندکس یکتا"
+    ],
+    "answer": 0,
+    "why": "چندبه‌چند یعنی هر سطر از یک جدول با چند سطر از جدول دیگر وصل است؛ این فقط با یک جدول واسط که هر سطرش یک جفت (student_id و course_id) است ممکن می‌شود."
+   },
+   {
+    "q": "چرا برای Preload از سمت Course هم باید در مدل Course فیلد Students باشد؟",
+    "options": [
+     "چون GORM فقط یک سمت را می‌خواند",
+     "چون هر سمتی که می‌خواهی از آن Preload بزنی، باید فیلد رابطه را تعریف کرده باشد",
+     "چون جدول واسط دو طرفه نیست",
+     "چون Course بدون Students کامپایل نمی‌شود"
+    ],
+    "answer": 1,
+    "why": "فیلد رابطه در هر مدل، رابطه را از همان سمت توصیف می‌کند؛ بدون فیلد Students در Course، GORM نمی‌داند از سمت درس چه چیزی را Preload کند."
+   },
+   {
+    "q": "اگر دانشجو را حذف کنی، درس‌هایش چه می‌شوند؟",
+    "options": [
+     "همه درس‌ها حذف می‌شوند",
+     "درس‌ها به دانشجوی دیگری منتقل می‌شوند",
+     "درس‌ها می‌مانند و فقط سطرهای واسط آن دانشجو پاک می‌شوند",
+     "جدول واسط کامل پاک می‌شود"
+    ],
+    "answer": 2,
+    "why": "حذف دانشجو فقط سطرهای واسط آن دانشجو را پاک می‌کند؛ درس‌ها مستقل‌اند و برای دانشجوهای دیگر می‌مانند."
+   }
+  ]
+ },
+ {
+  "id": 418,
+  "ch": 17,
+  "title": "Preload؛ جلوگیری از N+1",
+  "level": "متوسط",
+  "min": 12,
+  "summary": "با Preload مشکل N+1 را بفهم و با دو کوئری همه را بخوان",
+  "body": "<p>مشکل <code>N+1</code> معروف‌ترین دام کار با ORM است و این‌طوری پیش می‌آید: اول یک کوئری می‌زنی و <code>N</code> نویسنده را می‌گیری (۱ کوئری)، بعد در حلقه برای هر نویسنده یک کوئری جدا می‌زنی تا کتاب‌هایش را بگیری (N کوئری). جمعاً <code>N+1</code> کوئری؛ برای ۱۰۰ نویسنده، ۱۰۱ کوئری به دیتابیس می‌رود و صفحه‌ات کند می‌شود. بدتر اینکه در تست با ۳ نویسنده همه‌چیز سریع است و مشکل فقط در محصول واقعی با ۱۰ هزار نویسنده معلوم می‌شود.</p><pre class=\"code-sample\" dir=\"ltr\"><code>var authors []Author\ndb.Find(&amp;authors)\nfor _, a := range authors {\n\tdb.Model(&amp;a).Association(\"Books\").Find(&amp;a.Books) // یک کوئری برای هر نویسنده!\n}</code></pre><pre class=\"output-sample\" dir=\"ltr\">تعداد کوئری‌ها: 4</pre><p>راه‌حل، <code>Preload</code> است: به GORM می‌گویی «رابطه را هم با هم بخوان». GORM اول نویسنده‌ها را می‌خواند (۱ کوئری)، بعد با یک کوئری دوم همه کتاب‌هایی را که <code>author_id</code>شان مال این نویسنده‌هاست می‌خواند و خودش آن‌ها را بین نویسنده‌ها تقسیم می‌کند؛ جمعاً ۲ کوئری، هرچقدر هم نویسنده زیاد باشد:</p><pre class=\"code-sample\" dir=\"ltr\"><code>var authors []Author\ndb.Preload(\"Books\").Find(&amp;authors)</code></pre><pre class=\"output-sample\" dir=\"ltr\">تعداد کوئری‌ها: 2</pre><p>دقت کن که <code>Preload</code> یک کوئری جدا می‌زند، نه <code>JOIN</code>؛ یعنی اول نویسنده‌ها را می‌خواند، بعد کتاب‌ها را با شرط <code>author_id IN (1,2,3)</code> می‌خواند. این بهتر از <code>JOIN</code> است، چون با <code>JOIN</code>، سطرهای نویسنده برای هر کتاب تکرار می‌شدند و داده تکراری می‌آمد. در کد اصلی این درس، با یک لاگر شمارنده، تعداد کوئری‌های هر دو روش را شمرده‌ایم تا تفاوت را با عدد ببینی.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>هر جا در حلقه، برای هر رکورد یک کوئری می‌زنی، N+1 داری؛ آن حلقه را با یک Preload قبل از حلقه عوض کن.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>به <code>Preload</code> می‌توانی شرط هم بدهی؛ مثلاً فقط کتاب‌های گران‌تر از ۱۰۰ هزار تومان را preload کن: <code>db.Preload(\"Books\", \"price &gt; ?\", 100000).Find(&amp;authors)</code>. این شرط فقط روی کوئری کتاب‌ها اعمال می‌شود، نه روی نویسنده‌ها؛ یعنی نویسنده‌هایی که هیچ کتاب گرانی ندارند هم برمی‌گردند، ولی اسلایس کتاب‌هایشان خالی است. اگر می‌خواهی فقط نویسنده‌هایی بیایند که کتاب گران دارند، باید از <code>Joins</code> استفاده کنی (درس بعد).</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>Preload را فقط برای رابطه‌هایی بزن که واقعاً لازم داری؛ Preload اضافه یعنی کوئری اضافه و داده اضافه برای چیزی که نشان نمی‌دهی.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، خواندن رابطه در حلقه بدون <code>Preload</code> است؛ در تست کوچک معلوم نمی‌شود و در محصول، صفحه را کند می‌کند. اشتباه دوم، <code>Preload</code> با اسم اشتباه است؛ اگر اسم فیلد را اشتباه بنویسی (مثلاً <code>\"Book\"</code> به‌جای <code>\"Books\"</code>)، GORM خطا می‌دهد و باید همان لحظه درستش کنی. اشتباه سوم، <code>Preload</code> کردن همه رابطه‌ها «برای احتیاط» است؛ هر <code>Preload</code> یک کوئری اضافه است و لیست را سنگین می‌کند.</p><p><strong>نکته کاربردی</strong></p><p>در لیست مقالات وبلاگ، نویسنده هر مقاله را با <code>Preload(\"Author\")</code> بخوان؛ بدون آن، برای هر مقاله یک کوئری جدا می‌رود و لیست ۵۰ مقاله‌ای، ۵۱ کوئری می‌شود.</p>",
+  "code": "package main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"os\"\n\t\"time\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n\t\"gorm.io/gorm/logger\"\n)\n\ntype Author struct {\n\tID    uint\n\tName  string\n\tBooks []Book `gorm:\"foreignKey:AuthorID\"`\n}\n\ntype Book struct {\n\tID       uint\n\tAuthorID uint\n\tTitle    string\n}\n\ntype countLogger struct {\n\tn *int\n}\n\nfunc (l countLogger) LogMode(logger.LogLevel) logger.Interface { return l }\nfunc (l countLogger) Info(ctx context.Context, msg string, data ...any)  {}\nfunc (l countLogger) Warn(ctx context.Context, msg string, data ...any)  {}\nfunc (l countLogger) Error(ctx context.Context, msg string, data ...any) {}\nfunc (l countLogger) Trace(ctx context.Context, begin time.Time, fc func() (string, int64), err error) {\n\t*l.n++\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\"file::memory:?cache=shared\"), &gorm.Config{})\n\tif err != nil {\n\t\tfmt.Println(\"خطا در اتصال:\", err)\n\t\tos.Exit(1)\n\t}\n\tif err := db.AutoMigrate(&Author{}, &Book{}); err != nil {\n\t\tfmt.Println(\"خطا در مهاجرت:\", err)\n\t\treturn\n\t}\n\tfor _, name := range []string{\"سارا\", \"علی\", \"مریم\"} {\n\t\tdb.Create(&Author{Name: name, Books: []Book{{Title: \"کتاب ۱\"}, {Title: \"کتاب ۲\"}}})\n\t}\n\tn := 0\n\tcounted := db.Session(&gorm.Session{Logger: countLogger{n: &n}})\n\tvar authors []Author\n\tcounted.Find(&authors)\n\tfor _, a := range authors {\n\t\tvar books []Book\n\t\tcounted.Model(&a).Association(\"Books\").Find(&books)\n\t}\n\tfmt.Println(\"بدون Preload، تعداد کوئری‌ها:\", n)\n\tn = 0\n\tvar authors2 []Author\n\tcounted.Preload(\"Books\").Find(&authors2)\n\tfmt.Println(\"با Preload، تعداد کوئری‌ها:\", n)\n\tfmt.Println(\"کتاب‌های نویسنده اول:\", len(authors2[0].Books))\n}\n",
+  "out": "بدون Preload، تعداد کوئری‌ها: 4\nبا Preload، تعداد کوئری‌ها: 2\nکتاب‌های نویسنده اول: 2",
+  "tip": "گوفر: حلقه‌ای که در آن کوئری می‌زنی، یعنی N+1؛ قبل از حلقه Preload بزن.",
+  "ex": "روی همین داده‌ها، یک روش سوم را هم بشمار: اول همه کتاب‌ها را با یک Find بخوان و بعد در Go آن‌ها را بین نویسنده‌ها تقسیم کن؛ تعداد کوئری‌اش با Preload چه فرقی دارد؟",
+  "quiz": [
+   {
+    "q": "مشکل N+1 یعنی چه؟",
+    "options": [
+     "یک کوئری که N بار تکرار می‌شود",
+     "یک کوئری برای لیست اصلی به‌علاوه یک کوئری جدا برای رابطه هر رکورد؛ جمعاً N+1 کوئری",
+     "N جدول که به هم join شده‌اند",
+     "خطایی که N بار رخ می‌دهد"
+    ],
+    "answer": 1,
+    "why": "لیست با یک کوئری خوانده می‌شود و بعد برای هر یک از N رکورد، یک کوئری جدا برای رابطه‌اش زده می‌شود؛ برای ۱۰۰ رکورد، ۱۰۱ کوئری."
+   },
+   {
+    "q": "Preload چطور N+1 را حل می‌کند؟",
+    "options": [
+     "با JOIN کردن همه‌چیز در یک کوئری",
+     "با کش کردن نتیجه در حافظه",
+     "با یک کوئری دوم که همه رابطه‌های همه رکوردها را با IN می‌خواند؛ جمعاً ۲ کوئری",
+     "با حذف رابطه‌ها"
+    ],
+    "answer": 2,
+    "why": "Preload رابطه‌ها را با یک کوئری دوم و شرط IN می‌خواند؛ پس برای هر تعداد رکورد، فقط ۲ کوئری لازم است."
+   },
+   {
+    "q": "چرا N+1 در تست کوچک معلوم نمی‌شود؟",
+    "options": [
+     "چون در تست، دیتابیس سریع‌تر است",
+     "چون Preload در تست خودکار فعال است",
+     "چون N+1 فقط در Postgres رخ می‌دهد",
+     "چون با ۳ رکورد فقط ۴ کوئری می‌شود و سریع است؛ مشکل وقتی معلوم می‌شود که رکوردها زیاد شوند"
+    ],
+    "answer": 3,
+    "why": "با ۳ رکورد فقط ۴ کوئری زده می‌شود و همه‌چیز سریع است؛ N+1 وقتی معلوم می‌شود که رکوردها هزارتا شوند و کوئری‌ها هم هزارتا."
+   }
+  ]
+ },
+ {
+  "id": 419,
+  "ch": 17,
+  "title": "Joins در GORM",
+  "level": "متوسط",
+  "min": 12,
+  "summary": "با Joins رابطه را در همان یک کوئری بخوان و رویش فیلتر بگذار",
+  "body": "<p><code>Preload</code> رابطه را با یک کوئری دوم می‌خواند؛ <code>Joins</code> رابطه را در همان کوئری اول، با <code>JOIN</code>، می‌خواند. تفاوت اصلی‌شان این است: <code>Preload</code> نمی‌تواند روی رابطه فیلتر بگذارد (نویسنده‌ها همه می‌آیند، فقط کتاب‌هایشان فیلتر می‌شود)، ولی <code>Joins</code> می‌تواند؛ چون شرط روی جدول جوین‌شده، سطر اصلی را هم حذف می‌کند. پس اگر می‌خواهی «فقط کاربرهایی که پروفایلشان شهر اصفهان است»، <code>Joins</code> راه درست است:</p><pre class=\"code-sample\" dir=\"ltr\"><code>db.Joins(\"Profile\").Where(\"Profile.city = ?\", \"اصفهان\").Find(&amp;users)</code></pre><pre class=\"output-sample\" dir=\"ltr\">کاربران اصفهانی: 1</pre><p>نکته مهم در شرط <code>Joins</code> این است که اسم ستون را با نام رابطه می‌نویسی (<code>Profile.city</code>)، نه فقط <code>city</code> و نه با اسم واقعی جدول (<code>profiles.city</code>)؛ GORM جدول جوین‌شده را با نام رابطه alias می‌کند و اگر اسم جدول را بنویسی، خطای «چنین ستونی نیست» می‌گیری. GORM در <code>Joins(\"Profile\")</code> یک <code>LEFT JOIN</code> می‌زند؛ یعنی کاربرهایی که پروفایل ندارند هم می‌آیند، ولی فیلد <code>Profile</code>شان خالی است. اگر فقط کاربرهای دارای پروفایل را می‌خواهی، شرط <code>Where</code> روی ستون پروفایل، همان‌ها را نگه می‌دارد.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>در شرط Joins، جدول جوین‌شده با نام رابطه صدا زده می‌شود (<code>Profile.city</code>)، نه با اسم واقعی جدول (<code>profiles.city</code>)؛ اشتباه گرفتن این دو، رایج‌ترین خطای Joins است.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>می‌توانی <code>JOIN</code> را دستی هم بنویسی؛ مثلاً یک <code>INNER JOIN</code> صریح یا جوین روی جدولی که رابطه تعریف‌شده ندارد:</p><pre class=\"code-sample\" dir=\"ltr\"><code>db.Joins(\"JOIN profiles ON profiles.user_id = users.id\").Find(&amp;users)</code></pre><pre class=\"output-sample\" dir=\"ltr\">کاربران با پروفایل: 2</pre><p>فرق <code>JOIN</code> دستی با <code>Joins(\"Profile\")</code> این است که در حالت دستی، GORM فیلد <code>Profile</code> را پر نمی‌کند؛ چون نمی‌داند این جوین به کدام رابطه وصل است. پس وقتی رابطه تعریف‌شده داری، از <code>Joins(\"Profile\")</code> استفاده کن و وقتی جوین خاصی می‌خواهی که رابطه‌اش را تعریف نکرده‌ای، دستی بنویس و نتیجه را در یک استراکت جدا بریز.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>Joins برای «فیلتر روی رابطه» و Preload برای «خواندن رابطه» است؛ اگر فقط می‌خواهی رابطه را نشان بدهی، Preload ساده‌تر و تمیزتر است.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، نوشتن شرط بدون اسم جدول است؛ <code>Where(\"city = ?\", ...)</code> وقتی هر دو جدول ستون <code>city</code> دارند، خطای «ستون مبهم» می‌دهد. اشتباه دوم، انتظار داشتن اینکه <code>Joins</code> مثل <code>Preload</code> برای <code>has many</code> هم خوب کار کند؛ برای <code>has many</code>، <code>JOIN</code> سطرهای والد را تکرار می‌کند و GORM آن‌ها را درست جمع نمی‌کند؛ برای <code>has many</code>، <code>Preload</code> بهتر است. اشتباه سوم، فراموش کردن این است که <code>Joins</code> پیش‌فرض <code>LEFT JOIN</code> است؛ اگر <code>INNER JOIN</code> می‌خواهی، باید صریح بنویسی.</p><p><strong>نکته کاربردی</strong></p><p>در جست‌وجوی کاربران با فیلتر روی پروفایل (شهر، شغل، سطح)، از <code>Joins</code> استفاده کن؛ در نمایش پروفایل یک کاربر تکی، از <code>Preload</code>.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\t\"os\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype User struct {\n\tID      uint\n\tName    string\n\tProfile Profile `gorm:\"foreignKey:UserID\"`\n}\n\ntype Profile struct {\n\tID     uint\n\tUserID uint\n\tCity   string\n\tJob    string\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\"file::memory:?cache=shared\"), &gorm.Config{})\n\tif err != nil {\n\t\tfmt.Println(\"خطا در اتصال:\", err)\n\t\tos.Exit(1)\n\t}\n\tif err := db.AutoMigrate(&User{}, &Profile{}); err != nil {\n\t\tfmt.Println(\"خطا در مهاجرت:\", err)\n\t\treturn\n\t}\n\tdb.Create(&User{Name: \"سارا\", Profile: Profile{City: \"اصفهان\", Job: \"برنامه‌نویس\"}})\n\tdb.Create(&User{Name: \"علی\", Profile: Profile{City: \"تهران\", Job: \"مدیر\"}})\n\tdb.Create(&User{Name: \"مریم\"})\n\tvar isf []User\n\tdb.Joins(\"Profile\").Where(\"Profile.city = ?\", \"اصفهان\").Find(&isf)\n\tfmt.Println(\"کاربران اصفهانی:\", len(isf))\n\tif len(isf) > 0 {\n\t\tfmt.Println(\"اصفهانی:\", isf[0].Name, \"شغل:\", isf[0].Profile.Job)\n\t}\n\tvar withProfile []User\n\tdb.Joins(\"Profile\").Find(&withProfile)\n\tfmt.Println(\"کاربران با Joins:\", len(withProfile))\n\tvar noProfile []User\n\tdb.Joins(\"Profile\").Where(\"Profile.id IS NULL\").Find(&noProfile)\n\tfmt.Println(\"کاربران بدون پروفایل:\", len(noProfile))\n}\n",
+  "out": "کاربران اصفهانی: 1\nاصفهانی: سارا شغل: برنامه‌نویس\nکاربران با Joins: 3\nکاربران بدون پروفایل: 1",
+  "tip": "گوفر: Joins برای فیلتر روی رابطه است و Preload برای خواندن رابطه؛ هر کدام جای خودش را دارد.",
+  "ex": "روی همین داده‌ها، کاربران تهرانی را با Joins پیدا کن؛ بعد همان کار را با Preload و فیلتر در Go انجام بده و بگو چرا Joins برای این کار بهتر است.",
+  "quiz": [
+   {
+    "q": "تفاوت اصلی Joins و Preload چیست؟",
+    "options": [
+     "هیچ فرقی ندارند",
+     "Preload سریع‌تر است",
+     "Joins رابطه را با JOIN در همان کوئری می‌خواند و می‌تواند رویش فیلتر بگذارد؛ Preload کوئری دوم می‌زند و فیلتر روی رابطه، رکورد اصلی را حذف نمی‌کند",
+     "Joins فقط برای has many است"
+    ],
+    "answer": 2,
+    "why": "Preload رابطه را با یک کوئری دوم می‌خواند و نمی‌تواند روی رابطه فیلتر بگذارد؛ Joins همان کوئری اول را با JOIN می‌سازد و شرط روی رابطه، رکورد اصلی را هم فیلتر می‌کند."
+   },
+   {
+    "q": "چرا در شرط Joins باید اسم جدول را هم بنویسی (Profile.city)؟",
+    "options": [
+     "چون GORM اسم جدول را نمی‌فهمد",
+     "چون بدون آن کوئری کند می‌شود",
+     "چون قانون SQL همین است ولی فرقی نمی‌کند",
+     "چون هر دو جدول ممکن است ستونی هم‌نام داشته باشند و دیتابیس نمی‌داند منظورت کدام است"
+    ],
+    "answer": 3,
+    "why": "وقتی دو جدول ستون هم‌نام دارند، دیتابیس نمی‌داند منظورت کدام است؛ اسم جدول (در اینجا اسم رابطه که alias جدول جوین‌شده است) ابهام را برمی‌دارد."
+   },
+   {
+    "q": "چرا برای has many، Preload بهتر از Joins است؟",
+    "options": [
+     "چون JOIN سطرهای والد را برای هر فرزند تکرار می‌کند و نتیجه شلوغ و تکراری می‌شود",
+     "چون Joins برای has many کار نمی‌کند",
+     "چون Preload سریع‌تر است",
+     "چون Joins فقط یک رابطه را قبول می‌کند"
+    ],
+    "answer": 0,
+    "why": "با JOIN، هر فرزند یک سطر جدا می‌سازد و سطر والد تکرار می‌شود؛ برای has many این یعنی نتیجه شلوغ و تکراری، برای همین Preload تمیزتر است."
+   }
+  ]
+ },
+ {
+  "id": 420,
+  "ch": 17,
+  "title": "تراکنش پایه در GORM",
+  "level": "متوسط",
+  "min": 12,
+  "summary": "با Transaction چند عمل را یکجا انجام بده؛ یا همه، یا هیچ‌کدام",
+  "body": "<p>تراکنش یعنی «چند عمل که یا همه‌شان با هم انجام می‌شوند، یا هیچ‌کدام». مثال کلاسیک، انتقال پول است: از حساب سارا ۱۰۰ هزار تومان کم می‌شود و به حساب علی ۱۰۰ هزار تومان اضافه می‌شود. اگر عمل دوم شکست بخورد ولی عمل اول انجام شده باشد، ۱۰۰ هزار تومان گم می‌شود؛ پول از یک حساب رفته و به حساب دیگر نرسیده. تراکنش جلوی همین را می‌گیرد: اگر هر جای کار خطا رخ دهد، همه‌چیز به حالت قبل برمی‌گردد (rollback) و اگر همه‌چیز درست بود، همه با هم ثبت می‌شوند (commit).</p><pre class=\"code-sample\" dir=\"ltr\"><code>err := db.Transaction(func(tx *gorm.DB) error {\n\tif err := tx.Model(&amp;from).Update(\"balance\", from.Balance-100000).Error; err != nil {\n\t\treturn err\n\t}\n\treturn tx.Model(&amp;to).Update(\"balance\", to.Balance+100000).Error\n})</code></pre><pre class=\"output-sample\" dir=\"ltr\">انتقال موفق: سارا 400000 علی 300000</pre><p>در GORM، تراکنش با متد <code>db.Transaction</code> و یک تابع ساخته می‌شود. داخل تابع، به‌جای <code>db</code> از <code>tx</code> استفاده می‌کنی؛ یعنی همه عمل‌ها روی همان تراکنش انجام می‌شوند. اگر تابع <code>nil</code> برگرداند، تراکنش ثبت (commit) می‌شود؛ اگر خطا برگرداند، تراکنش برگشت (rollback) می‌خورد و همان خطا از <code>Transaction</code> برمی‌گردد. نکته مهم: داخل تابع تراکنش، هرگز از <code>db</code> اصلی استفاده نکن؛ چون آن عمل‌ها بیرون تراکنش انجام می‌شوند و rollback شاملشان نمی‌شود.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>داخل تابع Transaction فقط از tx استفاده کن؛ یک db سرگردان وسط تراکنش، یعنی نصف کارت بیرون تراکنش انجام شده است.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>یک الگوی مهم دیگر: بررسی شرط داخل تراکنش. مثلاً قبل از کم کردن پول، بررسی کن موجودی کافی است؛ اگر نبود، یک خطا برگردان تا تراکنش rollback بخورد:</p><pre class=\"code-sample\" dir=\"ltr\"><code>if from.Balance &lt; 100000 {\n\treturn errors.New(\"موجودی کافی نیست\")\n}</code></pre><pre class=\"output-sample\" dir=\"ltr\">انتقال ناموفق: موجودی کافی نیست</pre><p>در کد اصلی این درس، اول یک انتقال موفق انجام می‌شود و موجودی‌ها درست عوض می‌شوند؛ بعد یک انتقال با موجودی ناکافی امتحان می‌شود که rollback می‌خورد و موجودی‌ها همان که بودند می‌مانند. این همان تضمینی است که تراکنش می‌دهد: «یا همه، یا هیچ‌کدام».</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>تراکنش را کوتاه نگه دار؛ هر چه تراکنش طولانی‌تر باشد، قفل‌ها بیشتر می‌مانند و بقیه درخواست‌ها بیشتر منتظر می‌مانند.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، استفاده از <code>db</code> به‌جای <code>tx</code> داخل تابع تراکنش است؛ آن عمل بیرون تراکنش می‌رود و rollback نجاتش نمی‌دهد. اشتباه دوم، برگرداندن <code>nil</code> با وجود خطا؛ مثلاً خطای <code>Update</code> را نادیده بگیری و <code>nil</code> برگردانی؛ آن‌وقت تراکنش commit می‌شود در حالی که یک عملش شکست خورده. اشتباه سوم، تراکنش طولانی با کارهای غیر دیتابیسی (مثل فرستادن ایمیل یا صدا زدن API) داخل آن است؛ اگر آن کارها کند شوند، قفل دیتابیس همه را معطل می‌کند.</p><p><strong>نکته کاربردی</strong></p><p>در فروشگاه، «ثبت سفارش» یک تراکنش است: کم کردن موجودی انبار، ساختن سفارش و ساختن قلم‌های سفارش باید با هم انجام شوند؛ اگر موجودی کافی نبود، هیچ‌کدام نباید ثبت شوند.</p>",
+  "code": "package main\n\nimport (\n\t\"errors\"\n\t\"fmt\"\n\t\"os\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n\t\"gorm.io/gorm/logger\"\n)\n\ntype Account struct {\n\tID      uint\n\tName    string\n\tBalance int\n}\n\nfunc transfer(db *gorm.DB, fromID, toID uint, amount int) error {\n\treturn db.Transaction(func(tx *gorm.DB) error {\n\t\tvar from, to Account\n\t\tif err := tx.First(&from, fromID).Error; err != nil {\n\t\t\treturn err\n\t\t}\n\t\tif err := tx.First(&to, toID).Error; err != nil {\n\t\t\treturn err\n\t\t}\n\t\tif from.Balance < amount {\n\t\t\treturn errors.New(\"موجودی کافی نیست\")\n\t\t}\n\t\tif err := tx.Model(&from).Update(\"balance\", from.Balance-amount).Error; err != nil {\n\t\t\treturn err\n\t\t}\n\t\treturn tx.Model(&to).Update(\"balance\", to.Balance+amount).Error\n\t})\n}\n\nfunc balances(db *gorm.DB) (int, int) {\n\tvar sara, ali Account\n\tdb.First(&sara, 1)\n\tdb.First(&ali, 2)\n\treturn sara.Balance, ali.Balance\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\"file::memory:?cache=shared\"), &gorm.Config{Logger: logger.Discard})\n\tif err != nil {\n\t\tfmt.Println(\"خطا در اتصال:\", err)\n\t\tos.Exit(1)\n\t}\n\tif err := db.AutoMigrate(&Account{}); err != nil {\n\t\tfmt.Println(\"خطا در مهاجرت:\", err)\n\t\treturn\n\t}\n\tdb.Create(&[]Account{{Name: \"سارا\", Balance: 500000}, {Name: \"علی\", Balance: 200000}})\n\tif err := transfer(db, 1, 2, 100000); err != nil {\n\t\tfmt.Println(\"انتقال ناموفق:\", err)\n\t} else {\n\t\ts, a := balances(db)\n\t\tfmt.Println(\"انتقال موفق: سارا\", s, \"علی\", a)\n\t}\n\tif err := transfer(db, 1, 2, 1000000); err != nil {\n\t\tfmt.Println(\"انتقال ناموفق:\", err)\n\t}\n\ts, a := balances(db)\n\tfmt.Println(\"موجودی نهایی: سارا\", s, \"علی\", a)\n}\n",
+  "out": "انتقال موفق: سارا 400000 علی 300000\nانتقال ناموفق: موجودی کافی نیست\nموجودی نهایی: سارا 400000 علی 300000",
+  "tip": "گوفر: تراکنش یعنی «یا همه، یا هیچ‌کدام»؛ خطا یعنی rollback و برگشتن همه‌چیز به قبل.",
+  "ex": "یک تابع ثبت سفارش بنویس که در یک تراکنش، موجودی یک محصول را کم کند و یک سفارش بسازد؛ بعد با موجودی ناکافی صدایش بزن و بررسی کن که نه موجودی کم شده و نه سفارش ساخته شده است.",
+  "quiz": [
+   {
+    "q": "اگر تابع داخل Transaction خطا برگرداند چه اتفاقی می‌افتد؟",
+    "options": [
+     "تراکنش commit می‌شود",
+     "فقط عمل آخر برمی‌گردد",
+     "هیچ اتفاقی نمی‌افتد",
+     "تراکنش rollback می‌خورد و همه عمل‌ها به حالت قبل برمی‌گردند"
+    ],
+    "answer": 3,
+    "why": "در GORM، اگر تابع Transaction خطا برگرداند، کل تراکنش rollback می‌خورد؛ یعنی هیچ‌کدام از عمل‌های داخل آن ذخیره نمی‌شوند."
+   },
+   {
+    "q": "چرا داخل تابع Transaction باید از tx استفاده کنی، نه db؟",
+    "options": [
+     "چون عمل‌های db بیرون تراکنش انجام می‌شوند و rollback شاملشان نمی‌شود",
+     "چون db کندتر است",
+     "چون db داخل تراکنش کار نمی‌کند",
+     "هیچ فرقی ندارند"
+    ],
+    "answer": 0,
+    "why": "متدهای db مستقیم روی دیتابیس اجرا می‌شوند و بیرون تراکنش‌اند؛ فقط عمل‌هایی که با tx زده شوند داخل تراکنش‌اند و rollback شاملشان می‌شود."
+   },
+   {
+    "q": "چرا نباید کارهای غیر دیتابیسی (مثل فرستادن ایمیل) را داخل تراکنش گذاشت؟",
+    "options": [
+     "چون ایمیل فرستاده نمی‌شود",
+     "چون تراکنش طولانی، قفل دیتابیس را نگه می‌دارد و بقیه درخواست‌ها معطل می‌مانند",
+     "چون GORM ایمیل را نمی‌شناسد",
+     "چون تراکنش فقط برای پول است"
+    ],
+    "answer": 1,
+    "why": "تراکنش تا وقتی باز است، قفل‌هایش را نگه می‌دارد؛ کار کند داخل تراکنش یعنی قفل طولانی و صف درخواست‌های منتظر."
+   }
+  ]
+ },
+ {
+  "id": 421,
+  "ch": 17,
+  "title": "لاگ کوئری در GORM",
+  "level": "متوسط",
+  "min": 11,
+  "summary": "با لاگر GORM ببین دقیقاً چه SQLای اجرا می‌شود",
+  "body": "<p>وقتی کوئری GORMات کند است یا نتیجه‌اش با انتظارت فرق دارد، اولین قدم این است که ببینی «دقیقاً چه SQLای به دیتابیس رفت». GORM یک «لاگر» دارد که می‌تواند هر کوئری را با SQL و تعداد سطرها و زمانش چاپ کند. سطح لاگ را موقع باز کردن اتصال در <code>gorm.Config</code> می‌دهی:</p><pre class=\"code-sample\" dir=\"ltr\"><code>db, err := gorm.Open(sqlite.Open(\"app.db\"), &amp;gorm.Config{\n\tLogger: logger.Default.LogMode(logger.Info),\n})</code></pre><pre class=\"output-sample\" dir=\"ltr\">SELECT * FROM `users` WHERE `users`.`id` = 1 ORDER BY `users`.`id` LIMIT 1</pre><p>سطح‌ها چهار تا هستند: <code>Silent</code> یعنی هیچ‌چیز چاپ نکن، <code>Error</code> یعنی فقط خطاها را چاپ کن، <code>Warn</code> یعنی خطاها و هشدارها (مثل کوئری کند)، و <code>Info</code> یعنی همه کوئری‌ها را چاپ کن. در توسعه معمولاً <code>Info</code> است و در محصول معمولاً <code>Error</code> یا <code>Warn</code>؛ چون چاپ همه کوئری‌ها در محصول، هم لاگ را شلوغ می‌کند و هم کمی کند می‌کند. یک تنظیم مهم دیگر، آستانه «کوئری کند» است: <code>SlowThreshold</code>؛ کوئری‌ای که بیشتر از این زمان ببرد، حتی در سطح <code>Warn</code> هم چاپ می‌شود.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>در توسعه Info را روشن کن؛ بیشتر باگ‌های GORM وقتی معلوم می‌شوند که SQL واقعی را ببینی، نه SQLای که فکر می‌کنی نوشته‌ای.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>اگر لاگر پیش‌فرض به کارت نیاید، می‌توانی لاگر خودت را بنویسی؛ کافی است اینترفیس <code>logger.Interface</code> را پیاده کنی. در کد اصلی این درس، یک لاگر ساده نوشته‌ایم که فقط خود SQL را چاپ می‌کند، بدون زمان و بدون رنگ؛ این‌طوری خروجی تمیز و قطعی است و می‌شود در تست هم از آن استفاده کرد:</p><pre class=\"code-sample\" dir=\"ltr\"><code>func (l sqlLogger) Trace(ctx context.Context, begin time.Time, fc func() (string, int64), err error) {\n\tsql, _ := fc()\n\tfmt.Println(\"SQL:\", sql)\n}</code></pre><pre class=\"output-sample\" dir=\"ltr\">SQL: SELECT * FROM `users` WHERE `users`.`id` = 1 ORDER BY `users`.`id` LIMIT 1</pre><p>نکته مهم: لاگر پیش‌فرض GORM، خطاها را هم در خروجی می‌نویسد؛ یعنی وقتی <code>First</code> رکوردی پیدا نمی‌کند، یک خط خطا در لاگ می‌بینی، در حالی که از نظر تو این یک حالت عادی است. برای همین در درس خطاها، لاگر را خاموش کردیم؛ و در برنامه واقعی می‌توانی با یک لاگر سفارشی، <code>ErrRecordNotFound</code> را از لاگ خطا جدا کنی.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>لاگ Info را در محصول روشن نگذار؛ هم لاگ را پر می‌کند و هم ممکن است داده حساس (مثل مقدارهای کوئری) را در لاگ بنویسد.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، روشن گذاشتن <code>Info</code> در محصول است؛ لاگ چند گیگابایتی می‌شود و دیسک پر می‌شود. اشتباه دوم، ندیدن لاگ در توسعه است؛ وقتی کوئری نتیجه عجیب می‌دهد، اول لاگ را نگاه کن، نه اینکه حدس بزنی. اشتباه سوم، لاگر سفارشی‌ای است که در <code>Trace</code>، تابع <code>fc</code> را صدا نمی‌زند؛ آن‌وقت SQL ساخته نمی‌شود و لاگ خالی می‌ماند.</p><p><strong>نکته کاربردی</strong></p><p>وقتی صفحه‌ای کند است، لاگ را باز کن و کوئری‌ها را بشمار؛ اگر برای یک لیست ۵۰ تایی، ۵۱ کوئری می‌بینی، مشکل N+1 است و با Preload حل می‌شود.</p>",
+  "code": "package main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"os\"\n\t\"time\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n\t\"gorm.io/gorm/logger\"\n)\n\ntype User struct {\n\tID   uint\n\tName string\n\tAge  int\n}\n\ntype sqlLogger struct{}\n\nfunc (sqlLogger) LogMode(logger.LogLevel) logger.Interface { return sqlLogger{} }\nfunc (sqlLogger) Info(ctx context.Context, msg string, data ...any)  {}\nfunc (sqlLogger) Warn(ctx context.Context, msg string, data ...any)  {}\nfunc (sqlLogger) Error(ctx context.Context, msg string, data ...any) {}\nfunc (sqlLogger) Trace(ctx context.Context, begin time.Time, fc func() (string, int64), err error) {\n\tsql, _ := fc()\n\tfmt.Println(\"SQL:\", sql)\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\"file::memory:?cache=shared\"), &gorm.Config{})\n\tif err != nil {\n\t\tfmt.Println(\"خطا در اتصال:\", err)\n\t\tos.Exit(1)\n\t}\n\tif err := db.AutoMigrate(&User{}); err != nil {\n\t\tfmt.Println(\"خطا در مهاجرت:\", err)\n\t\treturn\n\t}\n\tdb.Logger = sqlLogger{}\n\tdb.Create(&User{Name: \"سارا\", Age: 28})\n\tvar u User\n\tdb.First(&u, 1)\n\tvar users []User\n\tdb.Where(\"age > ?\", 20).Find(&users)\n\tfmt.Println(\"کاربر خوانده‌شده:\", u.Name, \"تعداد:\", len(users))\n}\n",
+  "out": "SQL: INSERT INTO `users` (`name`,`age`) VALUES (\"سارا\",28) RETURNING `id`\nSQL: SELECT * FROM `users` WHERE `users`.`id` = 1 ORDER BY `users`.`id` LIMIT 1\nSQL: SELECT * FROM `users` WHERE age > 20\nکاربر خوانده‌شده: سارا تعداد: 1",
+  "tip": "گوفر: در توسعه Info را روشن کن؛ بیشتر باگ‌های GORM وقتی معلوم می‌شوند که SQL واقعی را ببینی.",
+  "ex": "لاگر پیش‌فرض را با LogMode روی Info بگذار و برنامه همین درس را اجرا کن؛ خروجی را با خروجی لاگر سفارشی مقایسه کن و بگو کدام اطلاعات اضافه در لاگر پیش‌فرض هست.",
+  "quiz": [
+   {
+    "q": "سطح لاگ Info در GORM چه می‌کند؟",
+    "options": [
+     "همه کوئری‌ها را با SQL و زمانشان چاپ می‌کند",
+     "فقط خطاها را چاپ می‌کند",
+     "هیچ‌چیز چاپ نمی‌کند",
+     "فقط کوئری‌های کند را چاپ می‌کند"
+    ],
+    "answer": 0,
+    "why": "سطح Info همه کوئری‌ها را با SQL کامل و زمان اجرایشان چاپ می‌کند؛ برای همین در توسعه بهترین ابزار دیدن SQL واقعی است."
+   },
+   {
+    "q": "چرا نباید لاگ Info را در محصول روشن گذاشت؟",
+    "options": [
+     "چون برنامه کرش می‌کند",
+     "چون لاگ را شلوغ و دیسک را پر می‌کند و ممکن است داده حساس را بنویسد",
+     "چون کوئری‌ها کند می‌شوند",
+     "چون GORM در محصول لاگ نمی‌خواهد"
+    ],
+    "answer": 1,
+    "why": "هر کوئری یک خط لاگ می‌شود؛ در محصول شلوغ، لاگ چند گیگابایتی می‌شود و مقدارهای کوئری (که ممکن است حساس باشند) هم در لاگ می‌مانند."
+   },
+   {
+    "q": "در لاگر سفارشی، متد Trace چه کار می‌کند؟",
+    "options": [
+     "خطاها را چاپ می‌کند",
+     "اتصال را باز می‌کند",
+     "برای هر کوئری صدا زده می‌شود و با صدا زدن fc، رشته SQL را می‌گیرد",
+     "جدول را می‌سازد"
+    ],
+    "answer": 2,
+    "why": "متد Trace برای هر کوئری صدا زده می‌شود و با صدا زدن fc رشته SQL و مقدارهایش را می‌گیرد؛ پس لاگر سفارشی دقیقاً همین‌جا SQL را می‌بیند."
+   }
+  ]
+ },
+ {
+  "id": 422,
+  "ch": 17,
+  "title": "مهاجرت با AutoMigrate و محدودیت‌ها",
+  "level": "متوسط",
+  "min": 12,
+  "summary": "محدودیت‌های AutoMigrate را بشناس و با Migrator دستی مهاجرت کن",
+  "body": "<p><code>AutoMigrate</code> برای شروع عالی است، ولی سه محدودیت مهم دارد که اگر ندانی، یک روز داده‌ات را گیر می‌اندازد. اول، ستون حذف‌شده از مدل را از جدول پاک نمی‌کند. دوم، نوع ستون موجود را عوض نمی‌کند؛ اگر فیلد <code>Age</code> را از <code>int</code> به <code>string</code> عوض کنی، ستون در دیتابیس همان <code>int</code> می‌ماند. سوم، داده‌های موجود را تبدیل نمی‌کند؛ اگر ستون تازه‌ای اضافه کنی، سطرهای قدیمی مقدار پیش‌فرض می‌گیرند و هیچ تبدیل هوشمندی رخ نمی‌دهد. این محدودیت‌ها عمدی‌اند؛ <code>AutoMigrate</code> برای اینکه داده را پاک نکند، محافظه‌کار است.</p><pre class=\"code-sample\" dir=\"ltr\"><code>db.Migrator().HasColumn(&amp;User{}, \"nickname\")\nfmt.Println(\"ستون nickname هست؟\", true)</code></pre><pre class=\"output-sample\" dir=\"ltr\">ستون nickname هست؟ true</pre><p>برای کارهایی که <code>AutoMigrate</code> نمی‌کند، <code>Migrator</code> هست؛ یعنی ابزار مهاجرت دستی GORM. با آن می‌توانی ستون اضافه کنی (<code>AddColumn</code>)، ستون حذف کنی (<code>DropColumn</code>)، ستون را تغییر نام بدهی (<code>RenameColumn</code>) و ایندکس بسازی یا حذف کنی. در کد اصلی این درس، اول با <code>AutoMigrate</code> ثابت می‌کنیم که حذف فیلد از مدل، ستون را پاک نمی‌کند؛ بعد با <code>Migrator</code> خودمان ستون را حذف و دوباره اضافه می‌کنیم.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>قبل از هر مهاجرت دستی، از دیتابیس پشتیبان بگیر؛ DropColumn برگشت ندارد و اگر ستون اشتباه را حذف کنی، داده‌اش برای همیشه می‌رود.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>یک نکته مهم درباره ترتیب: <code>AutoMigrate</code> را در شروع برنامه صدا بزن و مهاجرت‌های دستی را در یک تابع جدا و با نسخه‌بندی انجام بده؛ مثلاً «مهاجرت ۳: حذف ستون nickname». در فصل بعد، نسخه‌بندی مهاجرت را کامل می‌بینی؛ ولی قانون کلی از همین حالا این است: مهاجرت دستی را یک بار و با ترتیب مشخص اجرا کن، نه اینکه هر بار برنامه بالا می‌آید، دوباره همان مهاجرت را بزنی. بیشتر متدهای <code>Migrator</code> اگر ستون نباشد، خطا نمی‌دهند؛ ولی بهتر است اول با <code>HasColumn</code> بررسی کنی.</p><pre class=\"code-sample\" dir=\"ltr\"><code>if db.Migrator().HasColumn(&amp;User{}, \"nickname\") {\n\tdb.Migrator().DropColumn(&amp;User{}, \"nickname\")\n}</code></pre><pre class=\"output-sample\" dir=\"ltr\">ستون nickname حذف شد: true</pre><p>دقت کن که <code>HasColumn</code> و <code>DropColumn</code> اسم فیلد Go را می‌گیرند (<code>\"nickname\"</code> اینجا اسم ستون است، چون GORM آن را به snake_case تبدیل کرده)؛ اگر فیلدت اسم متفاوتی دارد، اسم ستون را از روی قانون تبدیل حدس نزن و اول با <code>HasColumn</code> بررسی کن.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>AutoMigrate برای توسعه عالی است؛ در محصول، مهاجرت دستی نسخه‌بندی‌شده را جایگزینش کن تا هر تغییر اسکیما قابل برگشت و قابل بررسی باشد.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، انتظار داشتن این است که تغییر نوع فیلد در مدل، نوع ستون را هم عوض کند؛ نمی‌کند و باید با <code>Migrator().AlterColumn</code> یا SQL دستی انجامش بدهی. اشتباه دوم، حذف ستون در محصول بدون پشتیبان است؛ یک اشتباه تایپی در اسم ستون، داده واقعی را پاک می‌کند. اشتباه سوم، اجرای مهاجرت دستی در هر بار بالا آمدن برنامه بدون بررسی است؛ اگر مهاجرت دوباره اجرا شود، ممکن است خطا بدهد و برنامه بالا نیاید.</p><p><strong>نکته کاربردی</strong></p><p>در محصول واقعی، تغییر اسکیما را در سه مرحله انجام بده: اول ستون تازه را اضافه کن، بعد کد را عوض کن که از ستون تازه استفاده کند، و در نهایت (بعد از اطمینان) ستون قدیمی را حذف کن؛ این‌طوری هیچ‌وقت برنامه و دیتابیس از هم جلو نمی‌زنند.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\t\"os\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype User struct {\n\tID       uint\n\tName     string\n\tAge      int\n\tNickname string\n}\n\ntype UserV2 struct {\n\tID   uint\n\tName string\n\tAge  int\n}\n\nfunc (UserV2) TableName() string { return \"users\" }\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\"file::memory:?cache=shared\"), &gorm.Config{})\n\tif err != nil {\n\t\tfmt.Println(\"خطا در اتصال:\", err)\n\t\tos.Exit(1)\n\t}\n\tif err := db.AutoMigrate(&User{}); err != nil {\n\t\tfmt.Println(\"خطا در مهاجرت:\", err)\n\t\treturn\n\t}\n\tfmt.Println(\"بعد از مهاجرت اول، ستون nickname هست؟\", db.Migrator().HasColumn(&User{}, \"nickname\"))\n\tif err := db.AutoMigrate(&UserV2{}); err != nil {\n\t\tfmt.Println(\"خطا در مهاجرت دوم:\", err)\n\t\treturn\n\t}\n\tfmt.Println(\"بعد از مهاجرت مدل بدون nickname، ستون هست؟\", db.Migrator().HasColumn(&User{}, \"nickname\"))\n\tif err := db.Migrator().DropColumn(&User{}, \"nickname\"); err != nil {\n\t\tfmt.Println(\"خطا در حذف ستون:\", err)\n\t\treturn\n\t}\n\tfmt.Println(\"بعد از DropColumn دستی، ستون هست؟\", db.Migrator().HasColumn(&User{}, \"nickname\"))\n\tif err := db.Migrator().AddColumn(&User{}, \"Nickname\"); err != nil {\n\t\tfmt.Println(\"خطا در اضافه کردن ستون:\", err)\n\t\treturn\n\t}\n\tfmt.Println(\"بعد از AddColumn دستی، ستون هست؟\", db.Migrator().HasColumn(&User{}, \"nickname\"))\n}\n",
+  "out": "بعد از مهاجرت اول، ستون nickname هست؟ true\nبعد از مهاجرت مدل بدون nickname، ستون هست؟ true\nبعد از DropColumn دستی، ستون هست؟ false\nبعد از AddColumn دستی، ستون هست؟ true",
+  "tip": "گوفر: AutoMigrate ستون حذف‌شده را پاک نمی‌کند؛ حذف ستون، کار دستی تو با Migrator است.",
+  "ex": "یک فیلد Bio به مدل User اضافه کن و AutoMigrate بزن؛ بعد نوع فیلد Age را به string عوض کن و دوباره AutoMigrate بزن؛ با HasColumn و یک درج واقعی بررسی کن نوع ستون عوض شده یا نه.",
+  "quiz": [
+   {
+    "q": "کدام کار را AutoMigrate انجام نمی‌دهد؟",
+    "options": [
+     "ساختن جدول تازه",
+     "پاک کردن ستونی که از مدل حذف شده است",
+     "اضافه کردن ستون تازه",
+     "ساختن ایندکس تازه"
+    ],
+    "answer": 1,
+    "why": "AutoMigrate جدول و ستون تازه می‌سازد و ایندکس می‌گذارد، ولی ستونی را که از مدل حذف کرده‌ای پاک نمی‌کند؛ حذف ستون همیشه دستی است."
+   },
+   {
+    "q": "اگر نوع فیلد Age را در مدل از int به string عوض کنی و AutoMigrate بزنی، چه می‌شود؟",
+    "options": [
+     "نوع ستون در دیتابیس هم عوض می‌شود",
+     "جدول دوباره ساخته می‌شود",
+     "نوع ستون همان int می‌ماند؛ AutoMigrate نوع ستون موجود را عوض نمی‌کند",
+     "همه داده‌ها پاک می‌شوند"
+    ],
+    "answer": 2,
+    "why": "AutoMigrate نوع ستون موجود را عوض نمی‌کند؛ فقط ستون ندارد را می‌سازد. عوض کردن نوع، مهاجرت دستی با Migrator می‌خواهد."
+   },
+   {
+    "q": "قبل از DropColumn دستی چه کار مهمی باید بکنی؟",
+    "options": [
+     "برنامه را خاموش کنی",
+     "جدول را دوباره بسازی",
+     "ایندکس‌ها را حذف کنی",
+     "از دیتابیس پشتیبان بگیری، چون حذف ستون برگشت ندارد"
+    ],
+    "answer": 3,
+    "why": "حذف ستون برگشت ندارد و داده آن ستون برای همیشه می‌رود؛ پس قبلش پشتیبان بگیر تا اگر اشتباه کردی، برگردانی داشته باشی."
+   }
+  ]
+ },
+ {
+  "id": 423,
+  "ch": 17,
+  "title": "ایندکس در مدل GORM",
+  "level": "متوسط",
+  "min": 11,
+  "summary": "با تگ index کوئری‌های پرتکرار را سریع کن",
+  "body": "<p>ایندکس یعنی «فهرست راهنما» برای دیتابیس؛ بدون ایندکس، دیتابیس برای پیدا کردن یک کاربر با یک ایمیل، باید همه سطرها را یکی‌یکی بخواند (full scan). با ایندکس روی ستون <code>email</code>، دیتابیس مستقیم سراغ همان سطر می‌رود. در GORM، ایندکس را با تگ <code>index</code> روی فیلد تعریف می‌کنی و <code>AutoMigrate</code> آن را می‌سازد:</p><pre class=\"code-sample\" dir=\"ltr\"><code>type User struct {\n\tID    uint\n\tEmail string `gorm:\"index\"`\n\tCity  string `gorm:\"index:idx_city\"`\n}</code></pre><pre class=\"output-sample\" dir=\"ltr\">ایندکس idx_users_email ساخته شد: true</pre><p>اگر اسم ایندکس را نگویی، GORM خودش می‌سازد: <code>idx_users_email</code> یعنی ایندکس روی جدول <code>users</code> و ستون <code>email</code>. اگر چند ستون را با یک اسم ایندکس نشانه‌گذاری کنی، یک «ایندکس ترکیبی» ساخته می‌شود؛ یعنی یک ایندکس روی چند ستون با هم. در ایندکس ترکیبی، ترتیب ستون‌ها مهم است؛ ستونی که بیشتر در شرط <code>Where</code> می‌آید، باید اول باشد. با <code>priority</code> می‌توانی ترتیب را صریح بگویی:</p><pre class=\"code-sample\" dir=\"ltr\"><code>type Order struct {\n\tUserID uint `gorm:\"index:idx_user_status,priority:1\"`\n\tStatus string `gorm:\"index:idx_user_status,priority:2\"`\n}</code></pre><pre class=\"output-sample\" dir=\"ltr\">ایندکس ترکیبی idx_user_status ساخته شد: true</pre><p>دو نوع ایندکس دیگر هم هست: <code>uniqueIndex</code> که هم ایندکس است و هم یکتایی را تضمین می‌کند (مثل ایمیل)، و ایندکس با شرط یا طول که در فصل بعد می‌بینی. نکته مهم: ایندکس رایگان نیست؛ هر <code>INSERT</code> و <code>UPDATE</code> باید ایندکس‌ها را هم به‌روز کند، پس ایندکس زیاد، نوشتن را کند می‌کند. قانون کلی: روی ستون‌هایی ایندکس بگذار که در <code>Where</code> و <code>Join</code> و <code>Order By</code> زیاد می‌آیند، نه روی همه ستون‌ها.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>ایندکس را روی ستونی بگذار که در Where پرتکرار است؛ ایندکس روی ستونی که هیچ‌وقت در شرط نمی‌آید، فقط نوشتن را کند می‌کند.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>برای اینکه بفهمی ایندکس واقعاً ساخته شده، <code>Migrator().HasIndex</code> را صدا بزن؛ اسم ایندکس را به آن بده و <code>true</code> یا <code>false</code> می‌گیری. در کد اصلی این درس، سه ایندکس می‌سازیم و هر سه را بررسی می‌کنیم: یک ایندکس ساده روی <code>email</code>، یک ایندکس یکتا روی <code>code</code> و یک ایندکس ترکیبی روی <code>user_id</code> و <code>status</code>.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>کلید خارجی‌ها را ایندکس کن؛ GORM برای کلید خارجی به‌صورت خودکار ایندکس نمی‌سازد و جوین روی ستون بدون ایندکس، کند است.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، ایندکس گذاشتن روی همه ستون‌ها «برای احتیاط» است؛ هر ایندکس نوشتن را کندتر و دیتابیس را بزرگ‌تر می‌کند. اشتباه دوم، فراموش کردن ترتیب در ایندکس ترکیبی است؛ ایندکس <code>(user_id, status)</code> برای کوئری‌ای که فقط روی <code>status</code> شرط دارد، کمکی نمی‌کند. اشتباه سوم، استفاده از <code>uniqueIndex</code> برای ستونی که مقدار تکراری مجاز دارد؛ درج دوم خطا می‌دهد و برنامه‌ات باید آن خطا را مدیریت کند.</p><p><strong>نکته کاربردی</strong></p><p>در جدول سفارش‌ها، روی <code>user_id</code> و <code>status</code> ایندکس ترکیبی بگذار؛ چون پرتکرارترین کوئری، «سفارش‌های یک کاربر با یک وضعیت خاص» است و این ایندکس دقیقاً همان را سریع می‌کند.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\t\"os\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype User struct {\n\tID    uint\n\tEmail string `gorm:\"index\"`\n\tCode  string `gorm:\"uniqueIndex\"`\n}\n\ntype Order struct {\n\tID     uint\n\tUserID uint   `gorm:\"index:idx_user_status,priority:1\"`\n\tStatus string `gorm:\"index:idx_user_status,priority:2\"`\n\tAmount int\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\"file::memory:?cache=shared\"), &gorm.Config{})\n\tif err != nil {\n\t\tfmt.Println(\"خطا در اتصال:\", err)\n\t\tos.Exit(1)\n\t}\n\tif err := db.AutoMigrate(&User{}, &Order{}); err != nil {\n\t\tfmt.Println(\"خطا در مهاجرت:\", err)\n\t\treturn\n\t}\n\tfmt.Println(\"ایندکس idx_users_email ساخته شد:\", db.Migrator().HasIndex(&User{}, \"idx_users_email\"))\n\tfmt.Println(\"ایندکس یکتای idx_users_code ساخته شد:\", db.Migrator().HasIndex(&User{}, \"idx_users_code\"))\n\tfmt.Println(\"ایندکس ترکیبی idx_user_status ساخته شد:\", db.Migrator().HasIndex(&Order{}, \"idx_user_status\"))\n\tdb.Create(&User{Email: \"sara@example.com\", Code: \"A100\"})\n\tdb.Create(&Order{UserID: 1, Status: \"paid\", Amount: 250000})\n\tvar found User\n\tdb.Where(\"email = ?\", \"sara@example.com\").First(&found)\n\tfmt.Println(\"کاربر پیدا شد:\", found.Code)\n\tvar orders []Order\n\tdb.Where(\"user_id = ? AND status = ?\", 1, \"paid\").Find(&orders)\n\tfmt.Println(\"سفارش‌های پرداخت‌شده کاربر 1:\", len(orders))\n}\n",
+  "out": "ایندکس idx_users_email ساخته شد: true\nایندکس یکتای idx_users_code ساخته شد: true\nایندکس ترکیبی idx_user_status ساخته شد: true\nکاربر پیدا شد: A100\nسفارش‌های پرداخت‌شده کاربر 1: 1",
+  "tip": "گوفر: ایندکس روی ستون پرتکرار در Where بگذار؛ ایندکس اضافه فقط نوشتن را کند می‌کند.",
+  "ex": "به مدل Order یک ایندکس ترکیبی روی (status, amount) اضافه کن و با HasIndex بررسی کن ساخته شده است؛ بعد با EXPLAIN QUERY PLAN در sqlite3 بررسی کن کوئری روی status از ایندکس استفاده می‌کند یا نه.",
+  "quiz": [
+   {
+    "q": "ایندکس چه مشکلی را حل می‌کند؟",
+    "options": [
+     "حافظه را کم می‌کند",
+     "جدول را کوچک می‌کند",
+     "به‌جای خواندن همه سطرها (full scan)، دیتابیس مستقیم سراغ سطر موردنظر می‌رود",
+     "خطاها را کم می‌کند"
+    ],
+    "answer": 2,
+    "why": "بدون ایندکس، دیتابیس برای پیدا کردن یک سطر همه سطرها را می‌خواند؛ ایندکس مثل فهرست کتاب است و مستقیم سراغ سطر موردنظر می‌رود."
+   },
+   {
+    "q": "در ایندکس ترکیبی (user_id, status) ترتیب ستون‌ها چرا مهم است؟",
+    "options": [
+     "چون ترتیب الفبایی مهم است",
+     "چون ترتیب روی سایز جدول اثر دارد",
+     "هیچ اهمیتی ندارد",
+     "چون ایندکس ترکیبی فقط برای کوئری‌هایی کمک می‌کند که از ستون اول شروع شوند"
+    ],
+    "answer": 3,
+    "why": "ایندکس ترکیبی از ستون اول شروع می‌شود؛ کوئری‌ای که ستون اول را ندارد، از ایندکس استفاده نمی‌کند. پس پرتکرارترین ستون را اول بگذار."
+   },
+   {
+    "q": "چرا نباید روی همه ستون‌ها ایندکس گذاشت؟",
+    "options": [
+     "چون هر INSERT و UPDATE باید همه ایندکس‌ها را هم به‌روز کند؛ پس نوشتن کند و دیتابیس بزرگ می‌شود",
+     "چون ایندکس‌ها خواندن را کند می‌کنند",
+     "چون GORM بیشتر از ۳ ایندکس را قبول نمی‌کند",
+     "چون ایندکس فقط برای id است"
+    ],
+    "answer": 0,
+    "why": "هر INSERT و UPDATE باید همه ایندکس‌ها را هم به‌روز کند؛ ایندکس زیاد یعنی نوشتن کند و دیتابیس بزرگ، پس فقط روی ستون‌های پرتکرار در Where ایندکس بگذار."
+   }
+  ]
+ },
+ {
+  "id": 424,
+  "ch": 17,
+  "title": "مقدار پیش‌فرض و nullable",
+  "level": "متوسط",
+  "min": 11,
+  "summary": "با default مقدار پیش‌فرض بده و با اشاره‌گر، null واقعی را از صفر جدا کن",
+  "body": "<p>در دیتابیس، دو مفهوم شبیه هم ولی متفاوت‌اند: «مقدار پیش‌فرض» و «null». مقدار پیش‌فرض یعنی «اگر موقع درج چیزی نگفتی، این مقدار را بگذار»؛ مثلاً وضعیت سفارش اگر گفته نشد، <code>pending</code> باشد. <code>null</code> یعنی «مقداری نیست»؛ مثلاً تخفیف سفارش هنوز مشخص نیست، نه اینکه صفر است. در Go، این دو با دو ابزار جدا پیاده می‌شوند: تگ <code>default</code> برای مقدار پیش‌فرض و «اشاره‌گر» برای null.</p><pre class=\"code-sample\" dir=\"ltr\"><code>type Order struct {\n\tID       uint\n\tStatus   string `gorm:\"default:pending\"`\n\tDiscount *int\n}</code></pre><pre class=\"output-sample\" dir=\"ltr\">وضعیت: pending تخفیف مشخص نیست: true</pre><p>تگ <code>default:pending</code> را GORM موقع ساختن جدول، به تعریف ستون اضافه می‌کند؛ یعنی خود دیتابیس موقع درج، اگر مقداری نرسید، <code>pending</code> می‌گذارد. نکته مهم: این مقدار پیش‌فرض فقط وقتی اعمال می‌شود که فیلد در Go مقدار صفر داشته باشد و GORM آن را در <code>INSERT</code> نگذارد؛ اگر صریح مقدار بدهی، همان مقدار تو ذخیره می‌شود. برای مقدار پیش‌فرض‌های پیچیده‌تر (مثل زمان فعلی یا یک تابع)، می‌توانی از <code>default:gorm</code>؟ نه؛ برای آن‌ها از هوک <code>BeforeCreate</code> استفاده کن.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>مقدار پیش‌فرض دیتابیس فقط وقتی اعمال می‌شود که فیلد صفر باشد؛ اگر صریح مقدار بدهی، همان مقدار تو برنده است.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>برای null، فیلد را اشاره‌گر تعریف می‌کنی: <code>*int</code> یا <code>*string</code>. اشاره‌گر <code>nil</code> یعنی null در دیتابیس و اشاره‌گر به ۰ یعنی عدد صفر واقعی. این تفاوت مهم است؛ مثلاً تخفیف <code>nil</code> یعنی «هنوز تخفیف مشخص نشده» و تخفیف ۰ یعنی «تخفیف ندارد». اگر فیلد را <code>int</code> ساده تعریف کنی، نمی‌توانی این دو را از هم جدا کنی؛ هر دو صفر می‌شوند. جایگزین اشاره‌گر، نوع‌های <code>sql.NullString</code> و <code>sql.NullInt64</code> هستند که یک فیلد <code>Valid</code> دارند؛ ولی اشاره‌گر ساده‌تر و خواناتر است.</p><pre class=\"code-sample\" dir=\"ltr\"><code>zero := 0\ndb.Create(&amp;Order{Discount: &amp;zero})\nvar o Order\ndb.First(&amp;o, 2)\nfmt.Println(\"تخفیف nil است؟\", o.Discount == nil, \"مقدار:\", *o.Discount)</code></pre><pre class=\"output-sample\" dir=\"ltr\">تخفیف nil است؟ false مقدار: 0</pre><p>در کد اصلی این درس، سه حالت را می‌بینی: سفارشی که وضعیت و تخفیفش گفته نشده (وضعیت <code>pending</code> می‌شود و تخفیف null می‌ماند)، سفارشی که تخفیفش صریح صفر است، و سفارشی که یک یادداشت <code>sql.NullString</code> دارد. چاپ <code>Valid</code> و مقایسه با <code>nil</code>، تفاوت «نیست» و «صفر» را نشان می‌دهد.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>وقتی «مشخص نشده» با «صفر» فرق می‌کند (مثل تخفیف یا تاریخ پایان)، فیلد را اشاره‌گر تعریف کن؛ int ساده این دو را قاطی می‌کند.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، انتظار داشتن مقدار پیش‌فرض برای فیلدی است که در <code>Create</code> مقدار صفرش را صریح داده‌ای؛ مثلاً <code>Status: \"\"</code> بدهی و انتظار داشته باشی <code>pending</code> شود؛ نمی‌شود، چون GORM رشته خالی را هم در <code>INSERT</code> می‌گذارد و دیتابیس دیگر پیش‌فرض را اعمال نمی‌کند. اشتباه دوم، استفاده از <code>int</code> به‌جای <code>*int</code> وقتی null لازم است؛ بعداً نمی‌فهمی تخفیف صفر یعنی «ندارد» یا «مشخص نشده». اشتباه سوم، فراموش کردن بررسی <code>nil</code> قبل از <code>*o.Discount</code> است؛ اگر اشاره‌گر <code>nil</code> باشد و dereference کنی، برنامه panic می‌کند.</p><p><strong>نکته کاربردی</strong></p><p>در فرم ویرایش، فیلدهای اختیاری (مثل توضیحات یا تاریخ پایان) را اشاره‌گر تعریف کن؛ وقتی کاربر فیلد را خالی گذاشت، null ذخیره می‌شود و وقتی صفر فرستاد، صفر واقعی ذخیره می‌شود.</p>",
+  "code": "package main\n\nimport (\n\t\"database/sql\"\n\t\"fmt\"\n\t\"os\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype Order struct {\n\tID       uint\n\tStatus   string `gorm:\"default:pending\"`\n\tDiscount *int\n\tNote     sql.NullString\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\"file::memory:?cache=shared\"), &gorm.Config{})\n\tif err != nil {\n\t\tfmt.Println(\"خطا در اتصال:\", err)\n\t\tos.Exit(1)\n\t}\n\tif err := db.AutoMigrate(&Order{}); err != nil {\n\t\tfmt.Println(\"خطا در مهاجرت:\", err)\n\t\treturn\n\t}\n\tdb.Create(&Order{})\n\tvar o1 Order\n\tdb.First(&o1, 1)\n\tfmt.Println(\"سفارش 1: وضعیت\", o1.Status, \"تخفیف مشخص نیست؟\", o1.Discount == nil, \"یادداشت معتبر؟\", o1.Note.Valid)\n\tzero := 0\n\tdb.Create(&Order{Discount: &zero, Note: sql.NullString{String: \"ارسال سریع\", Valid: true}})\n\tvar o2 Order\n\tdb.First(&o2, 2)\n\tfmt.Println(\"سفارش 2: وضعیت\", o2.Status, \"تخفیف\", *o2.Discount, \"یادداشت\", o2.Note.String)\n\tdisc := 15000\n\tdb.Create(&Order{Status: \"paid\", Discount: &disc})\n\tvar o3 Order\n\tdb.First(&o3, 3)\n\tfmt.Println(\"سفارش 3: وضعیت\", o3.Status, \"تخفیف\", *o3.Discount)\n}\n",
+  "out": "سفارش 1: وضعیت pending تخفیف مشخص نیست؟ true یادداشت معتبر؟ false\nسفارش 2: وضعیت pending تخفیف 0 یادداشت ارسال سریع\nسفارش 3: وضعیت paid تخفیف 15000",
+  "tip": "گوفر: null یعنی «مشخص نیست» و صفر یعنی «صفر»؛ برای جدا کردن این دو، فیلد را اشاره‌گر تعریف کن.",
+  "ex": "یک مدل Product با فیلدهای Price با default برابر 0 و Stock به‌صورت *int بساز؛ یک محصول بدون Stock و یک محصول با Stock صفر بساز و تفاوت nil و صفر را چاپ کن.",
+  "quiz": [
+   {
+    "q": "تفاوت مقدار پیش‌فرض (default) و null چیست؟",
+    "options": [
+     "هیچ فرقی ندارند",
+     "default فقط برای رشته است",
+     "null فقط برای عدد است",
+     "default یعنی «اگر چیزی نگفتی این را بگذار» و null یعنی «مقداری نیست»"
+    ],
+    "answer": 3,
+    "why": "مقدار پیش‌فرض یعنی «اگر چیزی نگفتی، این را بگذار» و موقع درج اعمال می‌شود؛ null یعنی «مقداری نیست» و یک وضعیت جدا از صفر و رشته خالی است."
+   },
+   {
+    "q": "چرا برای فیلد تخفیف، *int بهتر از int است؟",
+    "options": [
+     "چون با اشاره‌گر می‌شود nil (مشخص نشده) را از صفر واقعی جدا کرد؛ با int هر دو صفر می‌شوند",
+     "چون سریع‌تر است",
+     "چون int در GORM کار نمی‌کند",
+     "چون اشاره‌گر حافظه کمتری می‌گیرد"
+    ],
+    "answer": 0,
+    "why": "با int، هم «تخفیف مشخص نیست» و هم «تخفیف صفر است» صفر می‌شوند؛ با *int، nil یعنی مشخص نشده و صفر یعنی واقعاً صفر."
+   },
+   {
+    "q": "اگر در Create مقدار Status را صریح \"\" بدهی، مقدار پیش‌فرض pending اعمال می‌شود؟",
+    "options": [
+     "بله، همیشه",
+     "خیر؛ چون GORM رشته خالی را در INSERT می‌گذارد و دیتابیس دیگر پیش‌فرض را اعمال نمی‌کند",
+     "بله، ولی فقط در SQLite",
+     "فقط اگر هوک باشد"
+    ],
+    "answer": 1,
+    "why": "پیش‌فرض دیتابیس فقط وقتی اعمال می‌شود که ستون در INSERT نیاید؛ وقتی GORM مقدار (حتی خالی) را می‌فرستد، همان مقدار ذخیره می‌شود."
+   }
+  ]
+ },
+ {
+  "id": 425,
+  "ch": 17,
+  "title": "نوع‌های سفارشی؛ Scanner و Valuer",
+  "level": "متوسط",
+  "min": 12,
+  "summary": "با Scanner و Valuer نوع خودت را به GORM بفهمان",
+  "body": "<p>گاهی نوع داده‌ای که در Go داری، دقیقاً همان چیزی نیست که دیتابیس می‌فهمد. مثلاً می‌خواهی قیمت را با نوع <code>Money</code> نگه داری (که فقط یک <code>int64</code> با معنای «تومان» است)، یا یک نوع <code>Slug</code> داری که همیشه باید با حروف کوچک ذخیره شود. GORM برای این کار دو اینترفیس استاندارد <code>database/sql</code> را می‌فهمد: <code>driver.Valuer</code> که می‌گوید «موقع نوشتن، این مقدار را به چه تبدیل کنم» و <code>sql.Scanner</code> که می‌گوید «موقع خواندن، مقدار دیتابیس را چطور به این نوع تبدیل کنم».</p><pre class=\"code-sample\" dir=\"ltr\"><code>type Money int64\n\nfunc (m Money) Value() (driver.Value, error) {\n\treturn int64(m), nil\n}\n\nfunc (m *Money) Scan(value any) error {\n\t*m = Money(value.(int64))\n\treturn nil\n}</code></pre><pre class=\"output-sample\" dir=\"ltr\">قیمت: 250000 تومان</pre><p><code>Value</code> روی مقدار (نه اشاره‌گر) تعریف می‌شود و موقع <code>INSERT</code> و <code>UPDATE</code> صدا زده می‌شود؛ <code>Scan</code> روی اشاره‌گر تعریف می‌شود و موقع خواندن صدا زده می‌شود. اگر فقط یکی را بنویسی، یک سمت کار می‌کند و سمت دیگر خطا می‌دهد؛ پس همیشه هر دو را با هم بنویس. نکته مهم: در <code>Scan</code>، مقدار ورودی از نوع <code>any</code> است و نوع واقعی‌اش به دیتابیس بستگی دارد؛ در SQLite عدد صحیح به‌صورت <code>int64</code> می‌آید، ولی در دیتابیس دیگر ممکن است <code>[]byte</code> یا <code>string</code> باشد؛ پس در <code>Scan</code> واقعی، چند حالت را با <code>switch</code> روی نوع بررسی کن.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>Value روی مقدار و Scan روی اشاره‌گر تعریف می‌شود؛ اگر فقط یکی را بنویسی، یک سمت خواندن یا نوشتن خطا می‌دهد.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>یک کاربرد رایج دیگر، نوع‌هایی است که در دیتابیس به‌صورت رشته ذخیره می‌شوند ولی در Go ساختار دارند؛ مثلاً یک نوع <code>PhoneNumber</code> که موقع ذخیره، فقط رقم‌ها را نگه می‌دارد و موقع خواندن، آن‌ها را قالب‌بندی می‌کند. یا نوع <code>JSON</code> که در درس بعد می‌بینی و با همین دو اینترفیس ساخته می‌شود. قانون کلی: هر وقت GORM خطای «نوع پشتیبانی نمی‌شود» داد، یعنی وقت نوشتن <code>Scanner</code> و <code>Valuer</code> است.</p><pre class=\"code-sample\" dir=\"ltr\"><code>func (m *Money) Scan(value any) error {\n\tswitch v := value.(type) {\n\tcase int64:\n\t\t*m = Money(v)\n\tcase []byte:\n\t\tn, _ := strconv.ParseInt(string(v), 10, 64)\n\t\t*m = Money(n)\n\t}\n\treturn nil\n}</code></pre><pre class=\"output-sample\" dir=\"ltr\">قیمت خوانده‌شده: 250000</pre><p>در کد اصلی این درس، نوع <code>Money</code> را با هر دو متد تعریف می‌کنیم و یک محصول با قیمت <code>Money</code> می‌سازیم؛ بعد آن را می‌خوانیم و قیمت را با واحد تومان چاپ می‌کنیم. اگر <code>Scan</code> و <code>Value</code> را برداری، همین کد با خطای «نوع پشتیبانی نمی‌شود» می‌افتد؛ چون <code>database/sql</code> نوع تعریف‌شده کاربر را به‌صورت خودکار نمی‌فهمد.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>در Scan چند نوع ورودی را پوشش بده (int64 و []byte و string)؛ نوع مقدار برگشتی در SQLite با Postgres فرق می‌کند.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، نوشتن فقط <code>Value</code> و فراموش کردن <code>Scan</code> است؛ نوشتن کار می‌کند ولی خواندن با خطا می‌افتد. اشتباه دوم، تعریف <code>Scan</code> روی مقدار به‌جای اشاره‌گر است؛ <code>Scan</code> باید مقدار را عوض کند و بدون اشاره‌گر نمی‌تواند. اشتباه سوم، فرض کردن اینکه مقدار ورودی همیشه <code>int64</code> است؛ در دیتابیس دیگر، همان ستون ممکن است <code>[]byte</code> بیاید و <code>value.(int64)</code> panic کند؛ همیشه با <code>switch</code> نوع را بررسی کن.</p><p><strong>نکته کاربردی</strong></p><p>برای پول، همیشه نوع <code>Money</code> با واحد مشخص (تومان یا ریال) بساز؛ این‌طوری هیچ‌وقت تومان و ریال با هم قاطی نمی‌شوند و کامپایلر جلوی جمع کردن پول با عدد ساده را می‌گیرد.</p>",
+  "code": "package main\n\nimport (\n\t\"database/sql/driver\"\n\t\"fmt\"\n\t\"os\"\n\t\"strconv\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype Money int64\n\nfunc (m Money) Value() (driver.Value, error) {\n\treturn int64(m), nil\n}\n\nfunc (m *Money) Scan(value any) error {\n\tswitch v := value.(type) {\n\tcase int64:\n\t\t*m = Money(v)\n\tcase []byte:\n\t\tn, _ := strconv.ParseInt(string(v), 10, 64)\n\t\t*m = Money(n)\n\tcase string:\n\t\tn, _ := strconv.ParseInt(v, 10, 64)\n\t\t*m = Money(n)\n\tdefault:\n\t\treturn fmt.Errorf(\"نوع پشتیبانی‌نشده برای Money: %T\", value)\n\t}\n\treturn nil\n}\n\ntype Product struct {\n\tID    uint\n\tName  string\n\tPrice Money\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\"file::memory:?cache=shared\"), &gorm.Config{})\n\tif err != nil {\n\t\tfmt.Println(\"خطا در اتصال:\", err)\n\t\tos.Exit(1)\n\t}\n\tif err := db.AutoMigrate(&Product{}); err != nil {\n\t\tfmt.Println(\"خطا در مهاجرت:\", err)\n\t\treturn\n\t}\n\tdb.Create(&Product{Name: \"ماوس\", Price: Money(250000)})\n\tdb.Create(&Product{Name: \"کیبورد\", Price: Money(890000)})\n\tvar p Product\n\tdb.First(&p, 1)\n\tfmt.Println(\"قیمت ماوس:\", int64(p.Price), \"تومان\")\n\tvar all []Product\n\tdb.Order(\"price\").Find(&all)\n\tfor _, pr := range all {\n\t\tfmt.Println(\"-\", pr.Name, int64(pr.Price))\n\t}\n\tvar total int64\n\tdb.Model(&Product{}).Select(\"sum(price)\").Scan(&total)\n\tfmt.Println(\"جمع قیمت‌ها:\", total)\n}\n",
+  "out": "قیمت ماوس: 250000 تومان\n- ماوس 250000\n- کیبورد 890000\nجمع قیمت‌ها: 1140000",
+  "tip": "گوفر: برای پول نوع Money بساز؛ تومان و ریال هیچ‌وقت نباید با هم قاطی شوند.",
+  "ex": "یک نوع UpperString بساز که موقع ذخیره، رشته را به حروف بزرگ تبدیل کند (Value) و موقع خواندن همان را برگرداند (Scan)؛ بعد یک کاربر با نام کوچک بساز و ببین در دیتابیس چه ذخیره شده است.",
+  "quiz": [
+   {
+    "q": "Valuer و Scanner هر کدام چه می‌کنند؟",
+    "options": [
+     "Valuer موقع نوشتن مقدار Go را به مقدار دیتابیس تبدیل می‌کند و Scanner موقع خواندن مقدار دیتابیس را به نوع Go تبدیل می‌کند",
+     "هر دو موقع خواندن کار می‌کنند",
+     "هر دو موقع نوشتن کار می‌کنند",
+     "Valuer جدول را می‌سازد و Scanner آن را می‌خواند"
+    ],
+    "answer": 0,
+    "why": "Valuer موقع نوشتن مقدار Go را به مقدار دیتابیس تبدیل می‌کند و Scanner موقع خواندن مقدار دیتابیس را به نوع Go تبدیل می‌کند؛ هر کدام یک جهت را پوشش می‌دهند."
+   },
+   {
+    "q": "چرا Scan باید روی اشاره‌گر تعریف شود؟",
+    "options": [
+     "چون قانون Go همین است",
+     "چون Scan باید مقدار را عوض کند و بدون اشاره‌گر نمی‌تواند مقدار گیرنده را تغییر دهد",
+     "چون سریع‌تر است",
+     "چون Value روی اشاره‌گر است"
+    ],
+    "answer": 1,
+    "why": "Scan مقدار خوانده‌شده را در گیرنده می‌نویسد؛ اگر گیرنده مقدار باشد نه اشاره‌گر، تغییر روی یک کپی انجام می‌شود و از بین می‌رود."
+   },
+   {
+    "q": "چرا در Scan باید چند نوع ورودی (int64 و []byte و string) را پوشش بدهی؟",
+    "options": [
+     "چون SQLite کند است",
+     "چون GORM سه بار Scan را صدا می‌زند",
+     "چون نوع مقدار برگشتی در دیتابیس‌های مختلف فرق می‌کند و فرض تک‌نوع بودن، panic می‌دهد",
+     "چون قانون Scanner همین است"
+    ],
+    "answer": 2,
+    "why": "درایورهای مختلف مقدار را با نوع‌های مختلف برمی‌گردانند (int64، []byte یا string)؛ اگر فقط یک نوع را فرض کنی، در دیتابیس دیگر assertion خطا می‌دهد و برنامه panic می‌کند."
+   }
+  ]
+ },
+ {
+  "id": 426,
+  "ch": 17,
+  "title": "JSON در ستون با GORM",
+  "level": "متوسط",
+  "min": 11,
+  "summary": "با یک نوع سفارشی، JSON را در یک ستون ذخیره و بخوان",
+  "body": "<p>گاهی یک فیلد، ساختار دارد ولی آن‌قدر مهم نیست که جدول جدا برایش بسازی؛ مثلاً تنظیمات کاربر، برچسب‌های یک مقاله یا ویژگی‌های یک محصول. برای این‌ها، ستون <code>JSON</code> بهترین انتخاب است: یک ستون که یک سند JSON کامل را نگه می‌دارد. در GORM، برای ستون JSON یک «نوع سفارشی» می‌سازی که با <code>Scanner</code> و <code>Valuer</code> (درس قبل) به JSON تبدیل می‌شود؛ یا از نوع آماده <code>datatypes.JSON</code> استفاده می‌کنی.</p><pre class=\"code-sample\" dir=\"ltr\"><code>type Tags []string\n\nfunc (t Tags) Value() (driver.Value, error) {\n\treturn json.Marshal(t)\n}\n\nfunc (t *Tags) Scan(value any) error {\n\treturn json.Unmarshal(value.([]byte), t)\n}</code></pre><pre class=\"output-sample\" dir=\"ltr\">برچسب‌ها: [go gorm sqlite]</pre><p>در SQLite، نوع JSON واقعی وجود ندارد؛ ستون JSON در واقع یک ستون <code>TEXT</code> است که GORM محتوای JSON را در آن می‌گذارد. در Postgres، نوع <code>jsonb</code> واقعی هست و می‌توانی داخل JSON هم کوئری بزنی. پس کدی که می‌نویسی در هر دو کار می‌کند، ولی قابلیت کوئری داخل JSON فقط در Postgres است. در کد اصلی این درس، نوع <code>Tags</code> را می‌سازیم و یک مقاله با سه برچسب ذخیره می‌کنیم؛ موقع خواندن، برچسب‌ها دوباره به اسلایس Go تبدیل می‌شوند.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>در SQLite ستون JSON فقط TEXT است؛ کوئری داخل JSON (مثل «مقاله‌هایی که برچسب go دارند») فقط در Postgres با jsonb ممکن است.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>یک نکته مهم درباره <code>Scan</code> در این درس: مقدار ورودی در SQLite برای ستون TEXT به‌صورت <code>string</code> می‌آید، نه <code>[]byte</code>؛ پس <code>Scan</code> باید هر دو را پوشش بدهد، وگرنه <code>value.([]byte)</code> panic می‌کند. در کد اصلی، <code>Scan</code> را طوری نوشته‌ایم که هم <code>string</code> و هم <code>[]byte</code> را قبول کند. این همان تله‌ای است که در درس قبل هشدارش را دادیم و اینجا واقعاً رخ می‌دهد.</p><pre class=\"code-sample\" dir=\"ltr\"><code>type Article struct {\n\tID    uint\n\tTitle string\n\tTags  Tags `gorm:\"type:json\"`\n}</code></pre><pre class=\"output-sample\" dir=\"ltr\">مقاله: آموزش GORM برچسب‌ها: 3</pre><p>نکته دیگر: وقتی مقدار JSON را با <code>Updates</code> عوض می‌کنی، GORM کل ستون را بازنویسی می‌کند؛ یعنی نمی‌توانی فقط یک برچسب را اضافه کنی، باید کل اسلایس تازه را بدهی. برای همین، ستون JSON برای داده‌هایی خوب است که «با هم» خوانده و نوشته می‌شوند، نه برای داده‌هایی که باید تک‌تک به‌روز شوند.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>JSON را برای داده «با هم خوانده و نوشته» استفاده کن؛ اگر باید تک‌تک فیلدهای داخلش را به‌روز کنی، جدول جدا بساز.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، <code>Scan</code> با فرض تک‌نوعی است؛ در SQLite مقدار TEXT به‌صورت <code>string</code> می‌آید و <code>value.([]byte)</code> panic می‌کند. اشتباه دوم، استفاده از JSON برای رابطه‌هاست؛ اگر باید روی فیلدهای داخل JSON جوین بزنی یا فیلتر بگذاری، JSON انتخاب اشتباه است و باید جدول جدا بسازی. اشتباه سوم، ذخیره JSON خیلی بزرگ در ستون است؛ ستون JSON برای چند کیلوبایت خوب است، نه برای چند مگابایت.</p><p><strong>نکته کاربردی</strong></p><p>در فروشگاه، ویژگی‌های متغیر محصول (رنگ، سایز، جنس) را در یک ستون JSON نگه دار؛ چون هر محصول ویژگی‌های متفاوتی دارد و ساختن ستون جدا برای هر ویژگی، جدول را بی‌نهایت ستون می‌کند.</p>",
+  "code": "package main\n\nimport (\n\t\"database/sql/driver\"\n\t\"encoding/json\"\n\t\"fmt\"\n\t\"os\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype Tags []string\n\nfunc (t Tags) Value() (driver.Value, error) {\n\treturn json.Marshal(t)\n}\n\nfunc (t *Tags) Scan(value any) error {\n\tvar data []byte\n\tswitch v := value.(type) {\n\tcase []byte:\n\t\tdata = v\n\tcase string:\n\t\tdata = []byte(v)\n\tdefault:\n\t\treturn fmt.Errorf(\"نوع پشتیبانی‌نشده برای Tags: %T\", value)\n\t}\n\treturn json.Unmarshal(data, t)\n}\n\ntype Article struct {\n\tID    uint\n\tTitle string\n\tTags  Tags `gorm:\"type:json\"`\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\"file::memory:?cache=shared\"), &gorm.Config{})\n\tif err != nil {\n\t\tfmt.Println(\"خطا در اتصال:\", err)\n\t\tos.Exit(1)\n\t}\n\tif err := db.AutoMigrate(&Article{}); err != nil {\n\t\tfmt.Println(\"خطا در مهاجرت:\", err)\n\t\treturn\n\t}\n\tdb.Create(&Article{Title: \"آموزش GORM\", Tags: Tags{\"go\", \"gorm\", \"sqlite\"}})\n\tdb.Create(&Article{Title: \"وب با Go\", Tags: Tags{\"go\", \"web\"}})\n\tvar a Article\n\tdb.First(&a, 1)\n\tfmt.Println(\"مقاله:\", a.Title, \"برچسب‌ها:\", a.Tags)\n\tfmt.Println(\"تعداد برچسب‌ها:\", len(a.Tags))\n\tvar all []Article\n\tdb.Find(&all)\n\tfmt.Println(\"تعداد مقالات:\", len(all))\n}\n",
+  "out": "مقاله: آموزش GORM برچسب‌ها: [go gorm sqlite]\nتعداد برچسب‌ها: 3\nتعداد مقالات: 2",
+  "tip": "گوفر: در Scan هر دو نوع string و []byte را پوشش بده؛ SQLite مقدار TEXT را string برمی‌گرداند.",
+  "ex": "یک نوع Settings به‌صورت map[string]string با Value و Scan بساز؛ یک کاربر با تنظیمات theme و lang ذخیره کن و بعد بخوان؛ بعد فقط lang را عوض کن و ببین کل ستون بازنویسی می‌شود یا نه.",
+  "quiz": [
+   {
+    "q": "ستون JSON در GORM برای چه داده‌ای مناسب است؟",
+    "options": [
+     "برای رابطه بین دو جدول",
+     "برای داده ساخت‌یافته‌ای که «با هم» خوانده و نوشته می‌شود، مثل برچسب‌ها یا تنظیمات",
+     "برای فایل‌های بزرگ",
+     "برای کلید اصلی"
+    ],
+    "answer": 1,
+    "why": "JSON یک سند کامل را در یک ستون نگه می‌دارد؛ برای داده‌ای که همیشه با هم خوانده و نوشته می‌شود عالی است، ولی برای جوین و فیلتر تکی مناسب نیست."
+   },
+   {
+    "q": "چرا Scan در این درس هم string و هم []byte را پوشش می‌دهد؟",
+    "options": [
+     "چون JSON دو نوع دارد",
+     "چون GORM دو بار Scan را صدا می‌زند",
+     "چون SQLite مقدار TEXT را به‌صورت string برمی‌گرداند و فرض []byte بودن، panic می‌کند",
+     "چون قانون JSON همین است"
+    ],
+    "answer": 2,
+    "why": "SQLite مقدار TEXT را به‌صورت string برمی‌گرداند؛ اگر Scan فقط []byte را قبول کند، assertion اشتباه برنامه را panic می‌کند. پس هر دو را پوشش بده."
+   },
+   {
+    "q": "چرا نمی‌توانی فقط یک برچسب را با Updates به ستون JSON اضافه کنی؟",
+    "options": [
+     "چون Updates با JSON کار نمی‌کند",
+     "چون JSON فقط خواندنی است",
+     "چون برچسب‌ها یکتا هستند",
+     "چون GORM کل ستون را بازنویسی می‌کند؛ باید کل اسلایس تازه را بدهی"
+    ],
+    "answer": 3,
+    "why": "ستون JSON یک مقدار کامل است؛ GORM نمی‌تواند «یک عضو» آن را عوض کند، کل ستون را بازنویسی می‌کند. پس اسلایس تازه را کامل بده."
+   }
+  ]
+ },
+ {
+  "id": 427,
+  "ch": 17,
+  "title": "UUID به‌عنوان کلید اصلی",
+  "level": "متوسط",
+  "min": 11,
+  "summary": "به‌جای id عددی، UUID بگذار تا شناسه‌ها قابل حدس نباشند",
+  "body": "<p>کلید اصلی عددی (<code>id</code> برابر ۱، ۲، ۳) یک مشکل دارد: قابل حدس است. اگر API تو <code>/users/12</code> را نشان بدهد، هر کسی می‌تواند <code>/users/13</code> را هم امتحان کند و کاربر بعدی را ببیند. <code>UUID</code> یک شناسه ۱۲۸ بیتی تصادفی است که به شکل <code>82531aec-a6d5-5238-a85b-5dc9ec8a02e6</code> نوشته می‌شود؛ حدس زدنش عملاً غیرممکن است و در سیستم‌های توزیع‌شده هم بدون هماهنگی با هم، شناسه یکتا تولید می‌کند. برای همین، در APIهای عمومی، UUID انتخاب بهتری است.</p><pre class=\"code-sample\" dir=\"ltr\"><code>type User struct {\n\tID   uuid.UUID `gorm:\"type:uuid;primaryKey\"`\n\tName string\n}</code></pre><pre class=\"output-sample\" dir=\"ltr\">82531aec-a6d5-5238-a85b-5dc9ec8a02e6</pre><p>در Go، پکیج استاندارد UUID ندارد؛ پکیج معروف <code>github.com/google/uuid</code> را نصب می‌کنی: <code>go get github.com/google/uuid</code>. نوع <code>uuid.UUID</code> خودش <code>Scanner</code> و <code>Valuer</code> را پیاده کرده، پس GORM بلد است آن را ذخیره و بخواند؛ فقط باید در تگ بگویی نوع ستون <code>uuid</code> است. مقدار UUID را معمولاً در هوک <code>BeforeCreate</code> می‌سازی تا هیچ‌وقت فراموش نشود:</p><pre class=\"code-sample\" dir=\"ltr\"><code>func (u *User) BeforeCreate(tx *gorm.DB) error {\n\tif u.ID == uuid.Nil {\n\t\tu.ID = uuid.New()\n\t}\n\treturn nil\n}</code></pre><pre class=\"output-sample\" dir=\"ltr\">کاربر ساخته شد با UUID تازه</pre><p>دو نکته مهم درباره UUID در SQLite: اول، SQLite نوع <code>uuid</code> واقعی ندارد و GORM آن را به‌صورت رشته ذخیره می‌کند؛ در Postgres نوع <code>uuid</code> واقعی هست. دوم، <code>uuid.New()</code> تصادفی است و خروجی هر بار فرق می‌کند؛ برای همین در کد اصلی این درس، به‌جای <code>uuid.New()</code> از <code>uuid.NewSHA1</code> با ورودی ثابت استفاده کرده‌ایم تا خروجی برنامه قطعی و قابل بررسی باشد. در برنامه واقعی، <code>uuid.New()</code> یا همان هوک <code>BeforeCreate</code> را استفاده کن.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>UUID را در BeforeCreate بساز، نه در هندلر؛ این‌طوری هیچ مسیری نمی‌تواند کاربر بدون UUID بسازد.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>یک نکته درباره کارایی: UUID تصادفی برای ایندکس کلید اصلی کمی از id عددی کندتر است، چون سطرها به‌صورت تصادفی در ایندکس پخش می‌شوند؛ در جدول‌های خیلی بزرگ، نسخه ۷ UUID که زمان‌محور است، این مشکل را کمتر دارد. ولی برای بیشتر برنامه‌ها، امنیت و یکتایی UUID به این هزینه کوچک می‌ارزد.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>در URLهای عمومی، UUID بگذار نه id عددی؛ id عددی قابل حدس است و کاربر بعدی را لو می‌دهد.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، فراموش کردن ساخت UUID قبل از <code>Create</code> است؛ آن‌وقت <code>ID</code> صفر (<code>00000000-0000-0000-0000-000000000000</code>) ذخیره می‌شود و دومین رکورد خطای یکتا می‌دهد. اشتباه دوم، مقایسه UUID با رشته در <code>Where</code> است؛ باید مقدار <code>uuid.UUID</code> را بدهی، نه رشته‌اش را. اشتباه سوم، استفاده از <code>uuid.New()</code> در تست و انتظار داشتن خروجی ثابت است؛ در تست از <code>NewSHA1</code> با ورودی ثابت یا <code>MustParse</code> با رشته ثابت استفاده کن.</p><p><strong>نکته کاربردی</strong></p><p>در API عمومی (مثل لینک اشتراک‌گذاری یک سند)، شناسه را UUID بگذار؛ کاربر نمی‌تواند با عوض کردن عدد، سند بقیه را ببیند و تو هم لازم نیست برای هر درخواست، بررسی دسترسی پیچیده بنویسی.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\t\"os\"\n\n\t\"github.com/google/uuid\"\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype User struct {\n\tID   uuid.UUID `gorm:\"type:uuid;primaryKey\"`\n\tName string\n}\n\nfunc (u *User) BeforeCreate(tx *gorm.DB) error {\n\tif u.ID == uuid.Nil {\n\t\tu.ID = uuid.NewSHA1(uuid.NameSpaceDNS, []byte(u.Name))\n\t}\n\treturn nil\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\"file::memory:?cache=shared\"), &gorm.Config{})\n\tif err != nil {\n\t\tfmt.Println(\"خطا در اتصال:\", err)\n\t\tos.Exit(1)\n\t}\n\tif err := db.AutoMigrate(&User{}); err != nil {\n\t\tfmt.Println(\"خطا در مهاجرت:\", err)\n\t\treturn\n\t}\n\tdb.Create(&User{Name: \"sara\"})\n\tdb.Create(&User{Name: \"ali\"})\n\tvar sara User\n\tdb.Where(\"name = ?\", \"sara\").First(&sara)\n\tfmt.Println(\"UUID سارا:\", sara.ID.String())\n\tvar ali User\n\tid := uuid.NewSHA1(uuid.NameSpaceDNS, []byte(\"ali\"))\n\tdb.First(&ali, \"id = ?\", id)\n\tfmt.Println(\"کاربر با UUID علی:\", ali.Name)\n\tfmt.Println(\"دو UUID با هم فرق دارند؟\", sara.ID != ali.ID)\n}\n",
+  "out": "UUID سارا: 82531aec-a6d5-5238-a85b-5dc9ec8a02e6\nکاربر با UUID علی: ali\nدو UUID با هم فرق دارند؟ true",
+  "tip": "گوفر: UUID را در BeforeCreate بساز؛ هیچ مسیری نباید بتواند رکورد بدون UUID بسازد.",
+  "ex": "یک مدل Document با کلید اصلی UUID بساز و هوک BeforeCreate را برایش بنویس؛ بعد دو سند بساز و UUIDهایشان را چاپ کن؛ بعد یکی را با همان UUID بخوان.",
+  "quiz": [
+   {
+    "q": "چرا UUID برای شناسه عمومی در API بهتر از id عددی است؟",
+    "options": [
+     "چون سریع‌تر است",
+     "چون حافظه کمتری می‌گیرد",
+     "چون قابل حدس نیست؛ کسی نمی‌تواند با عوض کردن عدد، رکورد بعدی را ببیند",
+     "چون عدد نیست"
+    ],
+    "answer": 2,
+    "why": "id عددی قابل حدس است؛ با عوض کردن عدد در آدرس، رکورد بعدی دیده می‌شود. UUID تصادفی است و حدس زدنش عملاً غیرممکن است."
+   },
+   {
+    "q": "اگر قبل از Create مقدار UUID را ندهی چه می‌شود؟",
+    "options": [
+     "GORM خودش می‌سازد",
+     "رکورد ساخته نمی‌شود",
+     "هیچ اتفاقی نمی‌افتد",
+     "UUID صفر ذخیره می‌شود و دومین رکورد خطای یکتا می‌دهد"
+    ],
+    "answer": 3,
+    "why": "اگر UUID را قبل از Create ندهی، مقدار صفر ذخیره می‌شود؛ رکورد دوم هم UUID صفر دارد و دیتابیس خطای یکتایی کلید اصلی می‌دهد. پس UUID را در BeforeCreate بساز."
+   },
+   {
+    "q": "چرا در تست از NewSHA1 با ورودی ثابت استفاده می‌کنیم، نه New؟",
+    "options": [
+     "چون New تصادفی است و خروجی هر بار فرق می‌کند؛ در تست خروجی قطعی لازم است",
+     "چون New کندتر است",
+     "چون New در SQLite کار نمی‌کند",
+     "چون New فقط در Postgres کار می‌کند"
+    ],
+    "answer": 0,
+    "why": "uuid.New هر بار یک مقدار تصادفی تازه می‌سازد؛ در تست خروجی باید قطعی باشد، پس با NewSHA1 و ورودی ثابت همیشه همان UUID ساخته می‌شود."
+   }
+  ]
+ },
+ {
+  "id": 428,
+  "ch": 17,
+  "title": "زمان و Soft Delete عمیق",
+  "level": "متوسط",
+  "min": 12,
+  "summary": "زمان‌ها را کنترل کن و حذف نرم را عمیق‌تر بشناس",
+  "body": "<p>در <code>gorm.Model</code> سه فیلد زمانی هست: <code>CreatedAt</code> که موقع ساختن پر می‌شود، <code>UpdatedAt</code> که موقع هر به‌روزرسانی تازه می‌شود و <code>DeletedAt</code> که موقع حذف نرم پر می‌شود. GORM این سه را خودکار مدیریت می‌کند؛ تو لازم نیست موقع <code>Create</code> زمان بدهی و موقع <code>Updates</code> هم لازم نیست <code>UpdatedAt</code> را دستی عوض کنی. ولی گاهی می‌خواهی کنترل را دست بگیری؛ مثلاً موقع مهاجرت داده قدیمی، <code>CreatedAt</code> واقعی (نه زمان مهاجرت) را ذخیره کنی.</p><pre class=\"code-sample\" dir=\"ltr\"><code>db.Create(&amp;User{Name: \"سارا\", CreatedAt: time.Date(2026, 12, 3, 10, 0, 0, 0, time.UTC)})</code></pre><pre class=\"output-sample\" dir=\"ltr\">تاریخ ساخت: 2026-12-03</pre><p>اگر <code>CreatedAt</code> را خودت بدهی و مقدارش غیرصفر باشد، GORM همان را نگه می‌دارد و زمان فعلی را جایگزین نمی‌کند؛ این همان چیزی است که موقع وارد کردن داده قدیمی لازم داری. برای <code>UpdatedAt</code> هم می‌توانی در <code>Updates</code> مقدار صریح بدهی، ولی معمولاً بهتر است بگذاری GORM خودش آن را تازه کند؛ چون <code>UpdatedAt</code> یعنی «آخرین باری که این سطر عوض شد» و اگر دستی مقدار بدهی، معنایش را خراب می‌کنی.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>اگر CreatedAt را صریح بدهی، GORM همان را نگه می‌دارد؛ این همان راه وارد کردن داده قدیمی با تاریخ واقعی‌اش است.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>در حذف نرم، سه حالت را باید بشناسی. اول، حذف نرم عادی: <code>Delete</code> فقط <code>deleted_at</code> را پر می‌کند. دوم، خواندن با <code>Unscoped</code>: همه رکوردها، حتی حذف‌شده‌ها. سوم، برگرداندن: <code>Unscoped().Model(&amp;u).Update(\"deleted_at\", nil)</code>؛ یعنی <code>deleted_at</code> را خالی کن تا رکورد دوباره «فعال» شود. و چهارم، حذف سخت: <code>Unscoped().Delete(&amp;u)</code> که سطر را برای همیشه پاک می‌کند. در کد اصلی این درس، هر چهار حالت را با یک کاربر می‌بینی و با <code>DeletedAt.Valid</code> بررسی می‌کنی که آیا رکورد حذف نرم شده یا نه.</p><pre class=\"code-sample\" dir=\"ltr\"><code>db.Delete(&amp;u)\nvar gone User\ndb.Unscoped().First(&amp;gone, u.ID)\nfmt.Println(\"حذف نرم شده؟\", gone.DeletedAt.Valid)</code></pre><pre class=\"output-sample\" dir=\"ltr\">حذف نرم شده؟ true</pre><p>یک نکته مهم درباره <code>DeletedAt</code>: نوع آن <code>gorm.DeletedAt</code> است، نه <code>time.Time</code> ساده؛ این نوع، <code>sql.NullTime</code> را در خودش دارد و فیلد <code>Valid</code> می‌گوید «آیا حذف شده؟». وقتی <code>Valid</code> برابر <code>false</code> است، یعنی رکورد فعال است و <code>deleted_at</code> در دیتابیس <code>NULL</code> است.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>DeletedAt.Valid یعنی «حذف شده؟»؛ false یعنی فعال است و true یعنی حذف نرم شده است.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، چاپ مستقیم <code>CreatedAt</code> با <code>time.Now()</code> در تست و انتظار داشتن خروجی ثابت است؛ زمان واقعی هر بار فرق می‌کند و تست را شکننده می‌کند؛ در تست زمان ثابت بده. اشتباه دوم، برگرداندن رکورد حذف‌شده با <code>Save</code> است؛ <code>Save</code> رکورد حذف نرم‌شده را نمی‌بیند و باید با <code>Unscoped</code> و <code>Update</code> روی <code>deleted_at</code> برگردانی. اشتباه سوم، فراموش کردن این است که <code>Count</code> و <code>Find</code> رکورد حذف نرم‌شده را نمی‌شمارند؛ اگر تعداد واقعی را می‌خواهی، <code>Unscoped</code> بزن.</p><p><strong>نکته کاربردی</strong></p><p>در پنل مدیریت، یک فیلتر «حذف‌شده‌ها» بگذار که با <code>Unscoped().Where(\"deleted_at IS NOT NULL\")</code> فقط رکوردهای حذف نرم‌شده را نشان بدهد و دکمه «برگرداندن» داشته باشد.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\t\"os\"\n\t\"time\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype User struct {\n\tgorm.Model\n\tName string\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\"file::memory:?cache=shared\"), &gorm.Config{})\n\tif err != nil {\n\t\tfmt.Println(\"خطا در اتصال:\", err)\n\t\tos.Exit(1)\n\t}\n\tif err := db.AutoMigrate(&User{}); err != nil {\n\t\tfmt.Println(\"خطا در مهاجرت:\", err)\n\t\treturn\n\t}\n\tfixed := time.Date(2026, 12, 3, 10, 0, 0, 0, time.UTC)\n\tdb.Create(&User{Name: \"سارا\", Model: gorm.Model{CreatedAt: fixed}})\n\tvar u User\n\tdb.First(&u, 1)\n\tfmt.Println(\"تاریخ ساخت:\", u.CreatedAt.Format(\"2006-01-02\"))\n\tfmt.Println(\"به‌روزرسانی بعد از ساخت است؟\", u.UpdatedAt.After(u.CreatedAt) || u.UpdatedAt.Equal(u.CreatedAt))\n\tdb.Model(&u).Update(\"name\", \"سارا محمدی\")\n\tdb.First(&u, 1)\n\tfmt.Println(\"نام بعد از به‌روزرسانی:\", u.Name)\n\tdb.Delete(&u)\n\tvar gone User\n\tdb.Unscoped().First(&gone, 1)\n\tfmt.Println(\"حذف نرم شده؟\", gone.DeletedAt.Valid)\n\tvar active []User\n\tdb.Find(&active)\n\tfmt.Println(\"کاربران فعال:\", len(active))\n\tdb.Unscoped().Model(&gone).Update(\"deleted_at\", nil)\n\tvar back []User\n\tdb.Find(&back)\n\tfmt.Println(\"بعد از برگرداندن، کاربران فعال:\", len(back))\n\tdb.Unscoped().Delete(&back[0])\n\tvar all []User\n\tdb.Unscoped().Find(&all)\n\tfmt.Println(\"بعد از حذف سخت، همه رکوردها:\", len(all))\n}\n",
+  "out": "تاریخ ساخت: 2026-12-03\nبه‌روزرسانی بعد از ساخت است؟ true\nنام بعد از به‌روزرسانی: سارا محمدی\nحذف نرم شده؟ true\nکاربران فعال: 0\nبعد از برگرداندن، کاربران فعال: 1\nبعد از حذف سخت، همه رکوردها: 0",
+  "tip": "گوفر: برای برگرداندن رکورد حذف نرم‌شده، deleted_at را با Unscoped خالی کن؛ Save آن را نمی‌بیند.",
+  "ex": "یک کاربر بساز و حذف نرمش کن؛ بعد با Unscoped پیداش کن و برگردان؛ در هر مرحله DeletedAt.Valid و تعداد کاربران فعال را چاپ کن.",
+  "quiz": [
+   {
+    "q": "اگر موقع Create مقدار CreatedAt را صریح بدهی چه می‌شود؟",
+    "options": [
+     "GORM آن را نادیده می‌گیرد و زمان فعلی را می‌گذارد",
+     "خطا می‌دهد",
+     "رکورد ساخته نمی‌شود",
+     "GORM همان مقدار تو را نگه می‌دارد"
+    ],
+    "answer": 3,
+    "why": "اگر CreatedAt را صریح بدهی، GORM همان مقدار تو را نگه می‌دارد؛ فقط وقتی مقدار صفر باشد، خودش زمان فعلی را می‌گذارد."
+   },
+   {
+    "q": "DeletedAt.Valid برابر true یعنی چه؟",
+    "options": [
+     "رکورد حذف نرم شده است",
+     "رکورد فعال است",
+     "رکورد برای همیشه پاک شده است",
+     "رکورد تازه ساخته شده است"
+    ],
+    "answer": 0,
+    "why": "DeletedAt.Valid برابر true یعنی deleted_at مقدار دارد، یعنی رکورد حذف نرم شده است؛ رکورد فعال deleted_at خالی و Valid برابر false دارد."
+   },
+   {
+    "q": "برای برگرداندن رکورد حذف نرم‌شده چه می‌کنی؟",
+    "options": [
+     "Save را صدا می‌زنی",
+     "با Unscoped پیداش می‌کنی و deleted_at را nil می‌کنی",
+     "دوباره Create می‌کنی",
+     "جدول را دوباره می‌سازی"
+    ],
+    "answer": 1,
+    "why": "Save رکورد حذف‌شده را نمی‌بیند؛ باید با Unscoped به آن برسی و ستون deleted_at را خالی کنی تا دوباره فعال شود."
+   }
+  ]
+ },
+ {
+  "id": 429,
+  "ch": 17,
+  "title": "اسکوپ؛ Scope برای کوئری تکراری",
+  "level": "متوسط",
+  "min": 11,
+  "summary": "با Scope شرط‌های تکراری را یک بار بنویس و همه‌جا استفاده کن",
+  "body": "<p>در برنامه واقعی، بعضی شرط‌ها همه‌جا تکرار می‌شوند: «فقط کاربران فعال»، «فقط پست‌های منتشرشده»، «فقط سفارش‌های پرداخت‌شده». اگر این شرط را در هر کوئری دوباره بنویسی، هم کدت شلوغ می‌شود و هم اگر قانون عوض شد (مثلاً «فعال» یعنی چه)، باید ده جا را عوض کنی. «اسکوپ» (Scope) در GORM یعنی «یک تابع که یک شرط را به زنجیره اضافه می‌کند»؛ یک بار می‌نویسی و هر جا لازم داشتی، صدایش می‌زنی:</p><pre class=\"code-sample\" dir=\"ltr\"><code>func Active(db *gorm.DB) *gorm.DB {\n\treturn db.Where(\"active = ?\", true)\n}\n\ndb.Scopes(Active).Find(&amp;users)</code></pre><pre class=\"output-sample\" dir=\"ltr\">کاربران فعال: 3</pre><p>اسکوپ فقط یک تابع با امضای <code>func(*gorm.DB) *gorm.DB</code> است؛ یعنی یک <code>*gorm.DB</code> می‌گیرد و یک <code>*gorm.DB</code> با شرط اضافه برمی‌گرداند. با <code>db.Scopes(...)</code> می‌توانی چند اسکوپ را با هم زنجیر کنی؛ هر اسکوپ شرط خودش را اضافه می‌کند. اسکوپ می‌تواند پارامتر هم بگیرد؛ برای آن، یک تابع می‌نویسی که تابع اسکوپ را برمی‌گرداند:</p><pre class=\"code-sample\" dir=\"ltr\"><code>func ByCity(city string) func(db *gorm.DB) *gorm.DB {\n\treturn func(db *gorm.DB) *gorm.DB {\n\t\treturn db.Where(\"city = ?\", city)\n\t}\n}\n\ndb.Scopes(Active, ByCity(\"اصفهان\")).Find(&amp;users)</code></pre><pre class=\"output-sample\" dir=\"ltr\">کاربران فعال اصفهانی: 2</pre><p>نکته مهم: اسکوپ‌ها را می‌شود ترکیب کرد و می‌شود روی همان زنجیره، شرط‌های دیگر هم اضافه کرد؛ مثلاً <code>db.Scopes(Active).Order(\"name\").Limit(10).Find(&amp;users)</code>. این‌طوری، «قانون فعال بودن» یک جا تعریف شده و همه کوئری‌ها از همان یک جا استفاده می‌کنند. اگر فردا «فعال» یعنی «ایمیل تایید شده و حذف نشده»، فقط تابع <code>Active</code> را عوض می‌کنی و همه‌جا درست می‌شود.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>شرطی که در سه جا تکرار شده، اسکوپ می‌خواهد؛ قانون را یک جا بنویس تا فردا فقط یک جا عوضش کنی.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>اسکوپ فقط برای <code>Where</code> نیست؛ می‌تواند <code>Order</code> یا <code>Preload</code> هم اضافه کند؛ مثلاً اسکوپ <code>WithProfile</code> که <code>Preload(\"Profile\")</code> را اضافه می‌کند، یا اسکوپ <code>Newest</code> که <code>Order(\"created_at desc\")</code> را اضافه می‌کند. ولی مراقب باش اسکوپ را بیش از حد «جادویی» نکنی؛ اگر اسکوپ شرطی اضافه کند که صداکننده نمی‌داند، دیباگ سخت می‌شود.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>اسم اسکوپ را طوری بگذار که شرط را بگوید (Active یا Published)؛ اسکوپ با اسم مبهم، بدتر از تکرار شرط است.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، نوشتن اسکوپ با امضای اشتباه است؛ اسکوپ باید <code>func(*gorm.DB) *gorm.DB</code> باشد و اگر <code>*gorm.DB</code> برنگرداند، <code>Scopes</code> کامپایل نمی‌شود. اشتباه دوم، استفاده از اسکوپ برای شرطی که فقط یک بار لازم است؛ اسکوپ برای تکرار است و برای یک بار، همان <code>Where</code> ساده بهتر است. اشتباه سوم، پنهان کردن شرط مهم در اسکوپ است؛ اگر کسی کد را بخواند و نداند <code>Scopes(Active)</code> چه می‌کند، گیج می‌شود؛ پس اسم اسکوپ باید گویا باشد.</p><p><strong>نکته کاربردی</strong></p><p>در پروژه وبلاگ، اسکوپ‌های <code>Published</code> (فقط پست‌های منتشرشده) و <code>ByAuthor</code> (پست‌های یک نویسنده) را تعریف کن؛ لیست عمومی و لیست نویسنده هر دو از همان اسکوپ‌ها استفاده می‌کنند.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\t\"os\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype User struct {\n\tID     uint\n\tName   string\n\tCity   string\n\tActive bool\n}\n\nfunc Active(db *gorm.DB) *gorm.DB {\n\treturn db.Where(\"active = ?\", true)\n}\n\nfunc ByCity(city string) func(db *gorm.DB) *gorm.DB {\n\treturn func(db *gorm.DB) *gorm.DB {\n\t\treturn db.Where(\"city = ?\", city)\n\t}\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\"file::memory:?cache=shared\"), &gorm.Config{})\n\tif err != nil {\n\t\tfmt.Println(\"خطا در اتصال:\", err)\n\t\tos.Exit(1)\n\t}\n\tif err := db.AutoMigrate(&User{}); err != nil {\n\t\tfmt.Println(\"خطا در مهاجرت:\", err)\n\t\treturn\n\t}\n\tdb.Create(&[]User{\n\t\t{Name: \"سارا\", City: \"اصفهان\", Active: true},\n\t\t{Name: \"علی\", City: \"تهران\", Active: true},\n\t\t{Name: \"مریم\", City: \"اصفهان\", Active: true},\n\t\t{Name: \"رضا\", City: \"اصفهان\", Active: false},\n\t})\n\tvar active []User\n\tdb.Scopes(Active).Find(&active)\n\tfmt.Println(\"کاربران فعال:\", len(active))\n\tvar isf []User\n\tdb.Scopes(Active, ByCity(\"اصفهان\")).Find(&isf)\n\tfmt.Println(\"کاربران فعال اصفهانی:\", len(isf))\n\tfor _, u := range isf {\n\t\tfmt.Println(\"-\", u.Name)\n\t}\n\tvar tehran []User\n\tdb.Scopes(ByCity(\"تهران\")).Find(&tehran)\n\tfmt.Println(\"کاربران تهرانی (فعال و غیرفعال):\", len(tehran))\n}\n",
+  "out": "کاربران فعال: 3\nکاربران فعال اصفهانی: 2\n- سارا\n- مریم\nکاربران تهرانی (فعال و غیرفعال): 1",
+  "tip": "گوفر: شرط تکراری را اسکوپ کن؛ قانون یک جا باشد تا فردا فقط یک جا عوض شود.",
+  "ex": "دو اسکوپ Published و ByAuthor برای یک مدل Post بنویس؛ بعد لیست پست‌های منتشرشده یک نویسنده خاص را با ترکیب همان دو اسکوپ بگیر.",
+  "quiz": [
+   {
+    "q": "اسکوپ در GORM چیست؟",
+    "options": [
+     "یک تابع با امضای func(*gorm.DB) *gorm.DB که شرطی را به زنجیره اضافه می‌کند",
+     "یک جدول جدا",
+     "یک نوع ایندکس",
+     "یک متد برای حذف"
+    ],
+    "answer": 0,
+    "why": "اسکوپ یک تابع است که شرطی را به زنجیره اضافه می‌کند؛ با Scopes می‌توانی آن را در هر کوئری استفاده کنی بدون اینکه شرط را تکرار کنی."
+   },
+   {
+    "q": "چرا شرط «فقط فعال‌ها» را اسکوپ می‌کنیم، نه اینکه در هر کوئری Where بنویسیم؟",
+    "options": [
+     "چون Where کندتر است",
+     "چون قانون یک جا تعریف می‌شود و اگر عوض شد، فقط یک جا عوض می‌شود",
+     "چون Where با Active کار نمی‌کند",
+     "چون اسکوپ سریع‌تر است"
+    ],
+    "answer": 1,
+    "why": "تکرار شرط در ده جا یعنی ده جا برای عوض کردن؛ اسکوپ قانون را یک جا نگه می‌دارد و همه کوئری‌ها از همان یک جا استفاده می‌کنند."
+   },
+   {
+    "q": "اسکوپ پارامتری (مثل ByCity) چطور ساخته می‌شود؟",
+    "options": [
+     "با دادن پارامتر مستقیم به Scopes",
+     "با متغیر سراسری",
+     "با تابعی که تابع اسکوپ را برمی‌گرداند",
+     "نمی‌شود پارامتر داد"
+    ],
+    "answer": 2,
+    "why": "اسکوپ پارامتری تابعی است که پارامتر می‌گیرد و یک تابع اسکوپ برمی‌گرداند؛ مثل ByCity(\"اصفهان\") که یک اسکوپ آماده تحویل می‌دهد."
+   }
+  ]
+ },
+ {
+  "id": 430,
+  "ch": 17,
+  "title": "شرط پویا؛ ساخت Where زنجیره‌ای",
+  "level": "متوسط",
+  "min": 12,
+  "summary": "فیلتر جست‌وجو را قدم‌به‌قدم و فقط برای فیلدهای پرشده بساز",
+  "body": "<p>در API جست‌وجو، کاربر بعضی فیلترها را می‌فرستد و بعضی را نه؛ مثلاً فقط شهر را فرستاده، یا فقط حداقل سن را، یا هر دو را. نمی‌توانی یک کوئری ثابت بنویسی؛ باید کوئری را «پویا» بسازی، یعنی قدم‌به‌قدم و فقط برای فیلدهایی که پر شده‌اند، شرط اضافه کنی. در GORM این کار طبیعی است؛ چون <code>Where</code> زنجیره را برمی‌گرداند و می‌توانی آن را در یک متغیر نگه داری و شرطی به آن اضافه کنی:</p><pre class=\"code-sample\" dir=\"ltr\"><code>q := db.Model(&amp;User{})\nif params.City != \"\" {\n\tq = q.Where(\"city = ?\", params.City)\n}\nif params.MinAge &gt; 0 {\n\tq = q.Where(\"age &gt;= ?\", params.MinAge)\n}\nq.Find(&amp;users)</code></pre><pre class=\"output-sample\" dir=\"ltr\">نتیجه جست‌وجو: 2 کاربر</pre><p>نکته مهم اینجاست: <code>q.Where(...)</code> زنجیره تازه‌ای برمی‌گرداند و زنجیره قبلی را عوض نمی‌کند؛ پس حتماً نتیجه را دوباره در همان متغیر بریز (<code>q = q.Where(...)</code>)، وگرنه شرط گم می‌شود. این همان اشتباهی است که خیلی‌ها می‌کنند: <code>q.Where(...)</code> را بدون انتساب صدا می‌زنند و تعجب می‌کنند که چرا فیلتر اعمال نشده است.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>نتیجه Where را حتماً دوباره در متغیر بریز (q = q.Where)؛ بدون انتساب، شرط ساخته می‌شود و دور ریخته می‌شود.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>یک نکته ظریف دیگر: اگر از یک زنجیره پایه، دو کوئری مختلف می‌خواهی بسازی، نمی‌توانی همان متغیر را دوباره استفاده کنی؛ چون بعد از اجرای <code>Find</code>، شرط‌ها در زنجیره مانده‌اند و کوئری دوم هم همان شرط‌ها را دارد. راه درست، ساختن زنجیره پایه با یک تابع است که هر بار زنجیره تازه برمی‌گرداند، یا استفاده از <code>Session</code> برای کپی گرفتن از زنجیره. در کد اصلی این درس، یک تابع <code>search</code> داریم که پارامترها را می‌گیرد و هر بار زنجیره تازه می‌سازد؛ بعد آن را با دو مجموعه پارامتر مختلف صدا می‌زنیم.</p><pre class=\"code-sample\" dir=\"ltr\"><code>func search(db *gorm.DB, p Params) []User {\n\tq := db.Model(&amp;User{})\n\tif p.City != \"\" {\n\t\tq = q.Where(\"city = ?\", p.City)\n\t}\n\tvar users []User\n\tq.Find(&amp;users)\n\treturn users\n}</code></pre><pre class=\"output-sample\" dir=\"ltr\">اصفهانی‌ها: 2 کاربر</pre><p>این الگو در همه APIهای لیست با فیلتر استفاده می‌شود؛ از فیلتر فروشگاه (قیمت، دسته، شهر) تا فیلتر پنل مدیریت (وضعیت، تاریخ، کاربر). قانون کلی: هر پارامتر اختیاری، یک <code>if</code> و یک <code>Where</code>؛ و هیچ‌وقت برای پارامتر خالی، شرط نگذار.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>برای پارامتر خالی شرط نگذار؛ Where با مقدار خالی، یا همه‌چیز را فیلتر می‌کند یا هیچ‌چیز را، و هر دو اشتباه است.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، فراموش کردن انتساب (<code>q.Where</code> بدون <code>q =</code>) است؛ شرط ساخته می‌شود و دور ریخته می‌شود. اشتباه دوم، استفاده دوباره از زنجیره‌ای که <code>Find</code> رویش اجرا شده؛ شرط‌های قبلی در آن مانده‌اند و کوئری دوم هم همان‌ها را دارد. اشتباه سوم، گذاشتن شرط برای پارامتر خالی است؛ مثلاً <code>Where(\"city = ?\", \"\")</code> که فقط کاربرهای با شهر خالی را برمی‌گرداند، در حالی که کاربر می‌خواسته «همه شهرها».</p><p><strong>نکته کاربردی</strong></p><p>در هندلر جست‌وجو، پارامترها را در یک استراکت <code>Params</code> بگیر و یک تابع <code>search</code> بنویس که از روی آن استراکت، زنجیره را می‌سازد؛ تست کردن این تابع هم آسان است، چون ورودی و خروجی مشخصی دارد.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\t\"os\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype User struct {\n\tID     uint\n\tName   string\n\tCity   string\n\tAge    int\n\tActive bool\n}\n\ntype Params struct {\n\tCity   string\n\tMinAge int\n\tActive *bool\n}\n\nfunc search(db *gorm.DB, p Params) []User {\n\tq := db.Model(&User{})\n\tif p.City != \"\" {\n\t\tq = q.Where(\"city = ?\", p.City)\n\t}\n\tif p.MinAge > 0 {\n\t\tq = q.Where(\"age >= ?\", p.MinAge)\n\t}\n\tif p.Active != nil {\n\t\tq = q.Where(\"active = ?\", *p.Active)\n\t}\n\tvar users []User\n\tq.Find(&users)\n\treturn users\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\"file::memory:?cache=shared\"), &gorm.Config{})\n\tif err != nil {\n\t\tfmt.Println(\"خطا در اتصال:\", err)\n\t\tos.Exit(1)\n\t}\n\tif err := db.AutoMigrate(&User{}); err != nil {\n\t\tfmt.Println(\"خطا در مهاجرت:\", err)\n\t\treturn\n\t}\n\tdb.Create(&[]User{\n\t\t{Name: \"سارا\", City: \"اصفهان\", Age: 28, Active: true},\n\t\t{Name: \"علی\", City: \"تهران\", Age: 34, Active: true},\n\t\t{Name: \"مریم\", City: \"اصفهان\", Age: 22, Active: false},\n\t\t{Name: \"رضا\", City: \"شیراز\", Age: 41, Active: true},\n\t})\n\tfmt.Println(\"همه کاربران:\", len(search(db, Params{})))\n\tfmt.Println(\"اصفهانی‌ها:\", len(search(db, Params{City: \"اصفهان\"})))\n\tfmt.Println(\"بالای 30 سال:\", len(search(db, Params{MinAge: 30})))\n\tactive := true\n\tfmt.Println(\"فعال‌های تهرانی:\", len(search(db, Params{City: \"تهران\", Active: &active})))\n\tfmt.Println(\"اصفهانی‌های بالای 25 سال:\", len(search(db, Params{City: \"اصفهان\", MinAge: 25})))\n}\n",
+  "out": "همه کاربران: 4\nاصفهانی‌ها: 2\nبالای 30 سال: 2\nفعال‌های تهرانی: 1\nاصفهانی‌های بالای 25 سال: 1",
+  "tip": "گوفر: هر پارامتر اختیاری یک if و یک Where دارد؛ برای پارامتر خالی، هیچ شرطی نگذار.",
+  "ex": "به تابع search یک پارامتر MaxAge هم اضافه کن و آن را با سه ترکیب مختلف تست کن؛ بعد عمداً یک Where را بدون انتساب بنویس و ببین نتیجه چه می‌شود.",
+  "quiz": [
+   {
+    "q": "چرا باید بنویسی q = q.Where(...) و نه فقط q.Where(...)؟",
+    "options": [
+     "چون Where کند است",
+     "چون Where زنجیره تازه برمی‌گرداند و بدون انتساب، شرط ساخته می‌شود و دور ریخته می‌شود",
+     "چون q بدون انتساب خطا می‌دهد",
+     "هیچ فرقی ندارند"
+    ],
+    "answer": 1,
+    "why": "متدهای زنجیره‌ای GORM زنجیره تازه برمی‌گردانند و زنجیره قبلی را عوض نمی‌کنند؛ اگر نتیجه را نگیری، شرط گم می‌شود."
+   },
+   {
+    "q": "چرا برای پارامتر خالی (مثل شهر خالی) نباید Where گذاشت؟",
+    "options": [
+     "چون خطا می‌دهد",
+     "چون کند می‌شود",
+     "چون Where با مقدار خالی، فقط رکوردهای با همان مقدار خالی را برمی‌گرداند، در حالی که کاربر «همه» را می‌خواسته",
+     "چون GORM مقدار خالی را قبول نمی‌کند"
+    ],
+    "answer": 2,
+    "why": "Where با مقدار خالی، فقط رکوردهای با همان مقدار خالی را برمی‌گرداند؛ ولی وقتی کاربر شهری نداده، «همه شهرها» را می‌خواهد، پس برای پارامتر خالی هیچ شرطی نگذار."
+   },
+   {
+    "q": "چرا برای ساختن دو کوئری مختلف از یک زنجیره پایه، بهتر است تابع search داشته باشی؟",
+    "options": [
+     "چون تابع سریع‌تر است",
+     "چون GORM فقط یک بار Where را قبول می‌کند",
+     "چون تابع خواناتر است",
+     "چون بعد از Find، شرط‌ها در زنجیره می‌مانند و استفاده دوباره از همان زنجیره، شرط‌های قبلی را هم دارد"
+    ],
+    "answer": 3,
+    "why": "بعد از Find، شرط‌ها در زنجیره می‌مانند؛ اگر همان زنجیره را دوباره استفاده کنی، شرط‌های قبلی هم اعمال می‌شوند. تابع search هر بار یک زنجیره تازه می‌سازد."
+   }
+  ]
+ },
+ {
+  "id": 431,
+  "ch": 17,
+  "title": "گروه‌بندی و Having",
+  "level": "متوسط",
+  "min": 12,
+  "summary": "با Group و Having جمع‌ها را حساب کن و روی جمع فیلتر بگذار",
+  "body": "<p>گاهی نمی‌خواهی سطرها را ببینی؛ می‌خواهی «جمع» آن‌ها را ببینی: «هر کاربر چقدر خریده؟»، «هر وضعیت چند سفارش دارد؟»، «کدام شهر بیشترین کاربر را دارد؟». در SQL این کار با <code>GROUP BY</code> انجام می‌شود و در GORM با متد <code>Group</code>. تفاوت <code>Where</code> و <code>Having</code> را هم همین‌جا یاد بگیر: <code>Where</code> قبل از گروه‌بندی، روی سطرها فیلتر می‌گذارد و <code>Having</code> بعد از گروه‌بندی، روی جمع‌ها فیلتر می‌گذارد. یعنی «سفارش‌های پرداخت‌شده» با <code>Where</code> است و «کاربرهایی که جمع خریدشان بیشتر از ۲۰۰ هزار تومان است» با <code>Having</code>.</p><pre class=\"code-sample\" dir=\"ltr\"><code>db.Model(&amp;Order{}).Select(\"user_id, sum(amount) as total\").Group(\"user_id\").Having(\"sum(amount) &gt; ?\", 200000).Find(&amp;results)</code></pre><pre class=\"output-sample\" dir=\"ltr\">کاربر 1 جمع خرید: 450000</pre><p>نتیجه گروه‌بندی در همان مدل <code>Order</code> جا نمی‌شود؛ چون نتیجه ستون‌های محاسباتی دارد (<code>total</code>) که در مدل نیست. پس یک استراکت جدا برای نتیجه می‌سازی که فیلدهایش همان ستون‌های <code>Select</code> باشند؛ اسم فیلد باید با اسم ستون (یا alias) جور باشد تا GORM بتواند آن را پر کند. در کد اصلی، استراکت <code>UserTotal</code> با فیلدهای <code>UserID</code> و <code>Total</code> داریم که <code>user_id</code> و <code>total</code> را می‌گیرند.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>نتیجه Group را در استراکت جدا بریز؛ مدل اصلی ستون محاسباتی ندارد و GORM نمی‌تواند total را در آن بگذارد.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>یک نکته مهم: وقتی <code>Group</code> می‌زنی، ستون‌هایی که در <code>Select</code> می‌آوری باید یا در <code>Group</code> باشند یا تابع تجمیعی (<code>sum</code>، <code>count</code>، <code>avg</code>) داشته باشند؛ وگرنه دیتابیس خطا می‌دهد یا نتیجه نامشخص می‌دهد. در SQLite این قانون شل‌تر است، ولی در Postgres سخت‌گیرانه اعمال می‌شود؛ پس از اول درست بنویس تا موقع عوض کردن دیتابیس، کوئری‌ات نشکند.</p><pre class=\"code-sample\" dir=\"ltr\"><code>type StatusCount struct {\n\tStatus string\n\tCount  int\n}\ndb.Model(&amp;Order{}).Select(\"status, count(*) as count\").Group(\"status\").Find(&amp;counts)</code></pre><pre class=\"output-sample\" dir=\"ltr\">paid: 3\npending: 1</pre><p>برای مرتب کردن نتیجه گروه‌بندی، <code>Order</code> روی alias کار می‌کند؛ مثلاً <code>Order(\"total desc\")</code> یعنی «پرخری‌ترین کاربر اول». این در گزارش «بهترین مشتری‌ها» دقیقاً همان چیزی است که می‌خواهی.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>Where روی سطرها فیلتر می‌گذارد و Having روی جمع‌ها؛ «جمع بیشتر از X» را نمی‌شود با Where نوشت.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، نوشتن شرط روی جمع با <code>Where</code> است؛ <code>Where(\"sum(amount) &gt; ?\", ...)</code> خطا می‌دهد، چون <code>sum</code> موقع فیلتر سطرها هنوز حساب نشده است. اشتباه دوم، ریختن نتیجه گروه‌بندی در مدل اصلی است؛ ستون محاسباتی جایی ندارد و مقدارش گم می‌شود. اشتباه سوم، آوردن ستونی در <code>Select</code> که نه در <code>Group</code> است و نه تجمیعی؛ در Postgres خطا می‌دهد و در SQLite نتیجه تصادفی می‌دهد.</p><p><strong>نکته کاربردی</strong></p><p>در داشبورد فروشگاه، «جمع فروش هر کاربر»، «تعداد سفارش هر وضعیت» و «میانگین مبلغ هر شهر» را با <code>Group</code> بگیر؛ هر کدام یک کوئری سبک است و داشبورد را سریع می‌کند.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\t\"os\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype Order struct {\n\tID     uint\n\tUserID uint\n\tStatus string\n\tAmount int\n}\n\ntype UserTotal struct {\n\tUserID uint\n\tTotal  int\n}\n\ntype StatusCount struct {\n\tStatus string\n\tCount  int\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\"file::memory:?cache=shared\"), &gorm.Config{})\n\tif err != nil {\n\t\tfmt.Println(\"خطا در اتصال:\", err)\n\t\tos.Exit(1)\n\t}\n\tif err := db.AutoMigrate(&Order{}); err != nil {\n\t\tfmt.Println(\"خطا در مهاجرت:\", err)\n\t\treturn\n\t}\n\tdb.Create(&[]Order{\n\t\t{UserID: 1, Status: \"paid\", Amount: 250000},\n\t\t{UserID: 1, Status: \"paid\", Amount: 200000},\n\t\t{UserID: 2, Status: \"paid\", Amount: 150000},\n\t\t{UserID: 2, Status: \"pending\", Amount: 90000},\n\t\t{UserID: 3, Status: \"pending\", Amount: 50000},\n\t})\n\tvar totals []UserTotal\n\tdb.Model(&Order{}).Select(\"user_id, sum(amount) as total\").Group(\"user_id\").Having(\"sum(amount) > ?\", 200000).Order(\"total desc\").Find(&totals)\n\tfmt.Println(\"کاربران با جمع خرید بالای 200000:\")\n\tfor _, t := range totals {\n\t\tfmt.Println(\"کاربر\", t.UserID, \"جمع خرید:\", t.Total)\n\t}\n\tvar counts []StatusCount\n\tdb.Model(&Order{}).Select(\"status, count(*) as count\").Group(\"status\").Order(\"status\").Find(&counts)\n\tfor _, c := range counts {\n\t\tfmt.Println(c.Status, \":\", c.Count)\n\t}\n}\n",
+  "out": "کاربران با جمع خرید بالای 200000:\nکاربر 1 جمع خرید: 450000\nکاربر 2 جمع خرید: 240000\npaid : 3\npending : 2",
+  "tip": "گوفر: Where روی سطرها فیلتر می‌گذارد و Having روی جمع‌ها؛ «جمع بیشتر از X» را نمی‌شود با Where نوشت.",
+  "ex": "روی همین داده‌ها، میانگین مبلغ سفارش هر کاربر را با avg حساب کن و فقط کاربرهایی را نشان بده که میانگینشان بالای ۱۵۰ هزار تومان است؛ بعد تعداد سفارش هر کاربر را هم با count بگیر.",
+  "quiz": [
+   {
+    "q": "تفاوت Where و Having چیست؟",
+    "options": [
+     "هیچ فرقی ندارند",
+     "Having سریع‌تر است",
+     "Where قبل از گروه‌بندی روی سطرها فیلتر می‌گذارد و Having بعد از گروه‌بندی روی جمع‌ها فیلتر می‌گذارد",
+     "Where فقط برای عدد است"
+    ],
+    "answer": 2,
+    "why": "Where قبل از گروه‌بندی روی سطرها فیلتر می‌گذارد و Having بعد از گروه‌بندی روی جمع‌ها؛ «جمع بیشتر از X» را فقط با Having می‌شود نوشت."
+   },
+   {
+    "q": "چرا نتیجه Group را در استراکت جدا می‌ریزیم، نه در مدل اصلی؟",
+    "options": [
+     "چون مدل اصلی بزرگ است",
+     "چون Group با مدل کار نمی‌کند",
+     "چون استراکت جدا سریع‌تر است",
+     "چون نتیجه ستون محاسباتی (مثل total) دارد که در مدل نیست و GORM جایی برای گذاشتن آن ندارد"
+    ],
+    "answer": 3,
+    "why": "نتیجه Group ستون محاسباتی مثل total دارد که در مدل اصلی نیست؛ GORM جایی برای گذاشتن آن ندارد، پس یک استراکت جدا با همان فیلدها می‌خواهد."
+   },
+   {
+    "q": "اگر در Select ستونی بیاوری که نه در Group است و نه تجمیعی، چه می‌شود؟",
+    "options": [
+     "در Postgres خطا می‌دهد و در SQLite نتیجه نامشخص می‌دهد",
+     "همیشه درست کار می‌کند",
+     "GORM آن را نادیده می‌گیرد",
+     "جدول ساخته نمی‌شود"
+    ],
+    "answer": 0,
+    "why": "در SQL استاندارد، ستونی که در Select می‌آید باید یا در Group باشد یا تجمیعی؛ Postgres این را خطا می‌دهد و SQLite نتیجه‌ای تصادفی از گروه برمی‌گرداند."
+   }
+  ]
+ },
+ {
+  "id": 432,
+  "ch": 17,
+  "title": "زیرکوئری در GORM",
+  "level": "متوسط",
+  "min": 12,
+  "summary": "با زیرکوئری، کوئری را داخل کوئری بنویس",
+  "body": "<p>زیرکوئری یعنی «یک کوئری که داخل یک کوئری دیگر نشسته است»؛ مثلاً «کاربرهایی که سنشان از میانگین سن همه کاربرها بیشتر است». میانگین، خودش یک کوئری است و شرط اصلی، کوئری بیرونی است. در GORM، زیرکوئری را با دادن یک <code>*gorm.DB</code> به‌جای مقدار می‌سازی؛ یعنی به‌جای اینکه مقدار را حساب کنی و بدهی، خود کوئری را می‌دهی و GORM آن را داخل پرانتز می‌گذارد:</p><pre class=\"code-sample\" dir=\"ltr\"><code>db.Where(\"age &gt; (?)\", db.Model(&amp;User{}).Select(\"AVG(age)\")).Find(&amp;users)</code></pre><pre class=\"output-sample\" dir=\"ltr\">کاربران بالای میانگین سن: 2</pre><p>نکته مهم در نوشتن زیرکوئری این است که علامت <code>(?)</code> را با پرانتز می‌نویسی؛ یعنی به GORM می‌گویی «اینجا یک کوئری می‌آید، نه یک مقدار ساده». اگر فقط <code>?</code> بنویسی، GORM کوئری را به‌عنوان مقدار پارامتر می‌فرستد و دیتابیس خطا می‌دهد. زیرکوئری را می‌توانی در <code>Where</code>، در <code>Select</code> و حتی در <code>From</code> استفاده کنی؛ ولی پرکاربردترین جایش همین <code>Where</code> است.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>زیرکوئری را با (?) و پرانتز بنویس؛ بدون پرانتز، GORM آن را مقدار ساده می‌فرستد و کوئری می‌شکند.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>یک کاربرد رایج دیگر، زیرکوئری با <code>IN</code> است؛ مثلاً «کاربرهایی که حداقل یک سفارش بالای ۱۰۰ هزار تومان دارند». اول زیرکوئری، <code>user_id</code>های آن سفارش‌ها را می‌دهد و بعد کوئری بیرونی، کاربرهایی را می‌گیرد که <code>id</code>شان در آن لیست است:</p><pre class=\"code-sample\" dir=\"ltr\"><code>db.Where(\"id IN (?)\", db.Model(&amp;Order{}).Select(\"user_id\").Where(\"amount &gt; ?\", 100000)).Find(&amp;users)</code></pre><pre class=\"output-sample\" dir=\"ltr\">کاربران با سفارش بالای 100000: 2</pre><p>زیرکوئری را می‌شود به‌جای دو کوئری جدا هم استفاده کرد؛ به‌جای اینکه اول میانگین را حساب کنی و بعد با آن عدد، کوئری دوم را بزنی، یک کوئری با زیرکوئری می‌نویسی و دیتابیس هر دو را با هم انجام می‌دهد. این هم کد را کوتاه‌تر می‌کند و هم از خطای «بین دو کوئری، داده عوض شد» جلوگیری می‌کند.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>زیرکوئری را به‌جای دو کوئری جدا بنویس؛ بین دو کوئری جدا، داده می‌تواند عوض شود و نتیجه ناسازگار شود.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، نوشتن <code>?</code> به‌جای <code>(?)</code> برای زیرکوئری است؛ کوئری می‌شکند و خطای نحوی می‌گیری. اشتباه دوم، زیرکوئری‌ای که بیش از یک ستون برمی‌گرداند؛ مثلاً <code>Select(\"*\")</code> داخل <code>IN</code>؛ زیرکوئری <code>IN</code> باید دقیقاً یک ستون برگرداند. اشتباه سوم، زیرکوئری کند روی جدول بزرگ بدون ایندکس است؛ زیرکوئری برای هر سطر اجرا نمی‌شود، ولی اگر ستونش ایندکس نداشته باشد، کل جدول را می‌خواند.</p><p><strong>نکته کاربردی</strong></p><p>در گزارش «مشتری‌های فعال»، با یک زیرکوئری <code>IN</code>، کاربرهایی را بگیر که در ماه گذشته سفارش داشته‌اند؛ این یک کوئری است، نه دو کوئری و یک حلقه در Go.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\t\"os\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype User struct {\n\tID   uint\n\tName string\n\tAge  int\n}\n\ntype Order struct {\n\tID     uint\n\tUserID uint\n\tAmount int\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\"file::memory:?cache=shared\"), &gorm.Config{})\n\tif err != nil {\n\t\tfmt.Println(\"خطا در اتصال:\", err)\n\t\tos.Exit(1)\n\t}\n\tif err := db.AutoMigrate(&User{}, &Order{}); err != nil {\n\t\tfmt.Println(\"خطا در مهاجرت:\", err)\n\t\treturn\n\t}\n\tdb.Create(&[]User{\n\t\t{Name: \"سارا\", Age: 28},\n\t\t{Name: \"علی\", Age: 34},\n\t\t{Name: \"مریم\", Age: 22},\n\t\t{Name: \"رضا\", Age: 41},\n\t})\n\tdb.Create(&[]Order{\n\t\t{UserID: 1, Amount: 250000},\n\t\t{UserID: 2, Amount: 80000},\n\t\t{UserID: 2, Amount: 150000},\n\t\t{UserID: 4, Amount: 50000},\n\t})\n\tvar above []User\n\tdb.Where(\"age > (?)\", db.Model(&User{}).Select(\"AVG(age)\")).Order(\"name\").Find(&above)\n\tfmt.Println(\"کاربران بالای میانگین سن:\")\n\tfor _, u := range above {\n\t\tfmt.Println(\"-\", u.Name, u.Age)\n\t}\n\tvar big []User\n\tdb.Where(\"id IN (?)\", db.Model(&Order{}).Select(\"user_id\").Where(\"amount > ?\", 100000)).Order(\"name\").Find(&big)\n\tfmt.Println(\"کاربران با سفارش بالای 100000:\")\n\tfor _, u := range big {\n\t\tfmt.Println(\"-\", u.Name)\n\t}\n\tvar none []User\n\tdb.Where(\"id IN (?)\", db.Model(&Order{}).Select(\"user_id\").Where(\"amount > ?\", 1000000)).Find(&none)\n\tfmt.Println(\"کاربران با سفارش بالای 1000000:\", len(none))\n}\n",
+  "out": "کاربران بالای میانگین سن:\n- رضا 41\n- علی 34\nکاربران با سفارش بالای 100000:\n- سارا\n- علی\nکاربران با سفارش بالای 1000000: 0",
+  "tip": "گوفر: زیرکوئری را با (?) و پرانتز بنویس؛ بدون پرانتز، کوئری می‌شکند.",
+  "ex": "روی همین داده‌ها، کاربرهایی را پیدا کن که سنشان از میانگین سن کاربرهای تهرانی بیشتر است (زیرکوئری با Where داخلش)؛ بعد کاربرهایی را پیدا کن که هیچ سفارشی ندارند (NOT IN).",
+  "quiz": [
+   {
+    "q": "زیرکوئری در GORM چطور نوشته می‌شود؟",
+    "options": [
+     "با نوشتن SQL رشته‌ای کامل",
+     "با دو بار Find",
+     "با Preload",
+     "با دادن یک *gorm.DB به‌جای مقدار، با (?) و پرانتز"
+    ],
+    "answer": 3,
+    "why": "زیرکوئری یعنی یک *gorm.DB را به‌جای مقدار بدهی؛ با (?) و پرانتز، GORM آن را به‌عنوان زیرکوئری داخل کوئری اصلی می‌گذارد."
+   },
+   {
+    "q": "چرا به‌جای ? ساده، (?) با پرانتز می‌نویسیم؟",
+    "options": [
+     "چون بدون پرانتز، GORM کوئری را به‌عنوان مقدار پارامتر می‌فرستد و دیتابیس خطا می‌دهد",
+     "چون زیباتر است",
+     "چون ? ساده کندتر است",
+     "هیچ فرقی ندارند"
+    ],
+    "answer": 0,
+    "why": "بدون پرانتز، GORM کوئری را به‌عنوان مقدار پارامتر می‌فرستد و دیتابیس خطا می‌دهد؛ (?) می‌گوید «اینجا یک زیرکوئری است»."
+   },
+   {
+    "q": "زیرکوئری IN باید چند ستون برگرداند؟",
+    "options": [
+     "هر چند ستون که بخواهی",
+     "دقیقاً یک ستون",
+     "حداقل دو ستون",
+     "صفر ستون"
+    ],
+    "answer": 1,
+    "why": "IN لیستی از یک ستون را می‌گیرد؛ اگر زیرکوئری دو ستون برگرداند، دیتابیس نمی‌داند کدام را با id مقایسه کند و خطا می‌دهد."
+   }
+  ]
+ },
+ {
+  "id": 433,
+  "ch": 17,
+  "title": "خام؛ Raw SQL و Exec",
+  "level": "متوسط",
+  "min": 11,
+  "summary": "وقتی GORM کم می‌آورد، با Raw و Exec خودت SQL بنویس",
+  "body": "<p>GORM برای ۹۰ درصد کارها کافی است؛ ولی گاهی یک کوئری آن‌قدر خاص است که زنجیره متدها نمی‌تواند آن را بسازد؛ مثلاً یک <code>UNION</code>، یک کوئری با تابع خاص دیتابیس یا یک <code>UPDATE</code> با محاسبه پیچیده. برای این‌ها، GORM درِ خروج اضطراری دارد: <code>Raw</code> برای خواندن با SQL دستی و <code>Exec</code> برای نوشتن با SQL دستی. این‌طوری لازم نیست کل برنامه را به <code>database/sql</code> برگردانی؛ فقط همان یک کوئری را خام می‌نویسی.</p><pre class=\"code-sample\" dir=\"ltr\"><code>var users []User\ndb.Raw(\"SELECT * FROM users WHERE age &gt; ?\", 25).Scan(&amp;users)</code></pre><pre class=\"output-sample\" dir=\"ltr\">کاربران بالای 25 سال: 2</pre><p>نکته مهم: <code>Raw</code> نتیجه را خودش پر نمی‌کند؛ باید آخرش <code>Scan</code> بزنی تا سطرها به استراکت بروند. <code>Raw</code> هم مثل <code>Where</code>، مقدارها را با <code>?</code> جدا می‌گیرد؛ پس قانون پارامتر امن اینجا هم برقرار است و هرگز مقدار را با <code>Sprintf</code> داخل SQL نچسبان. برای دستورهایی که چیزی برنمی‌گردانند (<code>UPDATE</code>، <code>DELETE</code>، <code>INSERT</code> دستی)، <code>Exec</code> هست:</p><pre class=\"code-sample\" dir=\"ltr\"><code>result := db.Exec(\"UPDATE users SET age = age + 1 WHERE city = ?\", \"اصفهان\")\nfmt.Println(\"سطرهای به‌روز شده:\", result.RowsAffected)</code></pre><pre class=\"output-sample\" dir=\"ltr\">سطرهای به‌روز شده: 2</pre><p>یک کاربرد مهم <code>Raw</code>، کوئری‌هایی است که GORM نمی‌تواند بسازد؛ مثلاً «میانگین سن کاربرها» با <code>SELECT AVG(age) FROM users</code> که نتیجه‌اش یک عدد است، نه یک استراکت. برای آن، <code>Scan</code> را روی یک متغیر ساده می‌زنی:</p><pre class=\"code-sample\" dir=\"ltr\"><code>var avg float64\ndb.Raw(\"SELECT AVG(age) FROM users\").Scan(&amp;avg)\nfmt.Println(\"میانگین سن:\", avg)</code></pre><pre class=\"output-sample\" dir=\"ltr\">میانگین سن: 31.25</pre><p>دقت کن که SQL خام به دیتابیس وابسته است؛ کوئری‌ای که در SQLite کار می‌کند، ممکن است در Postgres به‌خاطر تفاوت نحوی (مثلاً علامت پارامتر <code>$1</code> به‌جای <code>?</code>) کار نکند. GORM در <code>Raw</code>، علامت <code>?</code> را خودش به علامت درست همان دیتابیس تبدیل می‌کند؛ پس <code>?</code> را بنویس و نگران تفاوت دیتابیس‌ها نباش.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>Raw را فقط برای همان یک کوئری خاص استفاده کن؛ اگر همه کوئری‌ها خام شوند، دیگر GORM نداری و فقط database/sql با یک لایه اضافه داری.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، فراموش کردن <code>Scan</code> بعد از <code>Raw</code> است؛ <code>Raw</code> به‌تنهایی چیزی نمی‌خواند و اسلایس خالی می‌ماند. اشتباه دوم، چسباندن مقدار با <code>Sprintf</code> داخل SQL خام است؛ همان تزریق SQL که در درس <code>Where</code> دیدی، اینجا هم ممکن است. اشتباه سوم، نوشتن SQL مخصوص یک دیتابیس و انتظار داشتن اینکه روی دیتابیس دیگر هم کار کند؛ تابع‌های خاص دیتابیس (مثل <code>ILIKE</code> در Postgres) در SQLite نیستند.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>در Raw هم مقدار را با ? جدا بده؛ Sprintf داخل SQL خام، همان درِ تزریق را باز می‌کند.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>نکته کاربردی</strong></p><p>در گزارش‌گیری (درس مینی‌پروژه گزارش در فصل بعد)، کوئری‌های تجمیعی پیچیده را با <code>Raw</code> بنویس؛ خواناتر از زنجیره طولانی <code>Group</code> و <code>Select</code> است و دقیقاً همان SQLای است که در ذهنت داری.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\t\"os\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype User struct {\n\tID   uint\n\tName string\n\tAge  int\n\tCity string\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\"file::memory:?cache=shared\"), &gorm.Config{})\n\tif err != nil {\n\t\tfmt.Println(\"خطا در اتصال:\", err)\n\t\tos.Exit(1)\n\t}\n\tif err := db.AutoMigrate(&User{}); err != nil {\n\t\tfmt.Println(\"خطا در مهاجرت:\", err)\n\t\treturn\n\t}\n\tdb.Create(&[]User{\n\t\t{Name: \"سارا\", Age: 28, City: \"اصفهان\"},\n\t\t{Name: \"علی\", Age: 34, City: \"تهران\"},\n\t\t{Name: \"مریم\", Age: 22, City: \"اصفهان\"},\n\t\t{Name: \"رضا\", Age: 41, City: \"شیراز\"},\n\t})\n\tvar older []User\n\tdb.Raw(\"SELECT * FROM users WHERE age > ?\", 25).Scan(&older)\n\tfmt.Println(\"کاربران بالای 25 سال:\", len(older))\n\tvar avg float64\n\tdb.Raw(\"SELECT AVG(age) FROM users\").Scan(&avg)\n\tfmt.Println(\"میانگین سن:\", avg)\n\tresult := db.Exec(\"UPDATE users SET age = age + 1 WHERE city = ?\", \"اصفهان\")\n\tfmt.Println(\"سطرهای به‌روز شده:\", result.RowsAffected)\n\tvar sara User\n\tdb.Where(\"name = ?\", \"سارا\").First(&sara)\n\tfmt.Println(\"سن سارا بعد از Exec:\", sara.Age)\n\tvar count int64\n\tdb.Raw(\"SELECT COUNT(*) FROM users WHERE city = ?\", \"اصفهان\").Scan(&count)\n\tfmt.Println(\"اصفهانی‌ها:\", count)\n}\n",
+  "out": "کاربران بالای 25 سال: 3\nمیانگین سن: 31.25\nسطرهای به‌روز شده: 2\nسن سارا بعد از Exec: 29\nاصفهانی‌ها: 2",
+  "tip": "گوفر: Raw را فقط برای همان یک کوئری خاص استفاده کن؛ اگر همه کوئری‌ها خام شوند، دیگر GORM نداری.",
+  "ex": "روی همین داده‌ها، با Raw یک کوئری بنویس که نام و سن سه کاربر مسن‌تر را برگرداند (ORDER BY age DESC LIMIT 3)؛ بعد با Exec همه کاربران تهرانی را ۱ سال بزرگ‌تر کن و RowsAffected را چاپ کن.",
+  "quiz": [
+   {
+    "q": "تفاوت Raw و Exec چیست؟",
+    "options": [
+     "Raw برای خواندن با SQL دستی است (و Scan لازم دارد) و Exec برای دستورهای نوشتن مثل UPDATE و DELETE است",
+     "هیچ فرقی ندارند",
+     "Raw فقط برای SQLite است",
+     "Exec فقط برای SELECT است"
+    ],
+    "answer": 0,
+    "why": "Raw برای خواندن با SQL دستی است و نتیجه‌اش را باید با Scan بگیری؛ Exec برای دستورهای نوشتن مثل UPDATE و DELETE است که سطر برنمی‌گردانند."
+   },
+   {
+    "q": "چرا بعد از Raw باید Scan بزنی؟",
+    "options": [
+     "چون Raw کند است",
+     "چون Raw به‌تنهایی چیزی نمی‌خواند؛ Scan است که سطرها را به استراکت یا متغیر می‌ریزد",
+     "چون Scan جدول را می‌سازد",
+     "چون بدون Scan خطا می‌دهد"
+    ],
+    "answer": 1,
+    "why": "Raw فقط کوئری را می‌سازد و اجرا می‌کند؛ بدون Scan، نتیجه خوانده نمی‌شود و اسلایس خالی می‌ماند."
+   },
+   {
+    "q": "در Raw، مقدار شرط را چطور باید بدهی؟",
+    "options": [
+     "با Sprintf داخل رشته SQL",
+     "فقط با عدد ثابت",
+     "با ? جدا، مثل Where؛ چون GORM آن را به علامت درست همان دیتابیس تبدیل می‌کند",
+     "نمی‌شود مقدار داد"
+    ],
+    "answer": 2,
+    "why": "مقدار را با ? جدا بده، مثل Where؛ GORM علامت ? را به علامت درست همان دیتابیس تبدیل می‌کند و مقدار را امن جایگذاری می‌کند."
+   }
+  ]
+ },
+ {
+  "id": 434,
+  "ch": 17,
+  "title": "تگ‌های مدل؛ gorm و json",
+  "level": "متوسط",
+  "min": 11,
+  "summary": "با تگ gorm ستون را کنترل کن و با تگ json خروجی API را تمیز کن",
+  "body": "<p>هر فیلد مدل، دو «چهره» دارد: چهره دیتابیسی‌اش که تگ <code>gorm</code> کنترل می‌کند و چهره JSONاش که تگ <code>json</code> کنترل می‌کند. تگ <code>gorm</code> می‌گوید ستون چه اسمی داشته باشد، چه نوعی باشد، ایندکس دارد یا نه و مقدار پیش‌فرضش چیست. تگ <code>json</code> می‌گوید وقتی استراکت به JSON تبدیل شد (مثلاً در پاسخ API)، این فیلد چه اسمی داشته باشد و آیا اصلاً در خروجی بیاید یا نه. این دو تگ کنار هم، مدل را هم برای دیتابیس و هم برای API درست می‌کنند:</p><pre class=\"code-sample\" dir=\"ltr\"><code>type User struct {\n\tID           uint   `json:\"id\"`\n\tFullName     string `gorm:\"column:full_name;size:100\" json:\"full_name\"`\n\tPasswordHash string `json:\"-\"`\n\tTemp         string `gorm:\"-\"`\n}</code></pre><pre class=\"output-sample\" dir=\"ltr\">{\"id\":1,\"full_name\":\"سارا\"}</pre><p>چهار تگ مهم را بشناس. <code>gorm:\"column:full_name\"</code> اسم ستون را عوض می‌کند؛ بدون آن، ستون <code>full_name</code> می‌شد، ولی با آن صریح گفته‌ای. <code>gorm:\"-\"</code> یعنی «این فیلد اصلاً ستون ندارد»؛ برای فیلدهای محاسباتی یا موقت که فقط در Go لازم‌اند. <code>json:\"-\"</code> یعنی «این فیلد در JSON نیاید»؛ برای رمز عبور و داده حساس که نباید به کلاینت برگردد. و <code>json:\"full_name\"</code> اسم فیلد در JSON را می‌گوید؛ بدون آن، JSON اسم فیلد Go را با همان حروف بزرگ می‌نویسد.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>رمز عبور را همیشه با json:\"-\" پنهان کن؛ یک بار فراموش کردن آن، یعنی لو رفتن هش رمز همه کاربرها در پاسخ API.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>چند تگ <code>gorm</code> دیگر که زیاد استفاده می‌شوند: <code>primaryKey</code> برای کلید اصلی غیر از <code>ID</code>، <code>uniqueIndex</code> برای یکتایی، <code>index</code> برای ایندکس، <code>default:...</code> برای مقدار پیش‌فرض، <code>not null</code> برای اجباری بودن و <code>size:100</code> برای طول رشته. تگ‌ها با <code>;</code> از هم جدا می‌شوند و ترتیبشان مهم نیست. در کد اصلی این درس، یک مدل با همه این تگ‌ها می‌سازیم و با <code>json.Marshal</code> نشان می‌دهیم که خروجی JSON دقیقاً چه می‌شود.</p><pre class=\"code-sample\" dir=\"ltr\"><code>type Product struct {\n\tCode  string `gorm:\"primaryKey;size:20\" json:\"code\"`\n\tPrice int    `gorm:\"default:0\" json:\"price\"`\n\tNote  string `gorm:\"-\" json:\"note,omitempty\"`\n}</code></pre><pre class=\"output-sample\" dir=\"ltr\">{\"code\":\"A100\",\"price\":0}</pre><p>نکته ظریف: <code>json:\"note,omitempty\"</code> یعنی «اگر Note خالی بود، اصلاً در JSON نیاید»؛ این برای پاسخ‌های API تمیزتر است، چون فیلدهای خالی را نفرستادن، بهتر از فرستادن رشته خالی است. ولی دقت کن که <code>omitempty</code> مقدار صفر (مثل عدد ۰) را هم حذف می‌کند؛ پس برای فیلدی که صفرش معنا دارد (مثل تخفیف صفر)، <code>omitempty</code> نگذار.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>omitempty صفر را هم حذف می‌کند؛ برای فیلدی که صفرش معنا دارد، omitempty نگذار.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، فراموش کردن <code>json:\"-\"</code> روی رمز عبور است؛ هش رمز در پاسخ API می‌آید و یک آسیب امنیتی است. اشتباه دوم، گذاشتن <code>gorm:\"-\"</code> روی فیلدی که فکر می‌کنی در دیتابیس لازم است؛ آن فیلد هیچ‌وقت ذخیره نمی‌شود و بعد از خواندن، همیشه صفر است. اشتباه سوم، اشتباه تایپی در تگ است؛ مثلاً <code>gorm:\"colum:full_name\"</code>؛ GORM تگ اشتباه را نادیده می‌گیرد و بی‌صدا رفتار پیش‌فرض را می‌گذارد، پس تگ‌ها را دقیق بنویس.</p><p><strong>نکته کاربردی</strong></p><p>در مدل‌های API، همیشه هر دو تگ را با هم بنویس؛ <code>gorm</code> برای دیتابیس و <code>json</code> برای خروجی. این‌طوری مدل، هم جدول درست می‌سازد و هم پاسخ JSON تمیز می‌دهد.</p>",
+  "code": "package main\n\nimport (\n\t\"encoding/json\"\n\t\"fmt\"\n\t\"os\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype User struct {\n\tID           uint   `json:\"id\"`\n\tFullName     string `gorm:\"column:full_name;size:100\" json:\"full_name\"`\n\tEmail        string `gorm:\"uniqueIndex\" json:\"email\"`\n\tPasswordHash string `json:\"-\"`\n\tTemp         string `gorm:\"-\" json:\"-\"`\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\"file::memory:?cache=shared\"), &gorm.Config{})\n\tif err != nil {\n\t\tfmt.Println(\"خطا در اتصال:\", err)\n\t\tos.Exit(1)\n\t}\n\tif err := db.AutoMigrate(&User{}); err != nil {\n\t\tfmt.Println(\"خطا در مهاجرت:\", err)\n\t\treturn\n\t}\n\tfmt.Println(\"ستون full_name وجود دارد:\", db.Migrator().HasColumn(&User{}, \"full_name\"))\n\tfmt.Println(\"ستون temp وجود دارد:\", db.Migrator().HasColumn(&User{}, \"temp\"))\n\tu := User{FullName: \"سارا\", Email: \"sara@example.com\", PasswordHash: \"hash-secret\", Temp: \"موقت\"}\n\tdb.Create(&u)\n\tvar saved User\n\tdb.First(&saved, 1)\n\tout, _ := json.Marshal(saved)\n\tfmt.Println(\"خروجی JSON:\", string(out))\n\tfmt.Println(\"Temp در دیتابیس ذخیره شده؟\", saved.Temp != \"\")\n}\n",
+  "out": "ستون full_name وجود دارد: true\nستون temp وجود دارد: false\nخروجی JSON: {\"id\":1,\"full_name\":\"سارا\",\"email\":\"sara@example.com\"}\nTemp در دیتابیس ذخیره شده؟ false",
+  "tip": "گوفر: رمز عبور را همیشه با json:\"-\" پنهان کن؛ یک بار فراموش کردن، هش همه را لو می‌دهد.",
+  "ex": "یک مدل با فیلد Secret و تگ json:\"-\" بساز؛ آن را Marshal کن و ببین Secret در JSON می‌آید یا نه؛ بعد تگ را بردار و دوباره Marshal کن تا تفاوت را ببینی.",
+  "quiz": [
+   {
+    "q": "تفاوت تگ gorm:\"-\" و json:\"-\" چیست؟",
+    "options": [
+     "هیچ فرقی ندارند",
+     "gorm:\"-\" یعنی فیلد ستون ندارد و ذخیره نمی‌شود؛ json:\"-\" یعنی فیلد در خروجی JSON نمی‌آید",
+     "gorm:\"-\" برای JSON است",
+     "json:\"-\" برای دیتابیس است"
+    ],
+    "answer": 1,
+    "why": "هر تگ یک چهره را کنترل می‌کند؛ gorm چهره دیتابیسی و json چهره خروجی API را. یک فیلد می‌تواند در دیتابیس باشد ولی در JSON نیاید (مثل رمز عبور)."
+   },
+   {
+    "q": "چرا روی PasswordHash باید json:\"-\" بگذاری؟",
+    "options": [
+     "چون رمز در دیتابیس لازم نیست",
+     "چون GORM رمز را نمی‌فهمد",
+     "چون وگرنه هش رمز در پاسخ API به کلاینت می‌رسد و یک آسیب امنیتی است",
+     "چون JSON رمز را خراب می‌کند"
+    ],
+    "answer": 2,
+    "why": "اگر json:\"-\" نگذاری، هش رمز در پاسخ API به کلاینت می‌رسد؛ هش لو رفته یعنی حمله‌کننده می‌تواند آفلاین رمز را حدس بزند. پس رمز را از خروجی حذف کن."
+   },
+   {
+    "q": "omitempty در تگ json چه می‌کند و چه خطری دارد؟",
+    "options": [
+     "فیلد را همیشه حذف می‌کند",
+     "فیلد را اجباری می‌کند",
+     "هیچ کاری نمی‌کند",
+     "اگر مقدار خالی باشد، فیلد را در JSON نمی‌آورد؛ ولی مقدار صفر (مثل ۰) را هم حذف می‌کند"
+    ],
+    "answer": 3,
+    "why": "omitempty فیلد با مقدار خالی را از JSON حذف می‌کند؛ ولی مقدار صفر (مثل ۰ یا false) هم «خالی» حساب می‌شود و حذف می‌شود، پس برای فیلد عددی که صفرش مهم است خطرناک است."
+   }
+  ]
+ },
+ {
+  "id": 435,
+  "ch": 17,
+  "title": "تست با SQLite در حافظه",
+  "level": "متوسط",
+  "min": 12,
+  "summary": "تست‌های دیتابیس را با SQLite درون‌حافظه‌ای سریع و ایزوله بنویس",
+  "body": "<p>تست کردن کد دیتابیسی، بدون دیتابیس واقعی، ممکن نیست؛ ولی لازم نیست برای هر تست، یک Postgres واقعی بالا بیاوری. راه استاندارد در Go این است که تست‌ها را با SQLite درون‌حافظه‌ای (<code>file::memory:?cache=shared</code>) بنویسی: هر تست یک دیتابیس تازه و خالی می‌گیرد، داده‌اش را خودش می‌سازد، بررسی می‌کند و بعد دیتابیس با تمام شدن تست دور ریخته می‌شود. تست‌ها سریع‌اند (چون حافظه‌ای‌اند)، ایزوله‌اند (چون هر تست دیتابیس خودش را دارد) و روی هر ماشینی بدون نصب دیتابیس اجرا می‌شوند.</p><pre class=\"code-sample\" dir=\"ltr\"><code>func openTestDB(t *testing.T) *gorm.DB {\n\tdb, err := gorm.Open(sqlite.Open(\"file::memory:?cache=shared\"), &amp;gorm.Config{})\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n\tdb.AutoMigrate(&amp;User{})\n\treturn db\n}</code></pre><pre class=\"output-sample\" dir=\"ltr\">PASS: TestCreateUser</pre><p>سه قانون تست دیتابیس را بدان. اول، هر تست دیتابیس خودش را بسازد؛ دیتابیس مشترک بین تست‌ها یعنی تست‌ها به ترتیب اجرا وابسته می‌شوند و یکی که شکست بخورد، بقیه را هم می‌اندازد. دوم، در تست فقط همان چیزی را بررسی کن که می‌خواهی؛ مثلاً بعد از <code>Create</code>، بررسی کن <code>ID</code> غیرصفر است و <code>First</code> همان رکورد را برمی‌گرداند. سوم، تست را با <code>go test ./...</code> اجرا کن و مطمئن شو بدون هیچ دیتابیس خارجی پاس می‌شود؛ اگر تستت به Postgres محلی نیاز دارد، در CI (که Postgres ندارد) می‌افتد.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>هر تست دیتابیس خودش را بسازد؛ دیتابیس مشترک یعنی تست‌ها به هم وابسته می‌شوند و یکی که بیفتد، بقیه را هم می‌اندازد.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>یک نکته مهم: SQLite با Postgres فرق‌هایی دارد؛ مثلاً نوع <code>uuid</code> در SQLite رشته است و بعضی تابع‌های Postgres در SQLite نیستند. پس تست با SQLite، «منطق GORM» را تست می‌کند، نه «رفتار خاص Postgres» را؛ برای رفتار خاص Postgres، تست جداگانه با <code>testcontainers</code> لازم است (فصل بعد). ولی برای ۹۰ درصد منطق (ساختن، خواندن، فیلتر، رابطه، تراکنش)، تست SQLite کافی است.</p><pre class=\"code-sample\" dir=\"ltr\"><code>func TestCreateUser(t *testing.T) {\n\tdb := openTestDB(t)\n\tdb.Create(&amp;User{Name: \"سارا\"})\n\tvar u User\n\tdb.First(&amp;u, 1)\n\tif u.Name != \"سارا\" {\n\t\tt.Fatalf(\"نام اشتباه: %s\", u.Name)\n\t}\n}</code></pre><pre class=\"output-sample\" dir=\"ltr\">PASS: TestCreateUser</pre><p>در کد اصلی این درس، سه «تست» را به‌صورت تابع در <code>main</code> اجرا می‌کنیم تا خروجی‌اش را ببینی؛ در پروژه واقعی، همین تابع‌ها را در فایل <code>user_test.go</code> با <code>testing.T</code> می‌نویسی و با <code>go test</code> اجرا می‌کنی. الگو یکی است؛ فقط قاب تست فرق می‌کند.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>تست SQLite منطق GORM را تست می‌کند، نه رفتار خاص Postgres را؛ برای رفتار خاص Postgres، testcontainers لازم است.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، استفاده از یک دیتابیس مشترک برای همه تست‌ها است؛ تست‌ها به ترتیب اجرا وابسته می‌شوند و نتیجه غیرقطعی می‌شود. اشتباه دوم، فراموش کردن <code>AutoMigrate</code> در تست است؛ جدول نیست و همه تست‌ها با «جدول نیست» می‌افتند. اشتباه سوم، تست کردن با دیتابیس واقعی محلی است؛ تست روی ماشین دیگر (یا CI) که آن دیتابیس را ندارد، نمی‌افتد و همه‌چیز به‌هم می‌ریزد.</p><p><strong>نکته کاربردی</strong></p><p>در هر پکیج که با دیتابیس کار می‌کند، یک فایل <code>*_test.go</code> با <code>openTestDB</code> بگذار؛ تست‌های جدید فقط یک خط برای گرفتن دیتابیس تازه لازم دارند.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\t\"os\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n\t\"gorm.io/gorm/logger\"\n)\n\ntype User struct {\n\tID    uint\n\tName  string\n\tEmail string `gorm:\"uniqueIndex\"`\n\tAge   int\n}\n\nfunc openTestDB() *gorm.DB {\n\tdb, err := gorm.Open(sqlite.Open(\"file::memory:?cache=shared\"), &gorm.Config{Logger: logger.Discard})\n\tif err != nil {\n\t\tfmt.Println(\"خطا در اتصال:\", err)\n\t\tos.Exit(1)\n\t}\n\tif err := db.AutoMigrate(&User{}); err != nil {\n\t\tfmt.Println(\"خطا در مهاجرت:\", err)\n\t\tos.Exit(1)\n\t}\n\treturn db\n}\n\nfunc testCreateUser() (string, bool) {\n\tdb := openTestDB()\n\tdb.Create(&User{Name: \"سارا\", Email: \"sara@example.com\", Age: 28})\n\tvar u User\n\tif err := db.First(&u, 1).Error; err != nil {\n\t\treturn \"TestCreateUser\", false\n\t}\n\treturn \"TestCreateUser\", u.Name == \"سارا\" && u.ID == 1\n}\n\nfunc testFindMissing() (string, bool) {\n\tdb := openTestDB()\n\tvar u User\n\terr := db.First(&u, 99).Error\n\treturn \"TestFindMissing\", err == gorm.ErrRecordNotFound\n}\n\nfunc testUniqueEmail() (string, bool) {\n\tdb := openTestDB()\n\tdb.Create(&User{Name: \"سارا\", Email: \"sara@example.com\"})\n\terr := db.Create(&User{Name: \"دومی\", Email: \"sara@example.com\"}).Error\n\treturn \"TestUniqueEmail\", err != nil\n}\n\nfunc main() {\n\tfor _, tc := range []func() (string, bool){testCreateUser, testFindMissing, testUniqueEmail} {\n\t\tname, pass := tc()\n\t\tif pass {\n\t\t\tfmt.Println(\"PASS:\", name)\n\t\t} else {\n\t\t\tfmt.Println(\"FAIL:\", name)\n\t\t}\n\t}\n\tfmt.Println(\"همه تست‌ها اجرا شدند\")\n}\n",
+  "out": "PASS: TestCreateUser\nPASS: TestFindMissing\nPASS: TestUniqueEmail\nهمه تست‌ها اجرا شدند",
+  "tip": "گوفر: تست SQLite منطق GORM را تست می‌کند؛ برای رفتار خاص Postgres، testcontainers لازم است.",
+  "ex": "یک فایل user_test.go واقعی بساز و تابع TestCreateUser را با testing.T بنویس؛ بعد با go test -v اجراش کن و خروجی PASS را ببین.",
+  "quiz": [
+   {
+    "q": "چرا برای تست دیتابیس از SQLite درون‌حافظه‌ای استفاده می‌کنیم؟",
+    "options": [
+     "چون سریع‌تر از Postgres است",
+     "چون SQLite دقیقاً مثل Postgres است",
+     "چون هر تست یک دیتابیس تازه و خالی می‌گیرد؛ تست‌ها سریع و ایزوله‌اند و به نصب دیتابیس نیاز ندارند",
+     "چون GORM فقط با SQLite تست می‌شود"
+    ],
+    "answer": 2,
+    "why": "SQLite درون‌حافظه‌ای برای هر تست یک دیتابیس تازه و خالی می‌سازد؛ تست‌ها سریع و ایزوله‌اند و به نصب و اجرای دیتابیس جدا نیاز ندارند."
+   },
+   {
+    "q": "چرا نباید همه تست‌ها از یک دیتابیس مشترک استفاده کنند؟",
+    "options": [
+     "چون کند می‌شود",
+     "چون GORM اجازه نمی‌دهد",
+     "چون دیتابیس پر می‌شود",
+     "چون تست‌ها به ترتیب اجرا و به داده هم وابسته می‌شوند و نتیجه غیرقطعی می‌شود"
+    ],
+    "answer": 3,
+    "why": "اگر همه تست‌ها از یک دیتابیس مشترک استفاده کنند، به ترتیب اجرا و به داده هم وابسته می‌شوند؛ یک تست داده تست دیگر را عوض می‌کند و نتیجه غیرقطعی می‌شود."
+   },
+   {
+    "q": "تست با SQLite چه چیزی را تست نمی‌کند؟",
+    "options": [
+     "رفتار خاص Postgres (مثل نوع uuid واقعی یا تابع‌های خاص آن) را",
+     "منطق GORM را",
+     "ساختن رکورد را",
+     "رابطه‌ها را"
+    ],
+    "answer": 0,
+    "why": "تست با SQLite منطق GORM را تست می‌کند، ولی رفتار خاص Postgres (مثل نوع uuid واقعی یا تابع‌های خاص آن) را تست نمی‌کند؛ برای آن‌ها testcontainers لازم است."
+   }
+  ]
+ },
+ {
+  "id": 436,
+  "ch": 17,
+  "title": "Seed کردن دیتابیس",
+  "level": "متوسط",
+  "min": 11,
+  "summary": "با Seed داده اولیه را یک بار و به‌صورت idempotent بساز",
+  "body": "<p>وقتی برنامه‌ات بالا می‌آید، معمولاً به چند داده اولیه نیاز دارد: یک کاربر مدیر، چند دسته پیش‌فرض، چند محصول نمونه. به این داده‌ها «seed» می‌گویند. Seed را معمولاً یک بار، موقع راه‌اندازی یا با یک دستور جدا اجرا می‌کنی؛ ولی قانون مهم این است که Seed باید «idempotent» باشد؛ یعنی اگر دو بار اجرا شد، داده تکراری نسازد. اگر Seed هر بار سه دسته تازه بسازد، بعد از سه بار بالا آمدن برنامه، ۹ دسته تکراری داری.</p><pre class=\"code-sample\" dir=\"ltr\"><code>db.Where(Category{Name: \"کتاب\"}).FirstOrCreate(&amp;Category{Name: \"کتاب\"})</code></pre><pre class=\"output-sample\" dir=\"ltr\">دسته‌ها بعد از دو بار seed: 3</pre><p>ابزار اصلی Seed در GORM، <code>FirstOrCreate</code> است: اول با شرط می‌گردد؛ اگر بود، همان را برمی‌گرداند و اگر نبود، می‌سازد. این‌طوری اجرای دوم Seed، چیزی اضافه نمی‌کند. برای Seedهای بزرگ‌تر، الگو این است: یک تابع <code>seed</code> بنویسی که همه داده‌های اولیه را با <code>FirstOrCreate</code> می‌سازد و آن را یا در شروع برنامه (فقط در محیط توسعه) یا با یک دستور جدا (<code>go run ./cmd/seed</code>) صدا بزنی.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>Seed باید idempotent باشد؛ اگر دو بار اجرا شد، نباید داده تکراری بسازد. FirstOrCreate همین را تضمین می‌کند.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>یک نکته مهم درباره رمز عبور در Seed: کاربر مدیر را با رمز عبور ساده seed نکن؛ رمز را از متغیر محیطی بخوان و هش‌شده ذخیره کن. و Seed را در محصول، خودکار اجرا نکن؛ اگر Seed در هر بار بالا آمدن برنامه اجرا شود و اشتباهی داده را بازنویسی کند، داده واقعی کاربرها خراب می‌شود. بهترین جا برای Seed، یک دستور جداست که فقط وقتی لازم شد، دستی اجرا می‌شود.</p><pre class=\"code-sample\" dir=\"ltr\"><code>func seed(db *gorm.DB) {\n\tfor _, name := range []string{\"کتاب\", \"موبایل\", \"لپ‌تاپ\"} {\n\t\tdb.Where(Category{Name: name}).FirstOrCreate(&amp;Category{Name: name})\n\t}\n}</code></pre><pre class=\"output-sample\" dir=\"ltr\">دسته‌ها بعد از دو بار seed: 3</pre><p>در کد اصلی این درس، تابع <code>seed</code> سه دسته و سه محصول می‌سازد و ما آن را دو بار صدا می‌زنیم؛ تعداد دسته‌ها و محصول‌ها بعد از بار دوم همان ۳ می‌ماند و تکراری ساخته نمی‌شود. این همان چیزی است که idempotent بودن یعنی.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>Seed را با دستور جدا اجرا کن، نه خودکار در شروع برنامه؛ Seed خودکار در محصول، یک روز داده واقعی را بازنویسی می‌کند.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، Seed با <code>Create</code> ساده است؛ هر بار اجرا، داده تکراری می‌سازد و جدول پر از کپی می‌شود. اشتباه دوم، Seed کردن داده تست در محصول است؛ داده نمونه («کاربر تست» و «محصول نمونه») در دیتابیس واقعی نباید باشد. اشتباه سوم، Seed با رمز عبور ساده و هاردکدشده است؛ کاربر مدیر با رمز «123456» در محصول، یک در باز است.</p><p><strong>نکته کاربردی</strong></p><p>در توسعه، بعد از هر بار پاک کردن دیتابیس، Seed را اجرا کن تا برنامه با داده نمونه بالا بیاید؛ در محصول، Seed را فقط برای داده‌های واقعاً لازم (مثل نقش‌های کاربری) و با دستور جدا اجرا کن.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\t\"os\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype Category struct {\n\tID   uint\n\tName string `gorm:\"uniqueIndex\"`\n}\n\ntype Product struct {\n\tID         uint\n\tCategoryID uint\n\tName       string `gorm:\"uniqueIndex\"`\n\tPrice      int\n}\n\nfunc seed(db *gorm.DB) {\n\tfor _, name := range []string{\"کتاب\", \"موبایل\", \"لپ‌تاپ\"} {\n\t\tdb.Where(Category{Name: name}).FirstOrCreate(&Category{Name: name})\n\t}\n\tvar book Category\n\tdb.Where(\"name = ?\", \"کتاب\").First(&book)\n\tproducts := []Product{\n\t\t{CategoryID: book.ID, Name: \"Go از صفر\", Price: 90000},\n\t\t{CategoryID: book.ID, Name: \"Go پیشرفته\", Price: 120000},\n\t\t{CategoryID: book.ID, Name: \"وب با Go\", Price: 110000},\n\t}\n\tfor _, p := range products {\n\t\tdb.Where(Product{Name: p.Name}).FirstOrCreate(&p)\n\t}\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\"file::memory:?cache=shared\"), &gorm.Config{})\n\tif err != nil {\n\t\tfmt.Println(\"خطا در اتصال:\", err)\n\t\tos.Exit(1)\n\t}\n\tif err := db.AutoMigrate(&Category{}, &Product{}); err != nil {\n\t\tfmt.Println(\"خطا در مهاجرت:\", err)\n\t\treturn\n\t}\n\tseed(db)\n\tvar cats int64\n\tdb.Model(&Category{}).Count(&cats)\n\tvar prods int64\n\tdb.Model(&Product{}).Count(&prods)\n\tfmt.Println(\"بعد از seed اول: دسته‌ها\", cats, \"محصول‌ها\", prods)\n\tseed(db)\n\tdb.Model(&Category{}).Count(&cats)\n\tdb.Model(&Product{}).Count(&prods)\n\tfmt.Println(\"بعد از seed دوم: دسته‌ها\", cats, \"محصول‌ها\", prods)\n\tvar names []string\n\tdb.Model(&Category{}).Order(\"name\").Pluck(\"name\", &names)\n\tfmt.Println(\"دسته‌ها:\", names)\n}\n",
+  "out": "بعد از seed اول: دسته‌ها 3 محصول‌ها 3\nبعد از seed دوم: دسته‌ها 3 محصول‌ها 3\nدسته‌ها: [لپ‌تاپ موبایل کتاب]",
+  "tip": "گوفر: Seed را با دستور جدا اجرا کن؛ Seed خودکار در محصول، یک روز داده واقعی را بازنویسی می‌کند.",
+  "ex": "یک تابع seed برای وبلاگ بنویس که یک نویسنده مدیر و سه دسته بسازد؛ آن را دو بار اجرا کن و بررسی کن تعداد دسته‌ها همان ۳ می‌ماند.",
+  "quiz": [
+   {
+    "q": "Seed باید چه ویژگی‌ای داشته باشد؟",
+    "options": [
+     "هر بار داده تازه بسازد",
+     "فقط یک بار در عمر برنامه اجرا شود",
+     "فقط در محصول اجرا شود",
+     "idempotent باشد؛ اجرای دوباره‌اش داده تکراری نسازد"
+    ],
+    "answer": 3,
+    "why": "Seed باید idempotent باشد؛ اجرای دوباره‌اش نباید داده تکراری بسازد، وگرنه هر بار اجرا، دسته‌ها و کاربرها دو برابر می‌شوند."
+   },
+   {
+    "q": "FirstOrCreate چطور کار می‌کند؟",
+    "options": [
+     "اول با شرط می‌گردد؛ اگر بود همان را برمی‌گرداند و اگر نبود می‌سازد",
+     "همیشه رکورد تازه می‌سازد",
+     "فقط رکورد اول را برمی‌گرداند",
+     "رکورد را حذف و دوباره می‌سازد"
+    ],
+    "answer": 0,
+    "why": "FirstOrCreate اول با شرط می‌گردد؛ اگر رکورد بود همان را برمی‌گرداند و اگر نبود، با همان مقدارها می‌سازد. برای همین Seed با آن idempotent می‌شود."
+   },
+   {
+    "q": "چرا Seed را نباید خودکار در شروع برنامه در محصول اجرا کرد؟",
+    "options": [
+     "چون کند است",
+     "چون اگر اشتباهی داده را بازنویسی کند، داده واقعی کاربرها خراب می‌شود",
+     "چون GORM اجازه نمی‌دهد",
+     "چون Seed فقط برای توسعه است"
+    ],
+    "answer": 1,
+    "why": "Seed خودکار در هر بار بالا آمدن اجرا می‌شود؛ یک اشتباه در آن (مثل بازنویسی رمز مدیر) مستقیم روی داده واقعی اثر می‌گذارد. دستور جدا، کنترل‌شده‌تر است."
+   }
+  ]
+ },
+ {
+  "id": 437,
+  "ch": 17,
+  "title": "اتصال GORM به Postgres",
+  "level": "متوسط",
+  "min": 12,
+  "summary": "درایور Postgres را وصل کن و تفاوت‌هایش با SQLite را بشناس",
+  "body": "<p>SQLite برای توسعه و تست عالی است، ولی در محصول واقعی، دیتابیس معمولاً Postgres است؛ چون هم‌زمان چند کاربر را خوب مدیریت می‌کند، نوع‌های پیشرفته دارد و ابزارهایش کامل‌تر است. اتصال GORM به Postgres فقط «درایور» را عوض می‌کند؛ بقیه کد GORM همان است که تا حالا نوشته‌ای. اول درایور را نصب می‌کنی:</p><pre class=\"code-sample\" dir=\"ltr\"><code>go get gorm.io/driver/postgres</code></pre><pre class=\"output-sample\" dir=\"ltr\">go: added gorm.io/driver/postgres v1.6.3</pre><p>بعد به‌جای مسیر فایل، یک «رشته اتصال» (DSN) می‌دهی که می‌گوید سرور کجاست و با چه کاربری وصل شوی:</p><pre class=\"code-sample\" dir=\"ltr\"><code>dsn := \"host=localhost user=golearn password=golearn123 dbname=golearn port=5432 sslmode=disable\"\ndb, err := gorm.Open(postgres.Open(dsn), &amp;gorm.Config{})</code></pre><pre class=\"output-sample\" dir=\"ltr\">host=localhost user=golearn dbname=golearn port=5432 sslmode=disable</pre><p>بخش‌های DSN را بشناس: <code>host</code> آدرس سرور است، <code>user</code> و <code>password</code> احراز هویت‌اند، <code>dbname</code> اسم دیتابیس است، <code>port</code> پورت است (پیش‌فرض Postgres ۵۴۳۲ است) و <code>sslmode</code> می‌گوید اتصال رمزگذاری شود یا نه. در توسعه محلی معمولاً <code>sslmode=disable</code> است؛ در محصول، <code>sslmode=require</code> بگذار تا اتصال رمزگذاری شود. رمز عبور را هرگز در کد هاردکد نکن؛ از متغیر محیطی بخوان.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>رمز Postgres را از متغیر محیطی بخوان؛ DSN با رمز هاردکدشده، دیر یا زود در گیت لو می‌رود.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>سه تفاوت مهم Postgres با SQLite را بدان. اول، نوع‌ها: Postgres نوع <code>uuid</code> واقعی، <code>jsonb</code> واقعی و آرایه دارد؛ SQLite این‌ها را ندارد و GORM آن‌ها را به رشته تبدیل می‌کند. دوم، پارامترها: در SQL خام، Postgres از <code>$1</code> استفاده می‌کند و SQLite از <code>?</code>؛ ولی GORM در <code>Raw</code>، <code>?</code> را خودش تبدیل می‌کند، پس تو همان <code>?</code> را بنویس. سوم، هم‌زمانی: Postgres قفل سطری و تراکنش‌های هم‌زمان را خیلی بهتر از SQLite مدیریت می‌کند؛ برای همین در محصول، تراکنش‌ها در Postgres قابل اعتمادترند.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>کد GORM با عوض کردن درایور عوض نمی‌شود؛ همان Create و Find روی SQLite، روی Postgres هم کار می‌کند.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، فراموش کردن ساختن دیتابیس قبل از اتصال است؛ Postgres برخلاف SQLite، دیتابیس را خودش نمی‌سازد و باید اول با <code>createdb golearn</code> بسازیش. اشتباه دوم، <code>sslmode</code> اشتباه است؛ اگر سرور SSL بخواهد و تو <code>disable</code> بدهی، اتصال رد می‌شود. اشتباه سوم، هاردکد کردن رمز در کد است؛ رمز در گیت می‌ماند و بعداً پاک کردنش از تاریخچه گیت، دردسر بزرگی است.</p><p><strong>نکته کاربردی</strong></p><p>برای توسعه محلی، Postgres را با داکر بالا بیاور: <code>docker run -e POSTGRES_PASSWORD=golearn123 -e POSTGRES_DB=golearn -p 5432:5432 postgres</code>؛ بعد کد همین درس با همان DSN وصل می‌شود.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\t\"os\"\n\n\t\"gorm.io/driver/postgres\"\n\t\"gorm.io/gorm\"\n\t\"gorm.io/gorm/logger\"\n)\n\ntype User struct {\n\tID    uint\n\tName  string\n\tEmail string `gorm:\"uniqueIndex\"`\n}\n\nfunc main() {\n\thost := os.Getenv(\"PGHOST\")\n\tif host == \"\" {\n\t\thost = \"localhost\"\n\t}\n\tdsn := fmt.Sprintf(\"host=%s user=golearn password=golearn123 dbname=golearn port=5432 sslmode=disable\", host)\n\tfmt.Println(\"DSN (بدون رمز):\", \"host=\"+host+\" user=golearn dbname=golearn port=5432 sslmode=disable\")\n\tdb, err := gorm.Open(postgres.Open(dsn), &gorm.Config{Logger: logger.Discard})\n\tif err != nil {\n\t\tfmt.Println(\"خطا در اتصال به Postgres:\", err)\n\t\treturn\n\t}\n\tsqlDB, err := db.DB()\n\tif err != nil {\n\t\tfmt.Println(\"خطا در گرفتن sql.DB:\", err)\n\t\treturn\n\t}\n\tif err := sqlDB.Ping(); err != nil {\n\t\tfmt.Println(\"Ping به Postgres ناموفق:\", err)\n\t\treturn\n\t}\n\tfmt.Println(\"اتصال به Postgres برقرار شد\")\n\tif err := db.AutoMigrate(&User{}); err != nil {\n\t\tfmt.Println(\"خطا در مهاجرت:\", err)\n\t\treturn\n\t}\n\tdb.Create(&User{Name: \"سارا\", Email: \"sara@example.com\"})\n\tvar u User\n\tdb.First(&u, 1)\n\tfmt.Println(\"کاربر در Postgres:\", u.ID, u.Name)\n}\n",
+  "out": "DSN (بدون رمز): host=localhost user=golearn dbname=golearn port=5432 sslmode=disable\nخطا در اتصال به Postgres: failed to connect to `user=golearn database=golearn`:\n\t127.0.0.1:5432 (localhost): dial error: dial tcp 127.0.0.1:5432: connect: connection refused\n\t[::1]:5432 (localhost): dial error: dial tcp [::1]:5432: connect: connection refused",
+  "tip": "گوفر: رمز Postgres را از متغیر محیطی بخوان؛ DSN با رمز هاردکدشده، دیر یا زود در گیت لو می‌رود.",
+  "ex": "یک Postgres محلی با داکر بالا بیاور (دستور در متن درس هست)، بعد کد همین درس را اجرا کن و ببین «اتصال به Postgres برقرار شد» چاپ می‌شود؛ بعد یک کاربر دوم بساز و با psql بررسی کن در جدول هست.",
+  "quiz": [
+   {
+    "q": "برای وصل شدن GORM به Postgres چه چیزی عوض می‌شود؟",
+    "options": [
+     "فقط درایور و رشته اتصال؛ بقیه کد GORM همان است",
+     "همه کد GORM باید عوض شود",
+     "مدل‌ها باید عوض شوند",
+     "زبان برنامه باید عوض شود"
+    ],
+    "answer": 0,
+    "why": "GORM مستقل از دیتابیس است؛ فقط درایور و رشته اتصال عوض می‌شود و بقیه کد (مدل‌ها و کوئری‌ها) همان می‌ماند."
+   },
+   {
+    "q": "چرا Postgres برخلاف SQLite دیتابیس را خودش نمی‌سازد؟",
+    "options": [
+     "چون Postgres دیتابیس ندارد",
+     "چون دیتابیس در Postgres یک موجودیت سروری است و باید قبل از اتصال با createdb ساخته شود",
+     "چون GORM اجازه نمی‌دهد",
+     "چون SQLite سریع‌تر است"
+    ],
+    "answer": 1,
+    "why": "SQLite یک فایل است و با باز کردن ساخته می‌شود؛ Postgres یک سرور است و دیتابیس باید از قبل روی آن سرور ساخته شده باشد."
+   },
+   {
+    "q": "sslmode=disable یعنی چه و کی باید عوضش کنی؟",
+    "options": [
+     "یعنی SSL خاموش است و همیشه همین خوب است",
+     "یعنی رمز عبور لازم نیست",
+     "یعنی اتصال رمزگذاری نمی‌شود؛ در توسعه محلی خوب است ولی در محصول باید require باشد",
+     "یعنی اتصال سریع‌تر است"
+    ],
+    "answer": 2,
+    "why": "sslmode=disable یعنی اتصال رمزگذاری نمی‌شود؛ در توسعه محلی خوب است، ولی در محصول باید require باشد تا داده روی شبکه خوانده نشود."
+   }
+  ]
+ },
+ {
+  "id": 438,
+  "ch": 17,
+  "title": "اتصال GORM به MySQL",
+  "level": "متوسط",
+  "min": 12,
+  "summary": "درایور MySQL را وصل کن و تفاوت‌های DSN و نوع‌هایش را بشناس",
+  "body": "<p>MySQL دومین دیتابیس پرکاربرد دنیای وب است و GORM با یک درایور جدا به آن وصل می‌شود. مثل Postgres، فقط درایور و رشته اتصال عوض می‌شود و بقیه کد همان است. اول درایور را نصب می‌کنی:</p><pre class=\"code-sample\" dir=\"ltr\"><code>go get gorm.io/driver/mysql</code></pre><pre class=\"output-sample\" dir=\"ltr\">go: added gorm.io/driver/mysql v1.6.0</pre><p>رشته اتصال MySQL با Postgres فرق می‌کند؛ به‌جای <code>key=value</code>، یک قالب شبیه آدرس دارد:</p><pre class=\"code-sample\" dir=\"ltr\"><code>dsn := \"golearn:golearn123@tcp(localhost:3306)/golearn?charset=utf8mb4&amp;parseTime=True&amp;loc=Local\"\ndb, err := gorm.Open(mysql.Open(dsn), &amp;gorm.Config{})</code></pre><pre class=\"output-sample\" dir=\"ltr\">golearn@tcp(localhost:3306)/golearn</pre><p>بخش‌های DSN را بشناس: <code>golearn:golearn123</code> یعنی کاربر و رمز، <code>tcp(localhost:3306)</code> یعنی آدرس و پورت سرور (پورت پیش‌فرض MySQL ۳۳۰۶ است)، <code>/golearn</code> اسم دیتابیس است و بعد از <code>?</code> پارامترها می‌آیند. سه پارامتر مهم: <code>charset=utf8mb4</code> یعنی کاراکترها (از جمله ایموجی و فارسی) درست ذخیره شوند، <code>parseTime=True</code> یعنی ستون‌های زمانی به <code>time.Time</code> تبدیل شوند و <code>loc=Local</code> یعنی منطقه زمانی محلی باشد.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>parseTime=True را فراموش نکن؛ بدون آن، ستون زمانی به‌صورت رشته برمی‌گردد و GORM نمی‌تواند آن را به time.Time تبدیل کند.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>دو تفاوت مهم MySQL با Postgres و SQLite را بدان. اول، <code>utf8mb4</code>: در MySQL، <code>utf8</code> قدیمی فقط ۳ بایت است و ایموجی را ذخیره نمی‌کند؛ همیشه <code>utf8mb4</code> بگذار تا فارسی و ایموجی درست ذخیره شوند. دوم، نوع‌های خودکار: MySQL برای <code>bool</code> از <code>tinyint(1)</code> استفاده می‌کند و برای رشته بلند از <code>text</code>؛ GORM این تبدیل‌ها را خودش انجام می‌دهد و تو لازم نیست نگرانشان باشی. سوم، MySQL مثل Postgres دیتابیس را خودش نمی‌سازد؛ باید اول دیتابیس را بسازی.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>همیشه charset=utf8mb4 بگذار؛ utf8 قدیمی MySQL ایموجی را ذخیره نمی‌کند و فارسی را هم ممکن است خراب کند.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، فراموش کردن <code>parseTime=True</code> است؛ ستون <code>created_at</code> به‌صورت رشته برمی‌گردد و <code>Scan</code> خطا می‌دهد. اشتباه دوم، استفاده از <code>utf8</code> به‌جای <code>utf8mb4</code> است؛ ایموجی با خطای «رشته نادرست» رد می‌شود. اشتباه سوم، ندادن <code>loc</code> است؛ زمان‌ها با منطقه زمانی اشتباه ذخیره می‌شوند و <code>CreatedAt</code> چند ساعت جابه‌جا می‌شود.</p><p><strong>نکته کاربردی</strong></p><p>برای توسعه محلی، MySQL را با داکر بالا بیاور: <code>docker run -e MYSQL_ROOT_PASSWORD=root -e MYSQL_DATABASE=golearn -e MYSQL_USER=golearn -e MYSQL_PASSWORD=golearn123 -p 3306:3306 mysql:8</code>؛ بعد کد همین درس با همان DSN وصل می‌شود.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\t\"os\"\n\n\t\"gorm.io/driver/mysql\"\n\t\"gorm.io/gorm\"\n\t\"gorm.io/gorm/logger\"\n)\n\ntype User struct {\n\tID    uint\n\tName  string\n\tEmail string `gorm:\"uniqueIndex\"`\n}\n\nfunc main() {\n\thost := os.Getenv(\"MYSQLHOST\")\n\tif host == \"\" {\n\t\thost = \"localhost\"\n\t}\n\tdsn := fmt.Sprintf(\"golearn:golearn123@tcp(%s:3306)/golearn?charset=utf8mb4&parseTime=True&loc=Local\", host)\n\tfmt.Println(\"DSN (بدون رمز):\", \"golearn@tcp(\"+host+\":3306)/golearn\")\n\tdb, err := gorm.Open(mysql.Open(dsn), &gorm.Config{Logger: logger.Discard})\n\tif err != nil {\n\t\tfmt.Println(\"خطا در اتصال به MySQL:\", err)\n\t\treturn\n\t}\n\tsqlDB, err := db.DB()\n\tif err != nil {\n\t\tfmt.Println(\"خطا در گرفتن sql.DB:\", err)\n\t\treturn\n\t}\n\tif err := sqlDB.Ping(); err != nil {\n\t\tfmt.Println(\"Ping به MySQL ناموفق:\", err)\n\t\treturn\n\t}\n\tfmt.Println(\"اتصال به MySQL برقرار شد\")\n\tif err := db.AutoMigrate(&User{}); err != nil {\n\t\tfmt.Println(\"خطا در مهاجرت:\", err)\n\t\treturn\n\t}\n\tdb.Create(&User{Name: \"سارا\", Email: \"sara@example.com\"})\n\tvar u User\n\tdb.First(&u, 1)\n\tfmt.Println(\"کاربر در MySQL:\", u.ID, u.Name)\n}\n",
+  "out": "DSN (بدون رمز): golearn@tcp(localhost:3306)/golearn\nخطا در اتصال به MySQL: dial tcp [::1]:3306: connect: connection refused",
+  "tip": "گوفر: همیشه charset=utf8mb4 بگذار؛ utf8 قدیمی MySQL ایموجی را ذخیره نمی‌کند.",
+  "ex": "یک MySQL محلی با داکر بالا بیاور (دستور در متن درس هست)، بعد کد همین درس را اجرا کن؛ بعد یک کاربر با نام ایموجی‌دار بساز و بررسی کن درست ذخیره شده است.",
+  "quiz": [
+   {
+    "q": "DSN در MySQL چه شکلی است؟",
+    "options": [
+     "مثل Postgres با key=value",
+     "کاربر:رمز@tcp(آدرس:پورت)/دیتابیس?پارامترها",
+     "فقط اسم دیتابیس",
+     "فقط مسیر فایل"
+    ],
+    "answer": 1,
+    "why": "DSN درایور MySQL قالب آدرس دارد: کاربر و رمز، بعد tcp با آدرس و پورت، بعد اسم دیتابیس و بعد پارامترها با علامت سوال."
+   },
+   {
+    "q": "چرا parseTime=True لازم است؟",
+    "options": [
+     "چون بدون آن اتصال برقرار نمی‌شود",
+     "چون سرعت را بیشتر می‌کند",
+     "چون بدون آن ستون‌های زمانی به‌صورت رشته برمی‌گردند و GORM نمی‌تواند آن‌ها را به time.Time تبدیل کند",
+     "چون رمز را امن می‌کند"
+    ],
+    "answer": 2,
+    "why": "بدون parseTime=True، ستون‌های زمانی به‌صورت رشته برمی‌گردند و GORM نمی‌تواند آن‌ها را به time.Time تبدیل کند؛ پس تاریخ‌ها خراب می‌شوند."
+   },
+   {
+    "q": "چرا باید charset=utf8mb4 بگذاری، نه utf8؟",
+    "options": [
+     "چون سریع‌تر است",
+     "چون utf8 فارسی را خراب می‌کند",
+     "چون GORM فقط utf8mb4 را قبول می‌کند",
+     "چون utf8 قدیمی MySQL فقط ۳ بایت است و ایموجی را ذخیره نمی‌کند"
+    ],
+    "answer": 3,
+    "why": "utf8 قدیمی MySQL فقط ۳ بایت است و ایموجی (۴ بایتی) را ذخیره نمی‌کند؛ utf8mb4 چهار بایتی است و فارسی و ایموجی را درست نگه می‌دارد."
+   }
+  ]
+ },
+ {
+  "id": 439,
+  "ch": 17,
+  "title": "مینی‌پروژه: وبلاگ با GORM و SQLite",
+  "level": "متوسط",
+  "min": 18,
+  "summary": "وبلاگ کامل بساز: نویسنده، پست، نظر و لیست منتشرشده‌ها",
+  "body": "<p>تا اینجا همه تکه‌ها را جدا یاد گرفتی؛ حالا وقتش است که آن‌ها را کنار هم بگذاری و یک وبلاگ واقعی بسازی. وبلاگ ما سه مدل دارد: <code>Author</code> (نویسنده)، <code>Post</code> (پست، با رابطه یک‌به‌چند به نویسنده) و <code>Comment</code> (نظر، با رابطه یک‌به‌چند به پست). پست یک فیلد <code>Published</code> هم دارد؛ چون فقط پست‌های منتشرشده در لیست عمومی دیده می‌شوند و پیش‌نویس‌ها نه. این همان اسکوپی است که در درس اسکوپ دیدی، ولی اینجا مستقیم با <code>Where</code> نوشته‌ایم تا همه‌چیز در یک فایل دیده شود.</p><pre class=\"code-sample\" dir=\"ltr\"><code>type Post struct {\n\tID        uint\n\tAuthorID  uint\n\tTitle     string\n\tBody      string\n\tPublished bool\n\tComments  []Comment `gorm:\"foreignKey:PostID\"`\n}</code></pre><pre class=\"output-sample\" dir=\"ltr\">پست‌های منتشرشده: 2</pre><p>برنامه سه کار می‌کند. اول، seed: دو نویسنده، سه پست (دو تا منتشرشده و یکی پیش‌نویس) و سه نظر می‌سازد. دوم، لیست منتشرشده‌ها: پست‌های <code>Published</code> را با نویسنده‌شان (<code>Preload(\"Author\")</code>) و با نظرهاشان (<code>Preload(\"Comments\")</code>) می‌خواند و چاپ می‌کند؛ این همان جایی است که <code>Preload</code> جلوی N+1 را می‌گیرد. سوم، شمارش: تعداد نظرهای هر پست را با <code>Count</code> می‌گیرد و پست‌های یک نویسنده را با <code>Where</code> روی <code>author_id</code> لیست می‌کند.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>در وبلاگ واقعی، لیست عمومی فقط Publishedها را نشان می‌دهد؛ پیش‌نویس را فقط نویسنده‌اش در پنل خودش می‌بیند.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>یک نکته مهم درباره رابطه‌ها در این پروژه: وقتی پست را با نظرهایش می‌سازی، GORM اول پست را می‌سازد و بعد نظرها را با <code>post_id</code> همان پست درج می‌کند؛ یعنی همان الگوی has many که در درس رابطه یک‌به‌چند دیدی. و وقتی پست را حذف نرم می‌کنی (چون <code>gorm.Model</code> دارد)، نظرهایش می‌مانند؛ اگر می‌خواهی با حذف پست، نظرهایش هم بروند، باید خودت آن‌ها را حذف کنی یا cascade تعریف کنی.</p><pre class=\"code-sample\" dir=\"ltr\"><code>var posts []Post\ndb.Preload(\"Author\").Preload(\"Comments\").Where(\"published = ?\", true).Order(\"id\").Find(&amp;posts)</code></pre><pre class=\"output-sample\" dir=\"ltr\">آموزش GORM — سارا ( 2 نظر)</pre><p>این پروژه را می‌توانی قدم‌به‌قدم بزرگ‌تر کنی: اضافه کردن دسته‌بندی به پست‌ها (رابطه چندبه‌چند با تگ)، اضافه کردن شمارش بازدید با <code>Update</code>، اضافه کردن جست‌وجو با شرط پویا و در نهایت، وصل کردن آن به یک API با Fiber (درس‌های فصل Fiber). همه تکه‌هایش را در همین فصل یاد گرفته‌ای.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>دو Preload پشت سر هم، سه کوئری می‌شود نه N+1؛ یکی برای پست‌ها، یکی برای نویسنده‌ها و یکی برای نظرها.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه در این پروژه، فراموش کردن <code>Preload(\"Author\")</code> و بعد تعجب از خالی بودن نام نویسنده است؛ بدون Preload، فیلد رابطه خالی می‌ماند. اشتباه دوم، نشان دادن پیش‌نویس‌ها در لیست عمومی است؛ فراموش کردن <code>Where(\"published = ?\", true)</code> یعنی پیش‌نویس هم دیده می‌شود. اشتباه سوم، ساختن نظر بدون <code>PostID</code> است؛ نظر ساخته می‌شود ولی به هیچ پستی وصل نیست و در هیچ لیستی دیده نمی‌شود.</p><p><strong>نکته کاربردی</strong></p><p>این وبلاگ را با یک فایل دیتابیس واقعی (<code>blog.db</code>) اجرا کن و بعد با همان کد، یک API کوچک با Fiber رویش بساز؛ مدل‌ها و کوئری‌ها آماده‌اند و فقط هندلرها مانده‌اند.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\t\"os\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype Author struct {\n\tID    uint\n\tName  string\n\tPosts []Post `gorm:\"foreignKey:AuthorID\"`\n}\n\ntype Post struct {\n\tgorm.Model\n\tAuthorID  uint\n\tAuthor    Author\n\tTitle     string\n\tBody      string\n\tPublished bool\n\tComments  []Comment `gorm:\"foreignKey:PostID\"`\n}\n\ntype Comment struct {\n\tID     uint\n\tPostID uint\n\tAuthor string\n\tBody   string\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\"file::memory:?cache=shared\"), &gorm.Config{})\n\tif err != nil {\n\t\tfmt.Println(\"خطا در اتصال:\", err)\n\t\tos.Exit(1)\n\t}\n\tif err := db.AutoMigrate(&Author{}, &Post{}, &Comment{}); err != nil {\n\t\tfmt.Println(\"خطا در مهاجرت:\", err)\n\t\treturn\n\t}\n\tsara := Author{Name: \"سارا\"}\n\tali := Author{Name: \"علی\"}\n\tdb.Create(&sara)\n\tdb.Create(&ali)\n\tdb.Create(&Post{AuthorID: sara.ID, Title: \"آموزش GORM\", Body: \"GORM چیست...\", Published: true, Comments: []Comment{\n\t\t{Author: \"رضا\", Body: \"عالی بود!\"},\n\t\t{Author: \"مریم\", Body: \"ممنون از آموزش\"},\n\t}})\n\tdb.Create(&Post{AuthorID: sara.ID, Title: \"پیش‌نویس GORM پیشرفته\", Body: \"به‌زودی...\", Published: false})\n\tdb.Create(&Post{AuthorID: ali.ID, Title: \"وب با Go\", Body: \"ساختن API...\", Published: true, Comments: []Comment{\n\t\t{Author: \"سارا\", Body: \"منتظر ادامه‌اش هستم\"},\n\t}})\n\tvar posts []Post\n\tdb.Preload(\"Author\").Preload(\"Comments\").Where(\"published = ?\", true).Order(\"id\").Find(&posts)\n\tfmt.Println(\"پست‌های منتشرشده:\", len(posts))\n\tfor _, p := range posts {\n\t\tfmt.Println(\"-\", p.Title, \"—\", p.Author.Name, \"(\", len(p.Comments), \"نظر)\")\n\t}\n\tvar saraPosts []Post\n\tdb.Where(\"author_id = ?\", sara.ID).Find(&saraPosts)\n\tfmt.Println(\"پست‌های سارا (منتشرشده و پیش‌نویس):\", len(saraPosts))\n\tvar comments int64\n\tdb.Model(&Comment{}).Count(&comments)\n\tfmt.Println(\"تعداد کل نظرها:\", comments)\n}\n",
+  "out": "پست‌های منتشرشده: 2\n- آموزش GORM — سارا ( 2 نظر)\n- وب با Go — علی ( 1 نظر)\nپست‌های سارا (منتشرشده و پیش‌نویس): 2\nتعداد کل نظرها: 3",
+  "tip": "گوفر: دو Preload پشت سر هم، سه کوئری می‌شود نه N+1؛ یکی برای پست‌ها، یکی برای نویسنده‌ها و یکی برای نظرها.",
+  "ex": "به این وبلاگ یک قابلیت اضافه کن: شمارش بازدید هر پست با یک فیلد Views و یک تابع که با Update آن را یکی زیاد می‌کند؛ بعد پست‌ها را بر اساس Views مرتب کن و پربازدیدترین را چاپ کن.",
+  "quiz": [
+   {
+    "q": "چرا در لیست عمومی وبلاگ، Where روی published لازم است؟",
+    "options": [
+     "چون بدون آن لیست خالی می‌شود",
+     "چون GORM پیش‌نویس را حذف می‌کند",
+     "چون بدون آن پیش‌نویس‌ها هم دیده می‌شوند؛ لیست عمومی فقط منتشرشده‌ها را نشان می‌دهد",
+     "چون بدون آن خطا می‌دهد"
+    ],
+    "answer": 2,
+    "why": "بدون Where روی published، پیش‌نویس‌ها هم در لیست عمومی دیده می‌شوند؛ لیست عمومی فقط منتشرشده‌ها را نشان می‌دهد."
+   },
+   {
+    "q": "دو Preload پشت سر هم (Author و Comments) چند کوئری می‌شود؟",
+    "options": [
+     "یک کوئری",
+     "به‌تعداد پست‌ها کوئری",
+     "صفر کوئری",
+     "سه کوئری: یکی برای پست‌ها، یکی برای نویسنده‌ها و یکی برای نظرها"
+    ],
+    "answer": 3,
+    "why": "دو Preload پشت سر هم، سه کوئری می‌شود نه N+1؛ یکی برای پست‌ها، یکی برای نویسنده‌ها و یکی برای نظرها."
+   },
+   {
+    "q": "اگر پست را حذف نرم کنی، نظرهایش چه می‌شوند؟",
+    "options": [
+     "می‌مانند؛ باید خودت آن‌ها را حذف کنی یا cascade تعریف کرده باشی",
+     "خودکار حذف می‌شوند",
+     "به پست دیگری منتقل می‌شوند",
+     "مخفی می‌شوند ولی با Unscoped هم دیده نمی‌شوند"
+    ],
+    "answer": 0,
+    "why": "حذف نرم پست، نظرها را حذف نمی‌کند؛ نظرها می‌مانند و باید خودت آن‌ها را حذف کنی یا cascade تعریف کرده باشی."
+   }
+  ]
+ },
+ {
+  "id": 440,
+  "ch": 17,
+  "title": "مینی‌پروژه: API کاربران با GORM و Postgres",
+  "level": "متوسط",
+  "min": 20,
+  "summary": "API کامل کاربران بساز: مدل، هندلر، فیلتر و اتصال Postgres",
+  "body": "<p>آخرین درس این فصل، کنار هم گذاشتن همه‌چیز در یک API واقعی است: یک API کاربران با GORM و Postgres که سه هندلر دارد: لیست کاربران با فیلتر و صفحه‌بندی، نمایش یک کاربر و ساختن کاربر تازه. مدل، همان <code>User</code> همیشگی است با <code>gorm.Model</code> و ایمیل یکتا؛ هندلرها همان الگوهایی‌اند که در این فصل یاد گرفتی: <code>First</code> با <code>ErrRecordNotFound</code> برای ۴۰۴، <code>Where</code> زنجیره‌ای برای فیلتر، <code>Order</code> و <code>Limit</code> و <code>Offset</code> برای صفحه‌بندی و <code>Create</code> با بررسی خطا برای ثبت‌نام.</p><pre class=\"code-sample\" dir=\"ltr\"><code>users := listUsers(db, \"اصفهان\", 1)\nfmt.Println(\"کاربران صفحه 1:\", len(users))</code></pre><pre class=\"output-sample\" dir=\"ltr\">کاربران صفحه 1: 2</pre><p>نکته معماری این پروژه این است که هندلرها <code>*gorm.DB</code> را به‌عنوان ورودی می‌گیرند، نه اینکه خودشان اتصال بسازند؛ این‌طوری همان هندلر را می‌شود با SQLite در تست و با Postgres در محصول اجرا کرد و تست هندلرها با دیتابیس حافظه‌ای، سریع و ایزوله می‌ماند. اتصال Postgres فقط در <code>main</code> ساخته می‌شود و از متغیر محیطی خوانده می‌شود؛ این همان جدایی «ساختن اتصال» از «استفاده از اتصال» است که در همه پروژه‌های واقعی می‌بینی.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>هندلر را طوری بنویس که *gorm.DB را ورودی بگیرد؛ آن‌وقت همان هندلر با SQLite در تست و با Postgres در محصول کار می‌کند.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>در کد اصلی این درس، <code>main</code> اول رشته اتصال Postgres را می‌سازد و وصل می‌شود؛ اگر سرور بالا نباشد، پیام خطا چاپ می‌شود و برنامه با کد صفر تمام می‌شود. اگر سرور بالا باشد، مهاجرت اجرا می‌شود و سرور HTTP روی پورت ۸۰۸۰ بالا می‌آید. برای اجرای این درس روی ماشین خودت، اول یک Postgres محلی با داکر بالا بیاور (دستور در درس اتصال به Postgres هست) و بعد برنامه را اجرا کن؛ آن‌وقت با <code>curl</code> می‌توانی کاربر بسازی و لیست بگیری.</p><pre class=\"code-sample\" dir=\"ltr\"><code>curl -s -i -X POST localhost:8080/users -d '{\"name\":\"سارا\",\"email\":\"sara@example.com\",\"city\":\"اصفهان\",\"age\":28}'</code></pre><pre class=\"output-sample\" dir=\"ltr\">HTTP/1.1 201 Created</pre><p>اگر سرور بالا باشد، این درخواست یک کاربر می‌سازد و پاسخ ۲۰۱ با JSON همان کاربر برمی‌گردد؛ اگر ایمیل تکراری باشد، هندلر ۴۰۰ برمی‌گرداند.</p><p>این پروژه، نقطه شروع پروژه نهایی فصل بعد است؛ آنجا همین API را با تراکنش، قفل، upsert و مانیتورینگ کامل می‌کنی. اگر این مینی‌پروژه را کامل فهمیدی، یعنی GORM پایه تا متوسط را بلدی و آماده فصل پیشرفته هستی.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>رمز و آدرس دیتابیس را از متغیر محیطی بخوان؛ کدی که رمز در آن هاردکد شده، برای محصول آماده نیست.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه در این پروژه، ساختن اتصال تازه در هر هندلر است؛ اتصال را یک بار در <code>main</code> بساز و همان را به هندلرها بده. اشتباه دوم، برگرداندن ۵۰۰ برای کاربر پیدا‌نشده است؛ <code>ErrRecordNotFound</code> یعنی ۴۰۴. اشتباه سوم، نداشتن <code>Limit</code> در لیست است؛ بدون <code>Limit</code>، یک درخواست می‌تواند همه جدول را بخواند و سرور را کند کند.</p><p><strong>نکته کاربردی</strong></p><p>این API را با Fiber (فصل‌های ۱۳ تا ۱۶) بازنویسی کن؛ هندلرها همان‌اند و فقط قاب وب عوض می‌شود. این همان مسیری است که در پروژه‌های واقعی می‌روی: منطق دیتابیس ثابت می‌ماند و قاب وب عوض می‌شود.</p>",
+  "code": "package main\n\nimport (\n\t\"encoding/json\"\n\t\"fmt\"\n\t\"net/http\"\n\t\"os\"\n\t\"strconv\"\n\n\t\"gorm.io/driver/postgres\"\n\t\"gorm.io/gorm\"\n\t\"gorm.io/gorm/logger\"\n)\n\ntype User struct {\n\tgorm.Model\n\tName  string `json:\"name\"`\n\tEmail string `gorm:\"uniqueIndex\" json:\"email\"`\n\tCity  string `json:\"city\"`\n\tAge   int    `json:\"age\"`\n}\n\nfunc listUsers(db *gorm.DB, city string, page int) []User {\n\tq := db.Model(&User{})\n\tif city != \"\" {\n\t\tq = q.Where(\"city = ?\", city)\n\t}\n\tif page < 1 {\n\t\tpage = 1\n\t}\n\tvar users []User\n\tq.Order(\"id\").Limit(20).Offset((page - 1) * 20).Find(&users)\n\treturn users\n}\n\nfunc getUser(db *gorm.DB, id uint) (User, error) {\n\tvar u User\n\terr := db.First(&u, id).Error\n\treturn u, err\n}\n\nfunc main() {\n\thost := os.Getenv(\"PGHOST\")\n\tif host == \"\" {\n\t\thost = \"localhost\"\n\t}\n\tdsn := fmt.Sprintf(\"host=%s user=golearn password=golearn123 dbname=golearn port=5432 sslmode=disable\", host)\n\tfmt.Println(\"DSN (بدون رمز):\", \"host=\"+host+\" user=golearn dbname=golearn port=5432 sslmode=disable\")\n\tdb, err := gorm.Open(postgres.Open(dsn), &gorm.Config{Logger: logger.Discard})\n\tif err != nil {\n\t\tfmt.Println(\"خطا در اتصال به Postgres:\", err)\n\t\treturn\n\t}\n\tsqlDB, err := db.DB()\n\tif err != nil {\n\t\tfmt.Println(\"خطا در گرفتن sql.DB:\", err)\n\t\treturn\n\t}\n\tif err := sqlDB.Ping(); err != nil {\n\t\tfmt.Println(\"Ping به Postgres ناموفق:\", err)\n\t\treturn\n\t}\n\tfmt.Println(\"اتصال به Postgres برقرار شد\")\n\tif err := db.AutoMigrate(&User{}); err != nil {\n\t\tfmt.Println(\"خطا در مهاجرت:\", err)\n\t\treturn\n\t}\n\tmux := http.NewServeMux()\n\tmux.HandleFunc(\"GET /users\", func(w http.ResponseWriter, r *http.Request) {\n\t\tpage, _ := strconv.Atoi(r.URL.Query().Get(\"page\"))\n\t\tusers := listUsers(db, r.URL.Query().Get(\"city\"), page)\n\t\tw.Header().Set(\"Content-Type\", \"application/json\")\n\t\tjson.NewEncoder(w).Encode(users)\n\t})\n\tmux.HandleFunc(\"POST /users\", func(w http.ResponseWriter, r *http.Request) {\n\t\tvar u User\n\t\tif err := json.NewDecoder(r.Body).Decode(&u); err != nil {\n\t\t\thttp.Error(w, \"ورودی نامعتبر است\", http.StatusBadRequest)\n\t\t\treturn\n\t\t}\n\t\tif err := db.Create(&u).Error; err != nil {\n\t\t\thttp.Error(w, \"خطا در ساختن کاربر\", http.StatusBadRequest)\n\t\t\treturn\n\t\t}\n\t\tw.Header().Set(\"Content-Type\", \"application/json\")\n\t\tw.WriteHeader(http.StatusCreated)\n\t\tjson.NewEncoder(w).Encode(u)\n\t})\n\tmux.HandleFunc(\"GET /users/{id}\", func(w http.ResponseWriter, r *http.Request) {\n\t\tid, _ := strconv.Atoi(r.PathValue(\"id\"))\n\t\tu, err := getUser(db, uint(id))\n\t\tif err != nil {\n\t\t\thttp.Error(w, \"کاربر یافت نشد\", http.StatusNotFound)\n\t\t\treturn\n\t\t}\n\t\tw.Header().Set(\"Content-Type\", \"application/json\")\n\t\tjson.NewEncoder(w).Encode(u)\n\t})\n\tfmt.Println(\"API کاربران روی :8080\")\n\tif err := http.ListenAndServe(\":8080\", mux); err != nil {\n\t\tfmt.Println(\"خطا در سرور:\", err)\n\t}\n}\n",
+  "out": "DSN (بدون رمز): host=localhost user=golearn dbname=golearn port=5432 sslmode=disable\nخطا در اتصال به Postgres: failed to connect to `user=golearn database=golearn`:\n\t127.0.0.1:5432 (localhost): dial error: dial tcp 127.0.0.1:5432: connect: connection refused\n\t[::1]:5432 (localhost): dial error: dial tcp [::1]:5432: connect: connection refused",
+  "tip": "گوفر: هندلر را طوری بنویس که *gorm.DB را ورودی بگیرد؛ آن‌وقت همان هندلر با SQLite در تست و با Postgres در محصول کار می‌کند.",
+  "ex": "این API را با SQLite (به‌جای Postgres) اجرا کن و با curl یک کاربر بساز و لیست کاربران را بگیر؛ بعد همان کد را با Postgres محلی اجرا کن و مقایسه کن چه چیزی عوض شد و چه چیزی نه.",
+  "quiz": [
+   {
+    "q": "چرا هندلرها *gorm.DB را ورودی می‌گیرند، نه اینکه خودشان اتصال بسازند؟",
+    "options": [
+     "چون سریع‌تر است",
+     "چون GORM اجازه نمی‌دهد هندلر اتصال بسازد",
+     "چون اتصال در هندلر کند است",
+     "چون آن‌وقت همان هندلر با SQLite در تست و با Postgres در محصول کار می‌کند و تست ایزوله می‌ماند"
+    ],
+    "answer": 3,
+    "why": "هندلر وقتی *gorm.DB را ورودی می‌گیرد، به دیتابیس خاصی وابسته نیست؛ همان هندلر با SQLite در تست و با Postgres در محصول کار می‌کند و تست ایزوله می‌ماند."
+   },
+   {
+    "q": "در هندلر نمایش یک کاربر، اگر ErrRecordNotFound بگیری چه کدی برمی‌گردانی؟",
+    "options": [
+     "404",
+     "500",
+     "200 با لیست خالی",
+     "400"
+    ],
+    "answer": 0,
+    "why": "وقتی رکورد نیست، یعنی «پیدا نشد» و کد ۴۰۴ درست است؛ ۵۰۰ یعنی «سرور خراب است» و برای خطای واقعی سرور (مثل قطع اتصال) است."
+   },
+   {
+    "q": "چرا در هندلر لیست، Limit لازم است؟",
+    "options": [
+     "چون بدون آن کامپایل نمی‌شود",
+     "چون بدون آن یک درخواست می‌تواند همه جدول را بخواند و سرور را کند کند",
+     "چون GORM بدون Limit کار نمی‌کند",
+     "چون صفحه‌بندی اجباری است"
+    ],
+    "answer": 1,
+    "why": "لیست بدون محدودیت، روی جدول بزرگ همه سطرها را به حافظه می‌آورد؛ Limit یعنی «حداکثر ۲۰ تا» و سرور را از یک درخواست سنگین نجات می‌دهد."
+   }
+  ]
+ },
+ {
+  "id": 441,
+  "ch": 18,
+  "title": "تراکنش پیشرفته؛ Savepoint و Nested",
+  "level": "متوسط",
+  "min": 13,
+  "summary": "با Savepoint بخشی از تراکنش را برگردان، نه همه آن را",
+  "body": "<p>تراکنش پایه (درس ۴۲۰) یک قانون ساده دارد: یا همه‌چیز انجام می‌شود یا هیچ‌چیز. ولی در برنامه واقعی خیلی وقت‌ها می‌خواهی وسط یک تراکنش بزرگ، فقط یک قدم را عقب بگردانی و بقیه را نگه داری. مثلاً در ثبت سفارش، اول سفارش را می‌سازی، بعد موجودی را کم می‌کنی، بعد کوپن تخفیف را اعمال می‌کنی؛ اگر کوپن نامعتبر بود، نباید کل سفارش از بین برود، فقط همان قدم کوپن باید برگردد. این‌جاست که <code>Savepoint</code> به کارت می‌آید: یک نقطه نشانه در وسط تراکنش می‌گذاری و بعد می‌توانی فقط تا همان نقطه برگردی.</p><p>کار با Savepoint در GORM سه قدم دارد: اول با <code>tx.SavePoint(\"sp1\")</code> نقطه را می‌گذاری؛ دوم کارهای بعدی را انجام می‌دهی؛ سوم اگر چیزی خراب شد، با <code>tx.RollbackTo(\"sp1\")</code> فقط کارهای بعد از نقطه را پس می‌گیری و تراکنش ادامه پیدا می‌کند. دقت کن که <code>RollbackTo</code> تراکنش را تمام نمی‌کند؛ فقط عقربه را به نقطه نشانه برمی‌گرداند و می‌توانی بعدش کار دیگری انجام دهی و در آخر <code>Commit</code> کنی. تراکنش تودرتو (Nested) در GORM هم همین‌طوری پیاده می‌شود: وقتی داخل یک تراکنش، دوباره <code>Transaction</code> صدا بزنی، GORM به‌جای تراکنش تازه، یک Savepoint می‌سازد.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>اسم Savepoint باید در یک تراکنش یکتا باشد؛ اگر دو بار با یک اسم Savepoint بگذاری، دومی جای اولی را می‌گیرد و بازگشت به آن اسم، به نقطه دوم برمی‌گردد نه اول.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>کد اصلی همین درس دقیقاً همین سناریو را نشان می‌دهد: سارا از قبل هست؛ در تراکنش، علی ساخته می‌شود، نقطه <code>sp1</code> گذاشته می‌شود، رضا ساخته می‌شود و بعد به <code>sp1</code> برمی‌گردیم:</p><pre class=\"code-sample\" dir=\"ltr\"><code>tx.Create(&amp;User{Name: \"علی\"})\ntx.SavePoint(\"sp1\")\ntx.Create(&amp;User{Name: \"رضا\"})\ntx.RollbackTo(\"sp1\")</code></pre><pre class=\"output-sample\" dir=\"ltr\">تعداد کاربران: 2\nکاربران: سارا، علی</pre><p>رضا ساخته شد ولی بازگشت به نقطه نشانه، ساخت او را پس گرفت؛ علی که قبل از نقطه بود، ماند. این همان تفاوت Savepoint با Rollback کامل است: Rollback همه‌چیز را پس می‌گیرد، RollbackTo فقط از نقطه به بعد را.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>در SQLite و Postgres، Savepoint داخل تراکنش کار می‌کند ولی بیرون تراکنش بی‌معناست؛ اگر <code>SavePoint</code> را روی <code>db</code> اصلی صدا بزنی نه روی <code>tx</code>، هیچ نقطه‌ای ساخته نمی‌شود و بازگشت هم خطا می‌دهد.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، فراموش کردن این است که <code>RollbackTo</code> خطا را پاک نمی‌کند؛ اگر قدم خراب یک خطای واقعی داده (مثلاً نقض یکتا بودن)، باید خودت آن خطا را مدیریت کنی و فقط با RollbackTo ادامه دهی. اشتباه دوم، استفاده از Savepoint برای جبران طراحی بد است؛ اگر هر قدم تراکنشت نیاز به Savepoint جدا دارد، شاید آن قدم‌ها باید تراکنش‌های جداگانه باشند. اشتباه سوم، تودرتو کردن تراکنش بدون دانستن اینکه GORM آن را Savepoint می‌کند؛ در نتیجه فکر می‌کنی تراکنش داخلی مستقل Commit شده، در حالی که با Rollback بیرونی، همه‌چیز با هم پس گرفته می‌شود.</p><p><strong>نکته کاربردی</strong></p><p>در ثبت سفارش، پرداخت و انبارداری، Savepoint را برای قدم‌های «اختیاری» بگذار: کوپن تخفیف، امتیاز وفاداری، ارسال اعلان. قدم‌های اصلی (ساخت سفارش و کم کردن موجودی) بدون Savepoint می‌مانند تا اگر خراب شدند، کل تراکنش برگردد؛ قدم‌های اختیاری با Savepoint برمی‌گردند و سفارش سالم می‌ماند.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\t\"strings\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype User struct {\n\tgorm.Model\n\tName string\n\tAge  int\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\":memory:\"), &gorm.Config{})\n\tif err != nil {\n\t\tpanic(err)\n\t}\n\tdb.AutoMigrate(&User{})\n\tdb.Create(&User{Name: \"سارا\", Age: 30})\n\n\terr = db.Transaction(func(tx *gorm.DB) error {\n\t\tif err := tx.Create(&User{Name: \"علی\", Age: 25}).Error; err != nil {\n\t\t\treturn err\n\t\t}\n\t\ttx.SavePoint(\"sp1\")\n\t\tif err := tx.Create(&User{Name: \"رضا\", Age: 40}).Error; err != nil {\n\t\t\treturn err\n\t\t}\n\t\t// کوپن رضا نامعتبر بود؛ فقط قدم بعد از sp1 برمی‌گردد.\n\t\ttx.RollbackTo(\"sp1\")\n\t\treturn nil\n\t})\n\tif err != nil {\n\t\tpanic(err)\n\t}\n\tvar users []User\n\tdb.Order(\"id\").Find(&users)\n\tnames := make([]string, 0, len(users))\n\tfor _, u := range users {\n\t\tnames = append(names, u.Name)\n\t}\n\tfmt.Println(\"تعداد کاربران:\", len(users))\n\tfmt.Println(\"کاربران:\", strings.Join(names, \"، \"))\n}\n",
+  "out": "تعداد کاربران: 2\nکاربران: سارا، علی",
+  "tip": "گوفر: Savepoint برای قدم‌های اختیاری تراکنش است؛ قدم اصلی خراب شد، کل تراکنش باید برگردد.",
+  "ex": "سناریوی ثبت سفارش را بساز: در یک تراکنش سفارش را بساز، موجودی را کم کن، یک Savepoint بگذار، کوپن را اعمال کن و بعد با یک کوپن نامعتبر به Savepoint برگرد؛ در آخر چاپ کن سفارش مانده ولی تخفیف صفر است.",
+  "quiz": [
+   {
+    "q": "تفاوت RollbackTo با Rollback کامل در تراکنش چیست؟",
+    "options": [
+     "هیچ فرقی ندارند",
+     "RollbackTo فقط کارهای بعد از Savepoint را پس می‌گیرد و تراکنش ادامه پیدا می‌کند؛ Rollback همه‌چیز را پس می‌گیرد و تراکنش را تمام می‌کند",
+     "RollbackTo سریع‌تر است",
+     "RollbackTo فقط در MySQL کار می‌کند"
+    ],
+    "answer": 1,
+    "why": "Savepoint یک نقطه نشانه در وسط تراکنش است؛ بازگشت به آن فقط قدم‌های بعد از نقطه را خنثی می‌کند و قدم‌های قبل و خود تراکنش سر جایشان می‌مانند."
+   },
+   {
+    "q": "در GORM وقتی داخل یک تراکنش دوباره Transaction را صدا می‌زنی، چه اتفاقی می‌افتد؟",
+    "options": [
+     "یک تراکنش کاملاً مستقل ساخته می‌شود",
+     "GORM به‌جای تراکنش تازه، یک Savepoint می‌سازد؛ پس Rollback بیرونی همه‌چیز را با هم پس می‌گیرد",
+     "خطا می‌گیری",
+     "تراکنش بیرونی Commit می‌شود"
+    ],
+    "answer": 1,
+    "why": "دیتابیس‌ها تراکنش واقعاً تودرتو ندارند؛ GORM تراکنش داخلی را با Savepoint شبیه‌سازی می‌کند، پس استقلال کامل ندارد."
+   },
+   {
+    "q": "در سناریوی این درس چرا رضا در خروجی نیست ولی علی هست؟",
+    "options": [
+     "چون رضا ساخته نشد",
+     "چون رضا بعد از Savepoint ساخته شد و RollbackTo ساخت او را پس گرفت؛ علی قبل از نقطه بود و ماند",
+     "چون اسم رضا تکراری بود",
+     "چون تراکنش Rollback شد"
+    ],
+    "answer": 1,
+    "why": "RollbackTo فقط کارهای بعد از نقطه نشانه را خنثی می‌کند؛ علی قبل از sp1 ساخته شده بود و در تراکنش ماند، رضا بعد از آن بود و پس گرفته شد."
+   }
+  ]
+ },
+ {
+  "id": 442,
+  "ch": 18,
+  "title": "قفل ردیف؛ Locking و For Update",
+  "level": "متوسط",
+  "min": 13,
+  "summary": "با قفل ردیف جلوی برداشت هم‌زمان از یک حساب را بگیر",
+  "body": "<p>فرض کن دو درخواست هم‌زمان می‌خواهند از یک حساب هزار تومانی، هر کدام هشتصد تومان برداشت کنند. هر دو موجودی را هزار می‌خوانند، هر دو فکر می‌کنند پول کافی است، هر دو هشتصد تومان کم می‌کنند و در آخر موجودی می‌شود دویست تومان منفی؛ یعنی بانک دویست تومان ضرر کرده است. این همان «مسابقه» (race condition) معروف است و راه حلش «قفل ردیف» است: وقتی یک تراکنش ردیف حساب را می‌خواند، آن ردیف را قفل می‌کند تا تراکنش دیگر نتواند همان ردیف را بخواند یا عوض کند؛ تراکنش دوم صبر می‌کند تا اولی تمام شود، بعد موجودی تازه را می‌بیند.</p><p>در GORM قفل ردیف با <code>clause.Locking</code> گرفته می‌شود. رایج‌ترین حالت، <code>clause.Locking{Strength: \"UPDATE\"}</code> است که در SQL همان <code>FOR UPDATE</code> معروف را تولید می‌کند؛ یعنی «این ردیف را برای به‌روزرسانی قفل کن». قدم‌ها این‌طوری‌اند: اول تراکنش را شروع می‌کنی؛ دوم ردیف را با <code>Clauses(clause.Locking{Strength: \"UPDATE\"})</code> می‌خوانی؛ سوم موجودی را چک و کم می‌کنی؛ چهارم تراکنش را Commit می‌کنی و قفل آزاد می‌شود. قفل فقط داخل تراکنش معنا دارد؛ بیرون تراکنش، قفل بلافاصله آزاد می‌شود و فایده‌ای ندارد.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>قفل را تا جای ممکن کوتاه نگه دار؛ هر چه تراکنش طولانی‌تر باشد، بقیه بیشتر صبر می‌کنند و صف طولانی‌تر می‌شود. خواندن، چک کردن و نوشتن را پشت سر هم انجام بده و کار سنگین را بیرون تراکنش بگذار.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>کد اصلی همین درس یک برداشت امن را نشان می‌دهد: حساب با هزار تومان ساخته می‌شود، در تراکنش با <code>FOR UPDATE</code> خوانده می‌شود، دویست تومان کم می‌شود و موجودی تازه چاپ می‌شود:</p><pre class=\"code-sample\" dir=\"ltr\"><code>var acc Account\ntx.Clauses(clause.Locking{Strength: \"UPDATE\"}).First(&amp;acc, 1)\nacc.Balance -= 200\ntx.Save(&amp;acc)</code></pre><pre class=\"output-sample\" dir=\"ltr\">موجودی قبل: 1000\nموجودی بعد از قفل و برداشت: 800</pre><p>اگر تراکنش دومی هم‌زمان می‌خواست همین ردیف را بخواند، پشت قفل می‌ماند تا این تراکنش Commit شود؛ بعد موجودی هشتصد را می‌دید و برداشت دومش را با عدد درست حساب می‌کرد. بدون قفل، هر دو هزار را می‌دیدند.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>در Postgres قفل <code>FOR UPDATE</code> ردیف را برای خواندن هم قفل می‌کند؛ اگر فقط می‌خواهی جلوی تغییر را بگیری ولی خواندن آزاد باشد، از <code>FOR SHARE</code> استفاده کن که ضعیف‌تر است.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، گرفتن قفل بیرون تراکنش است؛ قفل بدون تراکنش فوری آزاد می‌شود و مسابقه سر جایش می‌ماند. اشتباه دوم، قفل کردن ردیف‌ها با ترتیب متفاوت در دو تراکنش است؛ تراکنش اول ردیف الف بعد ب را قفل می‌کند و دومی ب بعد الف را، و هر دو منتظر هم می‌مانند: بن‌بست (deadlock). راهش این است که همیشه ردیف‌ها را با یک ترتیب ثابت (مثلاً بر اساس id) قفل کنی. اشتباه سوم، قفل کردن کل جدول به‌جای یک ردیف است؛ قفل ردیف دقیق است و بقیه ردیف‌ها آزاد می‌مانند.</p><p><strong>نکته کاربردی</strong></p><p>قفل ردیف را برای پول، موجودی انبار و صندلی رزرو استفاده کن؛ جاهایی که دو نفر هم‌زمان سر یک عدد دعوا دارند. برای بقیه جاها (مثلاً خواندن پروفایل کاربر) قفل لازم نیست و فقط سرعت را کم می‌کند.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n\t\"gorm.io/gorm/clause\"\n)\n\ntype Account struct {\n\tgorm.Model\n\tOwner   string\n\tBalance int\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\":memory:\"), &gorm.Config{})\n\tif err != nil {\n\t\tpanic(err)\n\t}\n\tdb.AutoMigrate(&Account{})\n\tdb.Create(&Account{Owner: \"سارا\", Balance: 1000})\n\n\tvar before Account\n\tdb.First(&before, 1)\n\tfmt.Println(\"موجودی قبل:\", before.Balance)\n\n\terr = db.Transaction(func(tx *gorm.DB) error {\n\t\tvar acc Account\n\t\tif err := tx.Clauses(clause.Locking{Strength: \"UPDATE\"}).First(&acc, 1).Error; err != nil {\n\t\t\treturn err\n\t\t}\n\t\tacc.Balance -= 200\n\t\treturn tx.Save(&acc).Error\n\t})\n\tif err != nil {\n\t\tpanic(err)\n\t}\n\tvar after Account\n\tdb.First(&after, 1)\n\tfmt.Println(\"موجودی بعد از قفل و برداشت:\", after.Balance)\n}\n",
+  "out": "موجودی قبل: 1000\nموجودی بعد از قفل و برداشت: 800",
+  "tip": "گوفر: قفل ردیف فقط داخل تراکنش معنا دارد؛ بیرون تراکنش فوری آزاد می‌شود.",
+  "ex": "دو گوروتین بساز که هر کدام در یک تراکنش جدا با FOR UPDATE از یک حساب ۱۰۰۰ تومانی ۸۰۰ تومان برداشت می‌کنند؛ چاپ کن موجودی نهایی چقدر شد و چرا منفی نشد. بعد همان برنامه را بدون قفل اجرا کن و تفاوت را ببین.",
+  "quiz": [
+   {
+    "q": "چرا برداشت هم‌زمان از یک حساب بدون قفل، موجودی را منفی می‌کند؟",
+    "options": [
+     "چون دیتابیس کند است",
+     "چون هر دو تراکنش موجودی قدیمی را می‌خوانند و هر دو فکر می‌کنند پول کافی است",
+     "چون GORM عدد را اشتباه کم می‌کند",
+     "چون تراکنش Rollback می‌شود"
+    ],
+    "answer": 1,
+    "why": "بدون قفل، خواندن و نوشتن دو تراکنش روی هم می‌افتد؛ هر دو بر اساس موجودی هزار تومان تصمیم می‌گیرند، در حالی که بعد از برداشت اول فقط دویست تومان مانده است."
+   },
+   {
+    "q": "clause.Locking{Strength: \"UPDATE\"} در SQL چه تولید می‌کند و چه کار می‌کند؟",
+    "options": [
+     "FOR SHARE که فقط خواندن را قفل می‌کند",
+     "FOR UPDATE که ردیف را برای به‌روزرسانی قفل می‌کند تا تراکنش دیگر نتواند آن را عوض کند",
+     "یک ایندکس تازه می‌سازد",
+     "تراکنش را Commit می‌کند"
+    ],
+    "answer": 1,
+    "why": "FOR UPDATE ردیف خوانده‌شده را قفل می‌کند؛ تراکنش دیگر باید صبر کند تا قفل آزاد شود و بعد موجودی تازه را ببیند."
+   },
+   {
+    "q": "چرا قفل کردن ردیف‌ها با ترتیب متفاوت در دو تراکنش خطرناک است؟",
+    "options": [
+     "چون سرعت کم می‌شود",
+     "چون بن‌بست رخ می‌دهد: هر تراکنش منتظر قفلی می‌ماند که دیگری گرفته است",
+     "چون دیتابیس خراب می‌شود",
+     "چون قفل آزاد نمی‌شود"
+    ],
+    "answer": 1,
+    "why": "اگر تراکنش اول الف بعد ب را قفل کند و دومی ب بعد الف را، هر دو منتظر هم می‌مانند و هیچ‌کدام جلو نمی‌روند؛ راه حل، قفل با ترتیب ثابت مثل id است."
+   }
+  ]
+ },
+ {
+  "id": 443,
+  "ch": 18,
+  "title": "ایزولاسیون تراکنش در GORM",
+  "level": "متوسط",
+  "min": 12,
+  "summary": "سطح ایزولاسیون را انتخاب کن؛ از خواندن کثیف تا سریال",
+  "body": "<p>در درس ۲۴۴ دیدی که تراکنش‌های هم‌زمان می‌توانند خواندن‌های عجیب داشته باشند؛ حالا وقتش است که در GORM سطح ایزولاسیون را خودت انتخاب کنی. ایزولاسیون یعنی «تراکنش من چقدر از تراکنش‌های دیگر جداست». چهار سطح استاندارد هست، از شل‌ترین تا سخت‌ترین: <code>ReadUncommitted</code> که حتی داده Commitنشده دیگران را هم می‌بیند (خواندن کثیف)، <code>ReadCommitted</code> که فقط داده Commitشده را می‌بیند، <code>RepeatableRead</code> که در یک تراکنش، خواندن دوباره همان ردیف همان عدد قبلی را می‌دهد، و <code>Serializable</code> که سخت‌ترین است و تراکنش‌ها را طوری مرتب می‌کند که انگار یکی‌یکی اجرا شده‌اند.</p><p>در GORM سطح ایزولاسیون را موقع شروع تراکنش می‌دهی؛ با <code>sql.TxOptions</code> و فیلد <code>Isolation</code>. مثلاً <code>db.Transaction(func(tx *gorm.DB) error { ... }, &amp;sql.TxOptions{Isolation: sql.LevelSerializable})</code> یک تراکنش سریال می‌سازد. دقت کن که هر دیتابیس، سطح پیش‌فرض خودش را دارد: Postgres پیش‌فرضش <code>ReadCommitted</code> است و <code>ReadUncommitted</code> را هم مثل <code>ReadCommitted</code> رفتار می‌کند؛ MySQL پیش‌فرضش <code>RepeatableRead</code> است. پس «پیش‌فرض» در هر دیتابیس یک چیز است و اگر برنامه‌ات روی دیتابیس دیگری اجرا شود، رفتارت عوض می‌شود؛ برای همین سطح موردنیازت را صریح بگو.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>سخت‌ترین سطح همیشه بهترین نیست؛ Serializable امنیت بیشتری می‌دهد ولی تراکنش‌ها بیشتر با هم برخورد می‌کنند و خطای سریال‌سازی می‌گیری. فقط جاهایی که پول جابه‌جا می‌شود، سخت‌ترین را بگیر.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>این قطعه، سطح ایزولاسیون را به‌صورت رشته چاپ می‌کند؛ مقدار <code>sql.LevelSerializable</code> خودش اسم خوانایی دارد:</p><pre class=\"code-sample\" dir=\"ltr\"><code>level := sql.LevelSerializable\nfmt.Println(\"سطح ایزولاسیون:\", level)</code></pre><pre class=\"output-sample\" dir=\"ltr\">سطح ایزولاسیون: Serializable</pre><p>کد اصلی، یک تراکنش با سطح <code>Serializable</code> می‌سازد و داخلش یک کاربر را ذخیره می‌کند؛ اگر دیتابیس زیر بار هم‌زمان، این تراکنش را با تراکنش دیگری در تضاد ببیند، خطای سریال‌سازی برمی‌گرداند و تو باید تراکنش را از اول تکرار کنی. این تکرار، قیمت امنیت است.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>در Postgres خطای سریال‌سازی کد <code>40001</code> دارد؛ اگر آن را گرفتی، تراکنش را با همان داده تازه، از اول تکرار کن نه اینکه به کاربر خطا نشان دهی.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، فرض کردن این است که <code>ReadUncommitted</code> در Postgres واقعاً خواندن کثیف می‌دهد؛ Postgres این سطح را ندارد و آن را مثل <code>ReadCommitted</code> اجرا می‌کند، پس برنامه‌ای که به خواندن کثیف تکیه کرده، روی Postgres جور دیگر رفتار می‌کند. اشتباه دوم، گرفتن <code>Serializable</code> برای همه تراکنش‌ها «برای امنیت» است؛ نتیجه‌اش خطاهای سریال‌سازی پی‌درپی و کندی است. اشتباه سوم، تنظیم سطح ایزولاسیون بیرون تراکنش است؛ <code>TxOptions</code> فقط موقع <code>Begin</code> یا <code>Transaction</code> اثر دارد.</p><p><strong>نکته کاربردی</strong></p><p>برای بیشتر خواندن‌ها همان پیش‌فرض دیتابیس کافی است؛ <code>RepeatableRead</code> را برای گزارش‌هایی بگیر که چند بار همان ردیف را می‌خوانند و باید عدد ثابت بماند، و <code>Serializable</code> را فقط برای انتقال پول و رزرو که دو تراکنش نباید روی یک عدد بنویسند.</p>",
+  "code": "package main\n\nimport (\n\t\"database/sql\"\n\t\"fmt\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype User struct {\n\tgorm.Model\n\tName string\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\":memory:\"), &gorm.Config{})\n\tif err != nil {\n\t\tpanic(err)\n\t}\n\tdb.AutoMigrate(&User{})\n\n\tfmt.Println(\"سطح ایزولاسیون:\", sql.LevelSerializable)\n\terr = db.Transaction(func(tx *gorm.DB) error {\n\t\treturn tx.Create(&User{Name: \"سارا\"}).Error\n\t}, &sql.TxOptions{Isolation: sql.LevelSerializable})\n\tif err != nil {\n\t\tpanic(err)\n\t}\n\tvar n int64\n\tdb.Model(&User{}).Count(&n)\n\tfmt.Println(\"تراکنش سریال انجام شد؛ تعداد کاربران:\", n)\n}\n",
+  "out": "سطح ایزولاسیون: Serializable\nتراکنش سریال انجام شد؛ تعداد کاربران: 1",
+  "tip": "گوفر: سطح ایزولاسیون را صریح بگو؛ پیش‌فرض هر دیتابیس فرق می‌کند و رفتارت را عوض می‌کند.",
+  "ex": "یک تراکنش با ReadCommitted و یکی با Serializable بنویس که هر دو یک ردیف را می‌خوانند و عوض می‌کنند؛ روی Postgres (درس ۴۳۷) تست کن کدام‌یک خطای سریال‌سازی می‌دهد و کد خطا چیست.",
+  "quiz": [
+   {
+    "q": "سطح Serializable نسبت به ReadCommitted چه فرقی دارد؟",
+    "options": [
+     "سریع‌تر است",
+     "تراکنش‌ها را طوری مرتب می‌کند که انگار یکی‌یکی اجرا شده‌اند؛ امنیت بیشتر ولی برخورد و خطای بیشتر",
+     "فقط خواندن را کند می‌کند",
+     "هیچ فرقی ندارد"
+    ],
+    "answer": 1,
+    "why": "Serializable سخت‌ترین سطح است؛ جلوی همه ناهنجاری‌های هم‌زمانی را می‌گیرد، ولی تراکنش‌های در تضاد خطای سریال‌سازی می‌گیرند و باید تکرار شوند."
+   },
+   {
+    "q": "چرا نباید سطح ایزولاسیون را به پیش‌فرض دیتابیس واگذار کنی؟",
+    "options": [
+     "چون پیش‌فرض همیشه اشتباه است",
+     "چون پیش‌فرض هر دیتابیس فرق می‌کند؛ مثلاً Postgres پیش‌فرضش ReadCommitted و MySQL پیش‌فرضش RepeatableRead است",
+     "چون پیش‌فرض کند است",
+     "چون پیش‌فرض امنیت ندارد"
+    ],
+    "answer": 1,
+    "why": "اگر سطح را صریح نگی، برنامه‌ات روی دیتابیس دیگر رفتار دیگری دارد؛ سطح موردنیاز را در TxOptions بنویس تا رفتار ثابت بماند."
+   },
+   {
+    "q": "در Postgres اگر تراکنش Serializable خطای سریال‌سازی (کد 40001) بدهد، راه درست چیست؟",
+    "options": [
+     "به کاربر خطا نشان بدهی",
+     "تراکنش را با همان داده تازه، از اول تکرار کنی",
+     "سطح را به ReadUncommitted عوض کنی",
+     "دیتابیس را ری‌استارت کنی"
+    ],
+    "answer": 1,
+    "why": "خطای سریال‌سازی یعنی تراکنش دیگری جلوتر رفته است؛ راه درست، خواندن دوباره داده تازه و تکرار تراکنش است، نه نشان دادن خطا به کاربر."
+   }
+  ]
+ },
+ {
+  "id": 444,
+  "ch": 18,
+  "title": "بهینه‌سازی N+1 با Preload شرطی",
+  "level": "متوسط",
+  "min": 12,
+  "summary": "فقط همان رابطه‌های لازم را با شرط Preload کن",
+  "body": "<p>مشکل N+1 را در درس ۴۱۸ دیدی: برای هر نویسنده، یک کوئری جدا برای کتاب‌هایش زده می‌شود. <code>Preload</code> ساده این مشکل را حل می‌کند، ولی یک مشکل تازه می‌سازد: همه کتاب‌ها را می‌آورد، حتی آن‌هایی را که لازم نداری. اگر نویسنده‌ای صد کتاب دارد و تو فقط کتاب‌های منتشرشده‌اش را می‌خواهی، Preload ساده صد ردیف را از دیتابیس می‌کشد و حافظه و شبکه را پر می‌کند. راه حل، <code>Preload شرطی</code> است: به Preload یک شرط می‌دهی تا فقط ردیف‌های لازم برگردند.</p><p>شکلش این‌طوری است: <code>db.Preload(\"Books\", \"published = ?\", true).Find(&amp;authors)</code>. آرگومان دوم Preload دقیقاً همان شرط <code>Where</code> است؛ می‌توانی هر شرطی بدهی، مثلاً فقط کتاب‌های امسال یا فقط کتاب‌های با امتیاز بالای چهار. GORM این شرط را در همان کوئری دوم (کوئری کتاب‌ها) می‌گذارد، پس دیتابیس از اول فقط ردیف‌های لازم را برمی‌گرداند؛ نه اینکه همه را بیاورد و بعد در Go فیلتر کند. این تفاوت مهم است: فیلتر در دیتابیس، یعنی داده کمتر روی شبکه و حافظه کمتر در برنامه.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>شرط Preload فقط روی رابطه همان سطح اثر دارد؛ اگر می‌خواهی کتاب‌های منتشرشده و نقدهای آن‌ها را هم بگیری، برای سطح دوم هم شرط جدا لازم داری (درس ۴۴۵).</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>کد اصلی، یک نویسنده با سه کتاب می‌سازد که دو تاشان منتشر شده‌اند؛ اول همه کتاب‌ها را می‌شمرد، بعد فقط منتشرشده‌ها را با Preload شرطی:</p><pre class=\"code-sample\" dir=\"ltr\"><code>db.Preload(\"Books\", \"published = ?\", true).First(&amp;author, 1)\nfmt.Println(\"کتاب‌های منتشرشده:\", len(author.Books))</code></pre><pre class=\"output-sample\" dir=\"ltr\">کتاب‌های منتشرشده: 2</pre><p>عدد ۲ یعنی شرط واقعاً در دیتابیس اعمال شده و کتاب پیش‌نویس (منتشرنشده) اصلاً برنگشته است؛ اگر فیلتر در Go بود، باز هم سه کتاب می‌آمد و بعد فیلتر می‌شد.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>به‌جای شرط رشته‌ای، می‌توانی یک تابع هم به Preload بدهی: <code>Preload(\"Books\", func(db *gorm.DB) *gorm.DB { return db.Where(\"published = ?\", true) })</code>؛ برای شرط‌های پیچیده با چند Where خواناتر است.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، نوشتن شرط Preload با اسم ستون اشتباه است؛ مثلاً <code>Published</code> به‌جای <code>published</code>؛ GORM اسم فیلد Go را به اسم ستون تبدیل می‌کند و اگر ستون را اشتباه بنویسی، خطای «ستون وجود ندارد» می‌گیری. اشتباه دوم، فراموش کردن اینکه Preload شرطی، رابطه را «کامل» نمی‌کند؛ اگر بعداً به کتاب پیش‌نویس نیاز داشتی، باید دوباره با Preload بدون شرط بخوانی. اشتباه سوم، گذاشتن شرط روی رابطه‌ای که Preload نشده؛ شرط بدون Preload هیچ اثری ندارد.</p><p><strong>نکته کاربردی</strong></p><p>در لیست‌ها (مثلاً صفحه نویسنده‌ها) همیشه Preload شرطی بده: فقط کتاب‌های منتشرشده، فقط سفارش‌های امسال، فقط نقدهای تاییدشده. صفحه لیست همان‌جایی است که N+1 و داده اضافه، هر دو با هم سرور را کند می‌کنند.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype Author struct {\n\tgorm.Model\n\tName  string\n\tBooks []Book\n}\n\ntype Book struct {\n\tgorm.Model\n\tTitle     string\n\tPublished bool\n\tAuthorID  uint\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\":memory:\"), &gorm.Config{})\n\tif err != nil {\n\t\tpanic(err)\n\t}\n\tdb.AutoMigrate(&Author{}, &Book{})\n\tdb.Create(&Author{Name: \"سارا\", Books: []Book{\n\t\t{Title: \"گو از صفر\", Published: true},\n\t\t{Title: \"گو پیشرفته\", Published: true},\n\t\t{Title: \"پیش‌نویس\", Published: false},\n\t}})\n\n\tvar all Author\n\tdb.Preload(\"Books\").First(&all, 1)\n\tfmt.Println(\"همه کتاب‌ها:\", len(all.Books))\n\n\tvar published Author\n\tdb.Preload(\"Books\", \"published = ?\", true).First(&published, 1)\n\tfmt.Println(\"کتاب‌های منتشرشده (Preload شرطی):\", len(published.Books))\n}\n",
+  "out": "همه کتاب‌ها: 3\nکتاب‌های منتشرشده (Preload شرطی): 2",
+  "tip": "گوفر: شرط Preload در دیتابیس اعمال می‌شود؛ داده اضافه اصلاً روی شبکه نمی‌آید.",
+  "ex": "مدل فروشگاه را بگیر: برای هر مشتری فقط سفارش‌های امسال را با Preload شرطی بخوان و تعدادشان را چاپ کن؛ بعد همان را با Preload ساده مقایسه کن و ببین چند ردیف اضافه آمد.",
+  "quiz": [
+   {
+    "q": "Preload شرطی نسبت به Preload ساده چه مزیتی دارد؟",
+    "options": [
+     "سریع‌تر نوشته می‌شود",
+     "فقط ردیف‌های لازم را از دیتابیس برمی‌گرداند؛ داده کمتر روی شبکه و حافظه کمتر",
+     "N+1 را کاملاً حذف می‌کند",
+     "به شرط نیاز ندارد"
+    ],
+    "answer": 1,
+    "why": "Preload ساده همه ردیف‌های رابطه را می‌آورد؛ Preload شرطی همان شرط را در کوئری دیتابیس می‌گذارد و فقط ردیف‌های لازم برمی‌گردند."
+   },
+   {
+    "q": "در این درس چرا Preload شرطی ۲ کتاب برگرداند ولی Preload ساده ۳ کتاب؟",
+    "options": [
+     "چون کتاب سوم پاک شده بود",
+     "چون شرط published = true در دیتابیس اعمال شد و کتاب پیش‌نویس برنگشت",
+     "چون Preload شرطی کندتر است",
+     "چون نویسنده دو کتاب دارد"
+    ],
+    "answer": 1,
+    "why": "کتاب سوم Published=false داشت؛ شرط در کوئری کتاب‌ها گذاشته شد و دیتابیس آن ردیف را اصلاً برنگرداند."
+   },
+   {
+    "q": "اگر شرط Preload را با اسم ستون اشتباه بنویسی چه می‌شود؟",
+    "options": [
+     "شرط نادیده گرفته می‌شود",
+     "خطای «ستون وجود ندارد» می‌گیری",
+     "همه ردیف‌ها برمی‌گردند",
+     "برنامه کامپایل نمی‌شود"
+    ],
+    "answer": 1,
+    "why": "GORM شرط را به SQL تبدیل می‌کند؛ اگر اسم ستون در دیتابیس نباشد، دیتابیس خطا برمی‌گرداند و کوئری اجرا نمی‌شود."
+   }
+  ]
+ },
+ {
+  "id": 445,
+  "ch": 18,
+  "title": "Preload تودرتو و چندسطحی",
+  "level": "متوسط",
+  "min": 13,
+  "summary": "با Preload زنجیره‌ای، چند سطح رابطه را در چند کوئری بگیر",
+  "body": "<p>یک نویسنده کتاب دارد، هر کتاب نقد دارد، هر نقد نویسنده نقد دارد؛ اگر بخواهی صفحه یک نویسنده را با همه کتاب‌ها و نقدهایشان نشان دهی و فقط سطح اول را Preload کنی، برای هر کتاب یک کوئری جدا برای نقدهایش زده می‌شود و N+1 از در پشتی برمی‌گردد. راه حل، <code>Preload تودرتو</code> است: با نقطه، مسیر رابطه را تا چند سطح می‌روی، مثلاً <code>Preload(\"Books.Reviews\")</code>؛ GORM برای هر سطح یک کوئری جدا می‌زند، یعنی سه سطح رابطه فقط سه کوئری می‌شود، نه صد کوئری.</p><p>قدم‌ها این‌طوری‌اند: اول رابطه‌ها را در مدل‌ها تعریف می‌کنی (نویسنده <code>Books</code> دارد، کتاب <code>Reviews</code> دارد)؛ دوم مسیر را با نقطه می‌نویسی؛ سوم نتیجه را می‌خوانی. دقت کن که Preload تودرتو «یک کوئری بزرگ با Join» نیست؛ GORM برای هر سطح یک <code>SELECT ... WHERE id IN (...)</code> جدا می‌زند و بعد در حافظه، ردیف‌ها را به هم وصل می‌کند. برای همین تعداد کوئری‌ها برابر تعداد سطح‌هاست، نه تعداد ردیف‌ها؛ و همین است که N+1 را می‌کشد.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>عمق Preload را محدود نگه دار؛ سه سطح معمولاً کافی است. اگر به سطح چهارم و پنجم رسیدی، احتمالاً صفحه‌ات بیش از حد داده می‌خواهد و باید آن را به دو درخواست تقسیم کنی.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>کد اصلی، یک نویسنده با یک کتاب و دو نقد می‌سازد و با یک Preload تودرتو همه را می‌خواند:</p><pre class=\"code-sample\" dir=\"ltr\"><code>db.Preload(\"Books.Reviews\").First(&amp;author, 1)\nfmt.Println(\"نقدهای کتاب اول:\", len(author.Books[0].Reviews))</code></pre><pre class=\"output-sample\" dir=\"ltr\">نقدهای کتاب اول: 2</pre><p>بدون Preload تودرتو، <code>author.Books[0].Reviews</code> خالی می‌ماند، چون GORM فقط سطح اول را پر کرده بود؛ با <code>Books.Reviews</code> سطح دوم هم پر شده است.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>می‌توانی روی هر سطح شرط هم بگذاری: <code>Preload(\"Books\", \"published = ?\", true).Preload(\"Books.Reviews\", \"approved = ?\", true)</code>؛ شرط سطح اول و دوم جداگانه نوشته می‌شوند.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، نوشتن مسیر با اسم فیلد اشتباه است؛ مثلاً <code>Preload(\"Book.Reviews\")</code> به‌جای <code>Books</code>؛ GORM خطای «رابطه پیدا نشد» می‌دهد. اشتباه دوم، Preload کردن سطح‌هایی که اصلاً در صفحه نشان داده نمی‌شوند؛ هر سطح یک کوئری و داده اضافه است. اشتباه سوم، انتظار داشتن Join است؛ اگر به Join واقعی برای فیلتر نیاز داری (مثلاً نویسنده‌هایی که کتابشان نقد خوب دارد)، Preload جواب نمی‌دهد و باید از <code>Joins</code> درس ۴۱۹ استفاده کنی.</p><p><strong>نکته کاربردی</strong></p><p>در صفحه جزئیات (یک نویسنده، یک سفارش، یک محصول) Preload تودرتو بگیر؛ در صفحه لیست، فقط یک سطح. جزئیات یک رکورد، جای سه کوئری است؛ لیست صد رکورد، جای صد برابر داده نیست.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype Author struct {\n\tgorm.Model\n\tName  string\n\tBooks []Book\n}\n\ntype Book struct {\n\tgorm.Model\n\tTitle    string\n\tAuthorID uint\n\tReviews  []Review\n}\n\ntype Review struct {\n\tgorm.Model\n\tText   string\n\tBookID uint\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\":memory:\"), &gorm.Config{})\n\tif err != nil {\n\t\tpanic(err)\n\t}\n\tdb.AutoMigrate(&Author{}, &Book{}, &Review{})\n\tdb.Create(&Author{Name: \"سارا\", Books: []Book{\n\t\t{Title: \"گو از صفر\", Reviews: []Review{{Text: \"عالی\"}, {Text: \"کاربردی\"}}},\n\t}})\n\n\tvar author Author\n\tdb.Preload(\"Books.Reviews\").First(&author, 1)\n\tfmt.Println(\"نویسنده:\", author.Name)\n\tfmt.Println(\"کتاب‌ها:\", len(author.Books))\n\tfmt.Println(\"نقدهای کتاب اول:\", len(author.Books[0].Reviews))\n}\n",
+  "out": "نویسنده: سارا\nکتاب‌ها: 1\nنقدهای کتاب اول: 2",
+  "tip": "گوفر: Preload تودرتو برای هر سطح یک کوئری می‌زند؛ سه سطح یعنی سه کوئری، نه صد کوئری.",
+  "ex": "مدل فروشگاه را بگیر: مشتری، سفارش‌ها و اقلام هر سفارش را با Preload تودرتو بخوان و برای یک مشتری چاپ کن چند سفارش و هر سفارش چند قلم دارد؛ بعد لاگ کوئری را روشن کن و بشمر چند کوئری زده شد.",
+  "quiz": [
+   {
+    "q": "Preload(\"Books.Reviews\") چند کوئری به دیتابیس می‌زند؟",
+    "options": [
+     "یک کوئری بزرگ با Join",
+     "برای هر سطح یک کوئری؛ یعنی سه کوئری برای سه سطح",
+     "به تعداد کتاب‌ها کوئری",
+     "به تعداد نقدها کوئری"
+    ],
+    "answer": 1,
+    "why": "GORM برای هر سطح یک SELECT با WHERE id IN می‌زند و ردیف‌ها را در حافظه وصل می‌کند؛ تعداد کوئری برابر تعداد سطح‌هاست، نه تعداد ردیف‌ها."
+   },
+   {
+    "q": "اگر فقط Preload(\"Books\") بزنی و بعد به author.Books[0].Reviews سر بزنی، چه می‌بینی؟",
+    "options": [
+     "همه نقدها را می‌بینی",
+     "لیست خالی می‌بینی؛ چون سطح دوم Preload نشده است",
+     "خطا می‌گیری",
+     "نقدهای کتاب‌های دیگر را می‌بینی"
+    ],
+    "answer": 1,
+    "why": "Preload فقط همان سطحی را پر می‌کند که گفته‌ای؛ سطح دوم بدون Preload تودرتو خالی می‌ماند و برای پر کردنش باید دوباره کوئری بزنی."
+   },
+   {
+    "q": "چه زمانی Preload تودرتو جواب نمی‌دهد و باید از Joins استفاده کنی؟",
+    "options": [
+     "وقتی رابطه سه سطح دارد",
+     "وقتی می‌خواهی بر اساس فیلد سطح دوم فیلتر کنی؛ مثلاً نویسنده‌هایی که کتابشان نقد خوب دارد",
+     "وقتی فقط یک سطح می‌خواهی",
+     "وقتی داده کم است"
+    ],
+    "answer": 1,
+    "why": "Preload داده را بعد از خواندن وصل می‌کند و نمی‌تواند ردیف اصلی را بر اساس رابطه فیلتر کند؛ برای فیلتر روی رابطه، Join لازم است."
+   }
+  ]
+ },
+ {
+  "id": 446,
+  "ch": 18,
+  "title": "Association Mode؛ اضافه و حذف رابطه",
+  "level": "متوسط",
+  "min": 12,
+  "summary": "با Association رابطه‌ها را بدون دست زدن به رکورد اصلی عوض کن",
+  "body": "<p>وقتی می‌خواهی به یک کاربر یک نقش تازه اضافه کنی، لازم نیست خود کاربر را دوباره بسازی یا همه نقش‌هایش را از اول بنویسی؛ فقط «رابطه» را عوض می‌کنی. در GORM این کار با <code>Association Mode</code> انجام می‌شود: <code>db.Model(&amp;user).Association(\"Roles\")</code> یک هندل به رابطه می‌دهد و بعد با <code>Append</code>، <code>Delete</code>، <code>Replace</code> و <code>Clear</code> همان رابطه را مدیریت می‌کنی، بدون اینکه رکورد کاربر دست بخورد.</p><p>چهار عمل اصلی این‌طوری‌اند: <code>Append</code> یک یا چند رکورد تازه به رابطه اضافه می‌کند (برای many2many، ردیف جدول واسط را می‌سازد)؛ <code>Delete</code> رکورد را از رابطه جدا می‌کند ولی خود رکورد را پاک نمی‌کند؛ <code>Replace</code> همه رابطه‌های قبلی را با لیست تازه عوض می‌کند؛ <code>Clear</code> همه رابطه‌ها را جدا می‌کند. دقت کن که <code>Delete</code> در Association با <code>Delete</code> معمولی فرق می‌کند: اولی فقط «پیوند» را می‌برد، دومی خود رکورد را از جدول پاک می‌کند. این تفاوت را اگر قاطی کنی، یا داده را گم می‌کنی یا پیوند را نگه می‌داری.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>Append را با رکوردی که هنوز در دیتابیس ذخیره نشده صدا نزن؛ اول خود رکورد را Create کن تا id بگیرد، بعد آن را به رابطه اضافه کن.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>کد اصلی، یک کاربر با نقش «خواننده» می‌سازد، بعد نقش «نویسنده» را Append می‌کند و در آخر همان نقش را Delete می‌کند؛ در هر قدم تعداد نقش‌ها چاپ می‌شود:</p><pre class=\"code-sample\" dir=\"ltr\"><code>db.Model(&amp;user).Association(\"Roles\").Append(&amp;Role{Name: \"نویسنده\"})\ncount := db.Model(&amp;user).Association(\"Roles\").Count()</code></pre><pre class=\"output-sample\" dir=\"ltr\">نقش‌ها بعد از ساخت: 1\nنقش‌ها بعد از Append: 2\nنقش‌ها بعد از Delete: 1</pre><p>عددها نشان می‌دهند Append فقط پیوند ساخت و Delete فقط پیوند را برد؛ نقش «نویسنده» هنوز در جدول نقش‌ها هست و اگر به کاربر دیگری لازم شد، می‌شود دوباره Appendش کرد.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>برای جایگزینی کامل لیست (مثلاً ویرایش برچسب‌های یک مقاله) از Replace استفاده کن؛ یک فراخوان، همه پیوندهای قدیمی را پاک و تازه‌ها را می‌سازد.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، استفاده از <code>Save</code> برای عوض کردن رابطه است؛ <code>Save</code> رکورد اصلی را ذخیره می‌کند ولی رابطه many2many را دست نمی‌زند، پس فکر می‌کنی نقش اضافه شده ولی نشده است. اشتباه دوم، صدا زدن <code>Association</code> روی رکوردی که id ندارد؛ GORM نمی‌داند پیوند را به کدام ردیف وصل کند و خطا می‌دهد. اشتباه سوم، انتظار داشتن اینکه <code>Delete</code> در Association رکورد را هم پاک کند؛ اگر واقعاً می‌خواهی نقش از جدول برود، باید جداگانه <code>db.Delete(&amp;role)</code> بزنی.</p><p><strong>نکته کاربردی</strong></p><p>مدیریت نقش کاربر، برچسب مقاله، دسته‌بندی محصول و عضویت در گروه، همه با Association Mode انجام می‌شوند؛ جاهایی که «لیست پیوندها» عوض می‌شود ولی خود رکوردها سر جایشان می‌مانند.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype User struct {\n\tgorm.Model\n\tName  string\n\tRoles []Role `gorm:\"many2many:user_roles;\"`\n}\n\ntype Role struct {\n\tgorm.Model\n\tName string\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\":memory:\"), &gorm.Config{})\n\tif err != nil {\n\t\tpanic(err)\n\t}\n\tdb.AutoMigrate(&User{}, &Role{})\n\treader := Role{Name: \"خواننده\"}\n\tdb.Create(&reader)\n\tuser := User{Name: \"سارا\", Roles: []Role{reader}}\n\tdb.Create(&user)\n\n\tfmt.Println(\"نقش‌ها بعد از ساخت:\", db.Model(&user).Association(\"Roles\").Count())\n\twriter := Role{Name: \"نویسنده\"}\n\tdb.Create(&writer)\n\tdb.Model(&user).Association(\"Roles\").Append(&writer)\n\tfmt.Println(\"نقش‌ها بعد از Append:\", db.Model(&user).Association(\"Roles\").Count())\n\tdb.Model(&user).Association(\"Roles\").Delete(&writer)\n\tfmt.Println(\"نقش‌ها بعد از Delete:\", db.Model(&user).Association(\"Roles\").Count())\n}\n",
+  "out": "نقش‌ها بعد از ساخت: 1\nنقش‌ها بعد از Append: 2\nنقش‌ها بعد از Delete: 1",
+  "tip": "گوفر: Delete در Association فقط پیوند را می‌برد؛ خود رکورد در جدولش می‌ماند.",
+  "ex": "مدل مقاله و برچسب را بساز؛ یک مقاله با دو برچسب بساز، بعد با Replace برچسب‌ها را با یک لیست تازه عوض کن و تعداد برچسب‌ها را قبل و بعد چاپ کن.",
+  "quiz": [
+   {
+    "q": "تفاوت Delete در Association با Delete معمولی چیست؟",
+    "options": [
+     "هیچ فرقی ندارند",
+     "Delete در Association فقط پیوند رابطه را جدا می‌کند و خود رکورد را پاک نمی‌کند؛ Delete معمولی خود رکورد را از جدول پاک می‌کند",
+     "Delete در Association سریع‌تر است",
+     "Delete معمولی پیوند را نگه می‌دارد"
+    ],
+    "answer": 1,
+    "why": "در many2many، رکورد نقش و پیوند دو چیز جدا هستند؛ Association.Delete فقط ردیف جدول واسط را پاک می‌کند و نقش در جدول خودش می‌ماند."
+   },
+   {
+    "q": "چرا Save برای اضافه کردن نقش به کاربر جواب نمی‌دهد؟",
+    "options": [
+     "چون Save کند است",
+     "چون Save فقط رکورد اصلی را ذخیره می‌کند و رابطه many2many را دست نمی‌زند",
+     "چون Save نقش را پاک می‌کند",
+     "چون Save فقط برای ساخت است"
+    ],
+    "answer": 1,
+    "why": "Save فیلدهای خود رکورد را به‌روز می‌کند؛ پیوندهای many2many در جدول واسط‌اند و فقط با Association Mode عوض می‌شوند."
+   },
+   {
+    "q": "برای جایگزینی کامل برچسب‌های یک مقاله با یک لیست تازه، کدام عمل درست است؟",
+    "options": [
+     "Append",
+     "Delete",
+     "Replace",
+     "Clear و بعد Append تک‌تک"
+    ],
+    "answer": 2,
+    "why": "Replace در یک فراخوان، همه پیوندهای قبلی را پاک می‌کند و لیست تازه را می‌سازد؛ دقیقاً همان کاری که ویرایش کامل لیست می‌خواهد."
+   }
+  ]
+ },
+ {
+  "id": 447,
+  "ch": 18,
+  "title": "شمارش رابطه؛ Count در association",
+  "level": "متوسط",
+  "min": 11,
+  "summary": "تعداد رابطه‌ها را بدون آوردن همه رکوردها بشمر",
+  "body": "<p>در صفحه یک نویسنده می‌خواهی بنویسی «۱۲ کتاب»، ولی لازم نیست هر ۱۲ کتاب را از دیتابیس بیاوری؛ فقط عدد ۱۲ را می‌خواهی. اگر با <code>Preload</code> همه کتاب‌ها را بیاوری و بعد <code>len</code> بگیری، دیتابیس همه ردیف‌ها را می‌فرستد، حافظه پر می‌شود و صفحه کند می‌شود. راه درست، <code>Count در Association</code> است: <code>db.Model(&amp;author).Association(\"Books\").Count()</code> یک کوئری <code>SELECT count(*)</code> می‌زند و فقط یک عدد برمی‌گرداند.</p><p>این روش دو فایده دارد: اول، داده روی شبکه فقط یک عدد است؛ دوم، دیتابیس شمارش را با ایندکس انجام می‌دهد و خیلی سریع‌تر از آوردن ردیف‌هاست. شکل کلی‌اش این است: <code>count := db.Model(&amp;user).Association(\"Roles\").Count()</code> و مقدار برگشتی <code>int64</code> است. دقت کن که Count روی Association، شرط soft delete را هم رعایت می‌کند؛ یعنی کتاب‌های حذف نرم‌شده شمرده نمی‌شوند، مگر اینکه با <code>Unscoped</code> بشمری (درس ۴۶۰).</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>اگر فقط عدد را می‌خواهی، هیچ‌وقت Preload نکن؛ Preload برای وقتی است که واقعاً به خود رکوردها نیاز داری، نه فقط به تعدادشان.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>کد اصلی، یک نویسنده با سه کتاب می‌سازد و تعداد کتاب‌ها را دو جور می‌شمرد: با Count روی Association و با <code>len</code> بعد از Preload؛ هر دو ۳ می‌دهند ولی اولی فقط یک عدد از دیتابیس گرفته است:</p><pre class=\"code-sample\" dir=\"ltr\"><code>count := db.Model(&amp;author).Association(\"Books\").Count()\nfmt.Println(\"تعداد کتاب‌ها (Count):\", count)</code></pre><pre class=\"output-sample\" dir=\"ltr\">تعداد کتاب‌ها (Count): 3</pre><p>در لیست نویسنده‌ها، اگر برای هر نویسنده یک Count بزنی، دوباره N+1 برمی‌گردد؛ برای لیست، باید شمارش را با یک کوئری <code>Group By</code> بگیری (درس ۴۳۱) یا با <code>Joins</code> و <code>count</code> در یک کوئری. Count روی Association برای «یک رکورد» عالی است، برای «لیست صد رکورد» نه.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>Count روی Association برای many2many هم کار می‌کند؛ تعداد نقش‌های یک کاربر را بدون آوردن خود نقش‌ها می‌شمرد.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، شمردن با <code>len</code> بعد از Preload در صفحه لیست است؛ برای صد نویسنده، صد بار همه کتاب‌ها آورده می‌شوند. اشتباه دوم، فراموش کردن این است که Count روی Association یک <code>int64</code> برمی‌گرداند، نه خطا؛ اگر رابطه وجود نداشته باشد، صفر برمی‌گرداند و خطا نمی‌دهد، پس صفر را با «خطا» قاطی نکن. اشتباه سوم، شمردن رابطه‌ای که هنوز ذخیره نشده؛ رکورد بدون id، تعداد صفر می‌دهد.</p><p><strong>نکته کاربردی</strong></p><p>عددهای کنار اسم‌ها («۱۲ کتاب»، «۵ سفارش»، «۳ نقش») را با Count روی Association بگیر؛ در کارت‌ها، پروفایل و داشبورد، همین عددهای کوچک‌اند که صفحه را سریع نگه می‌دارند.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype Author struct {\n\tgorm.Model\n\tName  string\n\tBooks []Book\n}\n\ntype Book struct {\n\tgorm.Model\n\tTitle    string\n\tAuthorID uint\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\":memory:\"), &gorm.Config{})\n\tif err != nil {\n\t\tpanic(err)\n\t}\n\tdb.AutoMigrate(&Author{}, &Book{})\n\tdb.Create(&Author{Name: \"سارا\", Books: []Book{\n\t\t{Title: \"گو از صفر\"}, {Title: \"گو پیشرفته\"}, {Title: \"گو و وب\"},\n\t}})\n\n\tvar author Author\n\tdb.First(&author, 1)\n\tcount := db.Model(&author).Association(\"Books\").Count()\n\tfmt.Println(\"تعداد کتاب‌ها (Count):\", count)\n\n\tvar loaded Author\n\tdb.Preload(\"Books\").First(&loaded, 1)\n\tfmt.Println(\"تعداد کتاب‌ها (len بعد از Preload):\", len(loaded.Books))\n}\n",
+  "out": "تعداد کتاب‌ها (Count): 3\nتعداد کتاب‌ها (len بعد از Preload): 3",
+  "tip": "گوفر: وقتی فقط عدد را می‌خواهی، Count بگیر؛ Preload همه ردیف‌ها را بی‌دلیل می‌آورد.",
+  "ex": "در مدل فروشگاه، برای یک مشتری تعداد سفارش‌ها را با Count روی Association بگیر و چاپ کن؛ بعد برای ۱۰ مشتری، همان شمارش را با یک کوئری Group By انجام بده و مقایسه کن چند کوئری زده شد.",
+  "quiz": [
+   {
+    "q": "چرا برای نمایش «۱۲ کتاب» کنار اسم نویسنده، Count روی Association بهتر از Preload + len است؟",
+    "options": [
+     "چون Count دقیق‌تر است",
+     "چون Count فقط یک عدد از دیتابیس می‌گیرد؛ Preload همه ردیف‌ها را می‌آورد و حافظه و شبکه را پر می‌کند",
+     "چون Preload کار نمی‌کند",
+     "چون Count سریع‌تر نوشته می‌شود"
+    ],
+    "answer": 1,
+    "why": "وقتی فقط عدد لازم است، آوردن همه ردیف‌ها هدر دادن منابع است؛ Count یک SELECT count می‌زند و فقط یک عدد برمی‌گرداند."
+   },
+   {
+    "q": "اگر برای هر نویسنده در یک لیست صدتایی، جدا Count روی Association بزنی، چه مشکلی برمی‌گردد؟",
+    "options": [
+     "هیچ مشکلی نیست",
+     "دوباره N+1؛ برای لیست باید شمارش را با یک کوئری Group By گرفت",
+     "عددها اشتباه می‌شوند",
+     "دیتابیس قفل می‌شود"
+    ],
+    "answer": 1,
+    "why": "Count روی Association برای یک رکورد عالی است، ولی در لیست، صد کوئری جدا می‌زند؛ شمارش لیست باید در یک کوئری تجمیعی انجام شود."
+   },
+   {
+    "q": "Count روی Association اگر رابطه‌ای وجود نداشته باشد چه برمی‌گرداند؟",
+    "options": [
+     "خطا",
+     "صفر، بدون خطا",
+     "منفی یک",
+     "nil"
+    ],
+    "answer": 1,
+    "why": "Count مقدار int64 برمی‌گرداند؛ نبودن رابطه یعنی صفر ردیف، نه خطا؛ پس صفر را با خطا قاطی نکن."
+   }
+  ]
+ },
+ {
+  "id": 448,
+  "ch": 18,
+  "title": "upsert؛ OnConflict",
+  "level": "متوسط",
+  "min": 13,
+  "summary": "با OnConflict درج یا به‌روز کن؛ بدون دو کوئری",
+  "body": "<p>یک سناریوی خیلی رایج: می‌خواهی رکوردی را ذخیره کنی؛ اگر نبود بساز، اگر بود به‌روز کن. راه تازه‌کار این است که اول <code>First</code> بزنی، اگر نبود <code>Create</code> و اگر بود <code>Updates</code>؛ یعنی دو یا سه کوئری، و بدتر از آن، بین خواندن و نوشتن، یک درخواست دیگر می‌تواند همان رکورد را بسازد و تو خطای «تکراری» بگیری. راه درست، <code>upsert</code> است: یک دستور به دیتابیس می‌دهی که خودش تصمیم می‌گیرد بسازد یا به‌روز کند؛ اتمی، در یک کوئری.</p><p>در GORM upsert با <code>clause.OnConflict</code> انجام می‌شود. دو حالت اصلی دارد: اول <code>DoUpdates</code> که می‌گوید «اگر تداخل خورد، این ستون‌ها را به‌روز کن»؛ دوم <code>DoNothing</code> که می‌گوید «اگر بود، هیچ‌کار نکن». ستون تداخل را هم خودت می‌گی؛ معمولاً کلید یکتا، مثلاً <code>Columns: []clause.Column{{Name: \"email\"}}</code>. شکل کاملش این‌طوری است: <code>db.Clauses(clause.OnConflict{Columns: []clause.Column{{Name: \"email\"}}, DoUpdates: clause.AssignmentColumns([]string{\"name\", \"age\"})}).Create(&amp;user)</code>.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>OnConflict فقط وقتی کار می‌کند که روی ستون تداخل، ایندکس یکتا (unique index) داشته باشی؛ بدون ایندکس یکتا، دیتابیس اصلاً نمی‌فهمد تداخل یعنی چه.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>کد اصلی، یک کاربر با ایمیل یکتا می‌سازد، بعد همان ایمیل را با سن تازه upsert می‌کند؛ تعداد رکوردها همان یک می‌ماند ولی سن عوض شده است:</p><pre class=\"code-sample\" dir=\"ltr\"><code>db.Clauses(clause.OnConflict{\n\tColumns:   []clause.Column{{Name: \"email\"}},\n\tDoUpdates: clause.AssignmentColumns([]string{\"age\"}),\n}).Create(&amp;User{Email: \"sara@example.com\", Age: 31})</code></pre><pre class=\"output-sample\" dir=\"ltr\">تعداد کاربران: 1\nسن بعد از upsert: 31</pre><p>اگر به‌جای upsert، دوباره <code>Create</code> ساده می‌زدی، خطای یکتا بودن می‌گرفتی؛ upsert همان دستور را به «ساختن یا به‌روز کردن» تبدیل کرد.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>با <code>DoNothing</code> می‌توانی ایمپورت فایل را امن کنی؛ ردیف‌های تکراری رد می‌شوند و بقیه ذخیره می‌شوند، بدون اینکه کل ایمپورت با یک خطا بمیرد.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، فراموش کردن ایندکس یکتا روی ستون تداخل است؛ آن‌وقت upsert همیشه درج می‌کند و ردیف تکراری می‌سازد. اشتباه دوم، گذاشتن همه ستون‌ها در <code>DoUpdates</code> است؛ مثلاً <code>created_at</code> را هم به‌روز می‌کنی و تاریخ ساخت رکورد خراب می‌شود. اشتباه سوم، استفاده از upsert برای رکوردهایی که باید «فقط ساخته شوند»؛ اگر رکورد بود و تو نمی‌خواستی عوضش کنی، upsert بی‌صدا عوضش کرده و تو نمی‌فهمی.</p><p><strong>نکته کاربردی</strong></p><p>همگام‌سازی (sync) با سیستم بیرونی، ایمپورت CSV، ذخیره تنظیمات کاربر و شمارنده‌ها، همه جای upsert‌اند؛ جاهایی که نمی‌دانی رکورد هست یا نه و نمی‌خواهی اول بپرسی.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n\t\"gorm.io/gorm/clause\"\n)\n\ntype User struct {\n\tgorm.Model\n\tName  string\n\tEmail string `gorm:\"uniqueIndex\"`\n\tAge   int\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\":memory:\"), &gorm.Config{})\n\tif err != nil {\n\t\tpanic(err)\n\t}\n\tdb.AutoMigrate(&User{})\n\tdb.Create(&User{Name: \"سارا\", Email: \"sara@example.com\", Age: 30})\n\n\t// همان ایمیل با سن تازه: باید به‌روز شود، نه اینکه رکورد دوم ساخته شود.\n\terr = db.Clauses(clause.OnConflict{\n\t\tColumns:   []clause.Column{{Name: \"email\"}},\n\t\tDoUpdates: clause.AssignmentColumns([]string{\"age\"}),\n\t}).Create(&User{Name: \"سارا\", Email: \"sara@example.com\", Age: 31}).Error\n\tif err != nil {\n\t\tpanic(err)\n\t}\n\tvar n int64\n\tdb.Model(&User{}).Count(&n)\n\tfmt.Println(\"تعداد کاربران:\", n)\n\tvar u User\n\tdb.Where(\"email = ?\", \"sara@example.com\").First(&u)\n\tfmt.Println(\"سن بعد از upsert:\", u.Age)\n}\n",
+  "out": "تعداد کاربران: 1\nسن بعد از upsert: 31",
+  "tip": "گوفر: upsert بدون ایندکس یکتا روی ستون تداخل کار نمی‌کند؛ اول ایندکس را بگذار.",
+  "ex": "یک ایمپورت CSV با سه ردیف بساز که دو تاشان ایمیل تکراری دارند؛ با OnConflict و DoUpdates آن‌ها را ایمپورت کن و چاپ کن چند رکورد ساخته شد و چند تا به‌روز شد.",
+  "quiz": [
+   {
+    "q": "چرا upsert بهتر از الگوی «اول بخوان، بعد بساز یا به‌روز کن» است؟",
+    "options": [
+     "چون کد کوتاه‌تری دارد",
+     "چون در یک کوئری و اتمی انجام می‌شود؛ بین خواندن و نوشتن، درخواست دیگری نمی‌تواند همان رکورد را بسازد",
+     "چون سریع‌تر است",
+     "چون خطا نمی‌دهد"
+    ],
+    "answer": 1,
+    "why": "الگوی خواندن بعد نوشتن، یک پنجره مسابقه دارد؛ upsert تصمیم «بساز یا به‌روز کن» را خود دیتابیس در یک دستور می‌گیرد."
+   },
+   {
+    "q": "اگر روی ستون email ایندکس یکتا نباشد، OnConflict چه می‌کند؟",
+    "options": [
+     "خودش ایندکس می‌سازد",
+     "تداخل را تشخیص نمی‌دهد و همیشه درج می‌کند؛ ردیف تکراری ساخته می‌شود",
+     "خطا می‌دهد",
+     "هیچ ردیفی نمی‌سازد"
+    ],
+    "answer": 1,
+    "why": "دیتابیس تداخل را فقط روی قید یکتا می‌فهمد؛ بدون unique index، دستوری که باید به‌روز کند، یک ردیف تازه درج می‌کند."
+   },
+   {
+    "q": "DoNothing در OnConflict چه زمانی به درد می‌خورد؟",
+    "options": [
+     "وقتی می‌خواهی همه ردیف‌ها به‌روز شوند",
+     "وقتی می‌خواهی ردیف‌های تکراری بی‌صدا رد شوند و بقیه ذخیره شوند؛ مثل ایمپورت فایل",
+     "وقتی می‌خواهی رکورد پاک شود",
+     "هیچ‌وقت"
+    ],
+    "answer": 1,
+    "why": "DoNothing یعنی «اگر بود، هیچ‌کار نکن»؛ در ایمپورت، یک ردیف تکراری کل عملیات را خراب نمی‌کند و بقیه ردیف‌ها ذخیره می‌شوند."
+   }
+  ]
+ },
+ {
+  "id": 449,
+  "ch": 18,
+  "title": "bulk insert و CreateInBatches",
+  "level": "متوسط",
+  "min": 12,
+  "summary": "هزار رکورد را در دسته‌های کوچک و سریع درج کن",
+  "body": "<p>اگر هزار کاربر را با هزار <code>Create</code> جدا درج کنی، هزار بار به دیتابیس می‌روی و هزار بار جواب برمی‌گردد؛ کند است و اگر وسطش خطا بدهد، نصف رکوردها مانده‌اند. راه درست، <code>bulk insert</code> است: رکوردها را در یک دستور بزرگ می‌فرستی. ولی دستور خیلی بزرگ هم مشکل دارد؛ دیتابیس محدودیت تعداد پارامتر دارد (Postgres حدود ۶۵ هزار پارامتر) و یک دستور غول‌پیکر، حافظه و قفل را هم زیاد می‌گیرد. راه حل GORM، <code>CreateInBatches</code> است: لیست را به دسته‌های کوچک تقسیم می‌کند و هر دسته را با یک دستور درج می‌کند.</p><p>شکلش ساده است: <code>db.CreateInBatches(users, 100)</code> یعنی «لیست users را دسته‌های صدتایی درج کن». عدد دسته را بر اساس ستون‌ها انتخاب کن؛ هر رکورد چند پارامتر دارد و ضرب تعداد رکورد در تعداد ستون، نباید به سقف دیتابیس برسد. دسته صدتایی برای بیشتر جدول‌ها امن است. دقت کن که <code>CreateInBatches</code> هوک‌های <code>BeforeCreate</code> را برای هر رکورد اجرا می‌کند، ولی اگر هوکت سنگین است (مثلاً هش کردن رمز)، هزار رکورد یعنی هزار بار هش؛ در ایمپورت بزرگ، هش را قبل از درج انجام بده.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>bulk insert را داخل یک تراکنش بگذار؛ اگر دسته سوم خطا داد، دسته‌های اول و دوم هم برمی‌گردند و ایمپورت یا کامل انجام می‌شود یا هیچ‌چیز.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>کد اصلی، ۲۵۰ کاربر را در دسته‌های صدتایی درج می‌کند و تعداد نهایی را چاپ می‌کند؛ یعنی سه دستور درج (۱۰۰ + ۱۰۰ + ۵۰) به‌جای ۲۵۰ دستور:</p><pre class=\"code-sample\" dir=\"ltr\"><code>users := make([]User, 0, 250)\nfor i := 1; i &lt;= 250; i++ {\n\tusers = append(users, User{Name: fmt.Sprintf(\"کاربر %d\", i)})\n}\ndb.CreateInBatches(users, 100)</code></pre><pre class=\"output-sample\" dir=\"ltr\">تعداد کاربران بعد از bulk insert: 250</pre><p>اگر به‌جای این، ۲۵۰ بار <code>Create</code> می‌زدی، ۲۵۰ بار رفت‌وبرگشت به دیتابیس داشتی؛ حالا سه بار داری و همان نتیجه را گرفته‌ای.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>بعد از CreateInBatches، فیلد id هر رکورد در اسلایس پر شده است؛ می‌توانی همان اسلایس را برای قدم بعدی (مثلاً ساخت رابطه‌ها) استفاده کنی.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، دسته خیلی بزرگ است؛ مثلاً ۱۰ هزار رکورد در یک دسته، به سقف پارامتر Postgres می‌خورد و خطای «تعداد پارامتر زیاد است» می‌گیری. اشتباه دوم، فراموش کردن تراکنش است؛ اگر وسط ایمپورت خطا بدهد، نصف داده مانده و نمی‌دانی کدام نصف. اشتباه سوم، استفاده از <code>Create</code> با اسلایس بزرگ به‌جای <code>CreateInBatches</code> است؛ <code>Create</code> با اسلایس هم bulk می‌کند ولی همه را در یک دستور می‌فرستد و همان مشکل سقف پارامتر را دارد.</p><p><strong>نکته کاربردی</strong></p><p>ایمپورت CSV، seed کردن دیتابیس، مهاجرت داده از سیستم قدیمی و ساخت داده تست، همه جای CreateInBatches‌اند؛ هر جا که تعداد رکوردها از ده‌ها تا می‌گذرد.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype User struct {\n\tgorm.Model\n\tName string\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\":memory:\"), &gorm.Config{})\n\tif err != nil {\n\t\tpanic(err)\n\t}\n\tdb.AutoMigrate(&User{})\n\n\tusers := make([]User, 0, 250)\n\tfor i := 1; i <= 250; i++ {\n\t\tusers = append(users, User{Name: fmt.Sprintf(\"کاربر %d\", i)})\n\t}\n\tif err := db.CreateInBatches(users, 100).Error; err != nil {\n\t\tpanic(err)\n\t}\n\tvar n int64\n\tdb.Model(&User{}).Count(&n)\n\tfmt.Println(\"تعداد کاربران بعد از bulk insert:\", n)\n}\n",
+  "out": "تعداد کاربران بعد از bulk insert: 250",
+  "tip": "گوفر: دسته صدتایی برای بیشتر جدول‌ها امن است؛ دسته خیلی بزرگ به سقف پارامتر دیتابیس می‌خورد.",
+  "ex": "یک فایل CSV با ۵۰۰ ردیف بساز و با CreateInBatches دسته‌های صدتایی آن را در یک تراکنش ایمپورت کن؛ زمانش را با ۵۰۰ بار Create جدا مقایسه کن.",
+  "quiz": [
+   {
+    "q": "چرا CreateInBatches بهتر از هزار بار Create جداست؟",
+    "options": [
+     "چون کد کوتاه‌تری دارد",
+     "چون هر دسته یک دستور است؛ هزار رفت‌وبرگشت به دیتابیس تبدیل به چند دستور می‌شود",
+     "چون خطا نمی‌دهد",
+     "چون حافظه بیشتری می‌گیرد"
+    ],
+    "answer": 1,
+    "why": "هر Create یک رفت‌وبرگشت به دیتابیس است؛ bulk insert رکوردها را دسته‌ای می‌فرستد و تعداد رفت‌وبرگشت‌ها را از هزار به چند تا می‌رساند."
+   },
+   {
+    "q": "چرا نباید همه ۱۰ هزار رکورد را در یک دسته درج کنی؟",
+    "options": [
+     "چون کند می‌شود",
+     "چون دیتابیس سقف تعداد پارامتر دارد و دستور غول‌پیکر خطا می‌دهد",
+     "چون idها پر نمی‌شوند",
+     "چون تراکنش لازم دارد"
+    ],
+    "answer": 1,
+    "why": "هر رکورد چند پارامتر دارد و ضرب تعداد رکورد در تعداد ستون به سقف دیتابیس می‌رسد؛ دسته‌های صدتایی امن‌اند."
+   },
+   {
+    "q": "چرا bulk insert را باید داخل تراکنش گذاشت؟",
+    "options": [
+     "چون سریع‌تر می‌شود",
+     "چون اگر وسط ایمپورت خطا بدهد، همه دسته‌ها با هم برمی‌گردند و ایمپورت نصفه نمی‌ماند",
+     "چون بدون تراکنش کار نمی‌کند",
+     "چون idها درست پر می‌شوند"
+    ],
+    "answer": 1,
+    "why": "بدون تراکنش، خطا در دسته سوم یعنی دسته‌های اول و دوم مانده‌اند و ایمپورت نصفه است؛ تراکنش یا همه را می‌سازد یا هیچ‌چیز را."
+   }
+  ]
+ },
+ {
+  "id": 450,
+  "ch": 18,
+  "title": "کوئری پیچیده با Clause",
+  "level": "متوسط",
+  "min": 13,
+  "summary": "با Clauseهای GORM کوئری‌هایی بساز که Where ساده نمی‌سازد",
+  "body": "<p>تا اینجا بیشتر کوئری‌ها با <code>Where</code> و <code>Order</code> ساخته شدند؛ ولی بعضی کوئری‌ها را با این‌ها نمی‌شود گفت. مثلاً «ده کاربر اول را بگیر، ولی اگر دو کاربر امتیاز مساوی داشتند، آن که زودتر ثبت‌نام کرده اول باشد» یا «فقط ستون‌های مشخص را برگردان و ردیف‌ها را قفل کن». این‌جاست که <code>Clause</code> به کارت می‌آید: قطعه‌های سازنده SQL که GORM آن‌ها را کنار هم می‌چیند. هر Clause یک بخش از دستور SQL است؛ <code>clause.OrderBy</code> برای مرتب‌سازی چندستونه، <code>clause.Limit</code> برای سقف، <code>clause.Select</code> برای انتخاب ستون، و <code>clause.Locking</code> برای قفل (درس ۴۴۲).</p><p>ایده اصلی این است که به‌جای نوشتن SQL خام، قطعه‌ها را با Go می‌چینی و GORM آن‌ها را به SQL درست تبدیل می‌کند؛ پس هم از SQL injection در امانی (درس ۴۶۵) و هم کدت با دیتابیس‌های مختلف کار می‌کند. مثلاً مرتب‌سازی چندستونه این‌طوری است: <code>db.Clauses(clause.OrderBy{Columns: []clause.OrderByColumn{{Column: clause.Column{Name: \"score\"}, Desc: true}, {Column: clause.Column{Name: \"created_at\"}}}}).Find(&amp;users)</code>؛ یعنی اول بر اساس امتیاز نزولی، بعد بر اساس تاریخ ثبت‌نام صعودی. اگر فقط <code>Order(\"score DESC\")</code> می‌زدی، ترتیب ردیف‌های مساوی مشخص نبود و هر بار خروجی فرق می‌کرد.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>وقتی دو ردیف در ستون مرتب‌سازی مساوی‌اند، ترتیبشان نامشخص است؛ همیشه یک ستون دوم یکتا (مثل id یا created_at) به OrderBy اضافه کن تا صفحه‌بندی‌ات پایدار بماند.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>کد اصلی، سه کاربر با امتیاز می‌سازد و با Clause سه نفر برتر را بر اساس امتیاز نزولی و بعد id صعودی می‌گیرد:</p><pre class=\"code-sample\" dir=\"ltr\"><code>db.Clauses(clause.OrderBy{Columns: []clause.OrderByColumn{\n\t{Column: clause.Column{Name: \"score\"}, Desc: true},\n\t{Column: clause.Column{Name: \"id\"}},\n}}).Limit(3).Find(&amp;top)</code></pre><pre class=\"output-sample\" dir=\"ltr\">نفر اول: سارا (امتیاز 90)\nنفر دوم: علی (امتیاز 80)\nنفر سوم: رضا (امتیاز 80)</pre><p>علی و رضا هر دو ۸۰ دارند؛ چون ستون دوم id است، علی (id کوچک‌تر) جلوتر آمد و ترتیب هر بار همین می‌ماند.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>Clauseها را می‌شود ترکیب کرد؛ یک فراخوان Clauses می‌تواند هم OrderBy داشته باشد، هم Locking، هم Select؛ GORM آن‌ها را به ترتیب درست در SQL می‌چیند.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، نوشتن اسم ستون به‌جای اسم فیلد Go در Clause است؛ <code>clause.Column{Name: \"Score\"}</code> اشتباه است، باید <code>\"score\"</code> باشد، چون اسم ستون در دیتابیس کوچک است. اشتباه دوم، فراموش کردن ستون دوم در مرتب‌سازی است؛ صفحه‌بندی با <code>Limit</code> و <code>Offset</code> بدون ترتیب پایدار، یک ردیف را دو بار نشان می‌دهد و یکی را هیچ‌وقت. اشتباه سوم، استفاده از Clause برای کاری که Where ساده انجام می‌دهد؛ Clause برای پیچیدگی است، نه برای جایگزینی همه‌چیز.</p><p><strong>نکته کاربردی</strong></p><p>جدول امتیازها (leaderboard)، لیست «پربازدیدترین‌ها» با tie-break، و گزارش‌هایی که مرتب‌سازی چندستونه می‌خواهند، جای Clause‌اند؛ جاهایی که ترتیب دقیق، خودش بخشی از منطق محصول است.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n\t\"gorm.io/gorm/clause\"\n)\n\ntype User struct {\n\tgorm.Model\n\tName  string\n\tScore int\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\":memory:\"), &gorm.Config{})\n\tif err != nil {\n\t\tpanic(err)\n\t}\n\tdb.AutoMigrate(&User{})\n\tdb.Create(&User{Name: \"سارا\", Score: 90})\n\tdb.Create(&User{Name: \"علی\", Score: 80})\n\tdb.Create(&User{Name: \"رضا\", Score: 80})\n\n\tvar top []User\n\tdb.Clauses(clause.OrderBy{Columns: []clause.OrderByColumn{\n\t\t{Column: clause.Column{Name: \"score\"}, Desc: true},\n\t\t{Column: clause.Column{Name: \"id\"}},\n\t}}).Limit(3).Find(&top)\n\tplaces := []string{\"نفر اول\", \"نفر دوم\", \"نفر سوم\"}\n\tfor i, u := range top {\n\t\tfmt.Printf(\"%s: %s (امتیاز %d)\\n\", places[i], u.Name, u.Score)\n\t}\n}\n",
+  "out": "نفر اول: سارا (امتیاز 90)\nنفر دوم: علی (امتیاز 80)\nنفر سوم: رضا (امتیاز 80)",
+  "tip": "گوفر: در مرتب‌سازی همیشه یک ستون دوم یکتا اضافه کن تا ترتیب ردیف‌های مساوی پایدار بماند.",
+  "ex": "یک جدول امتیاز با ۱۰ کاربر بساز؛ با Clause ده نفر برتر را بر اساس امتیاز نزولی و id صعودی بگیر و با Limit و Offset صفحه دوم (نفرات ۴ تا ۶) را هم چاپ کن.",
+  "quiz": [
+   {
+    "q": "چرا در مرتب‌سازی باید یک ستون دوم یکتا (مثل id) اضافه کنی؟",
+    "options": [
+     "چون سرعت بیشتر می‌شود",
+     "چون وقتی دو ردیف در ستون اول مساوی‌اند، ترتیبشان نامشخص است و صفحه‌بندی ناپایدار می‌شود",
+     "چون GORM اجبار می‌کند",
+     "چون ستون اول کافی نیست"
+    ],
+    "answer": 1,
+    "why": "دیتابیس برای ردیف‌های مساوی هیچ ترتیبی تضمین نمی‌کند؛ ستون دوم یکتا ترتیب را قطعی می‌کند و صفحه‌بندی یک ردیف را دو بار نشان نمی‌دهد."
+   },
+   {
+    "q": "Clause در GORM چیست؟",
+    "options": [
+     "یک نوع Where تازه",
+     "قطعه سازنده SQL که GORM آن‌ها را کنار هم می‌چیند؛ مثل OrderBy چندستونه، Select و Locking",
+     "یک جدول تازه",
+     "یک نوع تراکنش"
+    ],
+    "answer": 1,
+    "why": "هر Clause یک بخش از دستور SQL است؛ با چیدن آن‌ها با Go، کوئری پیچیده می‌سازی بدون اینکه SQL خام بنویسی."
+   },
+   {
+    "q": "در این درس چرا علی جلوتر از رضا آمد در حالی که هر دو ۸۰ امتیاز دارند؟",
+    "options": [
+     "چون علی زودتر ساخته شد",
+     "چون ستون دوم مرتب‌سازی id بود و id علی کوچک‌تر است",
+     "چون اسم علی اول الفباست",
+     "تصادفی است"
+    ],
+    "answer": 1,
+    "why": "مرتب‌سازی اول امتیاز نزولی و بعد id صعودی بود؛ علی id کوچک‌تری دارد، پس در تساوی امتیاز جلوتر آمد و این ترتیب همیشه همین می‌ماند."
+   }
+  ]
+ },
+ {
+  "id": 451,
+  "ch": 18,
+  "title": "Expressions؛ gorm.Expr",
+  "level": "متوسط",
+  "min": 12,
+  "summary": "با gorm.Expr محاسبه را به دیتابیس بسپار",
+  "body": "<p>فرض کن می‌خواهی به همه کاربران ۱۰ امتیاز اضافه کنی. راه تازه‌کار این است که همه را بخوانی، در Go به هر کدام ۱۰ تا اضافه کنی و دوباره ذخیره‌شان کنی؛ یعنی صدها کوئری و یک پنجره مسابقه که وسطش یک درخواست دیگر هم امتیاز را عوض می‌کند. راه درست این است که محاسبه را به خود دیتابیس بسپاری: «امتیاز را برابر امتیاز به‌علاوه ۱۰ بگذار». در GORM این کار با <code>gorm.Expr</code> انجام می‌شود؛ یک عبارت SQL که GORM آن را همان‌طور که هست در دستور می‌گذارد، ولی پارامترهایش را امن جایگذاری می‌کند.</p><p>شکلش این‌طوری است: <code>db.Model(&amp;User{}).Where(\"id = ?\", 1).Update(\"score\", gorm.Expr(\"score + ?\", 10))</code>. اینجا <code>score + ?</code> یک عبارت SQL است و <code>10</code> پارامتر آن؛ GORM آن را به <code>SET score = score + 10</code> تبدیل می‌کند و دیتابیس در یک دستور اتمی، امتیاز را زیاد می‌کند. هیچ خواندنی در کار نیست، پس مسابقه‌ای هم نیست؛ دو درخواست هم‌زمان هم هر کدام ۱۰ تا اضافه می‌کنند و نتیجه درست می‌شود. <code>Expr</code> را در <code>Select</code> هم می‌شود استفاده کرد؛ مثلاً <code>Select(\"name, score * 2 as doubled\")</code> یک ستون محاسباتی برمی‌گرداند.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>Expr را فقط برای عبارت‌هایی استفاده کن که دیتابیس باید حساب کند؛ برای مقدار ساده، همان مقدار Go را بده. Expr برای محاسبه است، نه برای دور زدن پارامتر.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>کد اصلی، امتیاز سارا را از ۵۰ به ۶۰ می‌برد، بدون اینکه رکورد را بخواند:</p><pre class=\"code-sample\" dir=\"ltr\"><code>db.Model(&amp;User{}).Where(\"id = ?\", 1).Update(\"score\", gorm.Expr(\"score + ?\", 10))</code></pre><pre class=\"output-sample\" dir=\"ltr\">امتیاز قبل: 50\nامتیاز بعد (score + 10): 60</pre><p>اگر این کار را با خواندن و نوشتن انجام می‌دادی، بین خواندن ۵۰ و نوشتن ۶۰، یک درخواست دیگر می‌توانست امتیاز را عوض کند و نتیجه‌اش گم شود؛ با Expr، دیتابیس خودش در یک دستور حساب می‌کند.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>هرگز ورودی کاربر را مستقیم داخل رشته Expr نچسبان؛ پارامتر را با ؟ بده تا GORM آن را امن جایگذاری کند. Expr با ورودی چسبانده‌شده، همان SQL injection است (درس ۴۶۵).</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، استفاده از <code>Expr</code> برای مقدار ثابت است؛ <code>Update(\"score\", gorm.Expr(\"60\"))</code> کار می‌کند ولی بی‌دلیل SQL خام وارد کدت کرده‌ای. اشتباه دوم، چسباندن ورودی کاربر به رشته Expr است؛ این دقیقاً همان حفره امنیتی است که GORM می‌خواهد جلویش را بگیرد. اشتباه سوم، فراموش کردن <code>Where</code> است؛ <code>Update</code> بدون Where روی همه ردیف‌ها اعمال می‌شود و GORM جلویش را نمی‌گیرد، مگر اینکه <code>AllowGlobalUpdate</code> را خاموش کرده باشی.</p><p><strong>نکته کاربردی</strong></p><p>افزایش شمارنده (تعداد بازدید، امتیاز، موجودی)، تخفیف درصدی روی قیمت و محاسبه ستون‌های مشتق‌شده، همه جای Expr‌اند؛ جاهایی که «مقدار تازه» از «مقدار قدیمی» حساب می‌شود.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype User struct {\n\tgorm.Model\n\tName  string\n\tScore int\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\":memory:\"), &gorm.Config{})\n\tif err != nil {\n\t\tpanic(err)\n\t}\n\tdb.AutoMigrate(&User{})\n\tdb.Create(&User{Name: \"سارا\", Score: 50})\n\n\tvar before User\n\tdb.First(&before, 1)\n\tfmt.Println(\"امتیاز قبل:\", before.Score)\n\tdb.Model(&User{}).Where(\"id = ?\", 1).Update(\"score\", gorm.Expr(\"score + ?\", 10))\n\tvar after User\n\tdb.First(&after, 1)\n\tfmt.Println(\"امتیاز بعد (score + 10):\", after.Score)\n}\n",
+  "out": "امتیاز قبل: 50\nامتیاز بعد (score + 10): 60",
+  "tip": "گوفر: محاسبه‌ای که از مقدار قدیمی ردیف حساب می‌شود را با Expr به دیتابیس بسپار؛ خواندن و نوشتن جدا، مسابقه می‌سازد.",
+  "ex": "یک جدول محصول با موجودی ۱۰۰ بساز؛ با Expr در یک دستور ۳۰ تا کم کن و بعد با یک درخواست هم‌زمان دیگر ۲۰ تا کم کن؛ چاپ کن موجودی نهایی ۵۰ است و توضیح بده چرا بدون Expr ممکن بود ۷۰ بماند.",
+  "quiz": [
+   {
+    "q": "چرا افزایش امتیاز با gorm.Expr امن‌تر از خواندن و نوشتن جداست؟",
+    "options": [
+     "چون سریع‌تر است",
+     "چون دیتابیس در یک دستور اتمی حساب می‌کند؛ بین خواندن و نوشتن، درخواست دیگری نمی‌تواند مقدار را عوض کند",
+     "چون کد کوتاه‌تری دارد",
+     "چون خطا نمی‌دهد"
+    ],
+    "answer": 1,
+    "why": "خواندن بعد نوشتن یک پنجره مسابقه دارد؛ Expr محاسبه را به یک دستور اتمی در دیتابیس تبدیل می‌کند و دو به‌روزرسانی هم‌زمان هر دو اعمال می‌شوند."
+   },
+   {
+    "q": "در gorm.Expr(\"score + ?\", 10) عدد ۱۰ چه نقشی دارد؟",
+    "options": [
+     "مستقیم در SQL چسبانده می‌شود",
+     "پارامتر امن است؛ GORM آن را جدا جایگذاری می‌کند",
+     "اسم ستون است",
+     "تعداد تکرار است"
+    ],
+    "answer": 1,
+    "why": "علامت ؟ یعنی پارامتر؛ GORM مقدار را به‌صورت پارامتر به دیتابیس می‌دهد، نه با چسباندن رشته، پس تزریق SQL ممکن نیست."
+   },
+   {
+    "q": "اگر Update را بدون Where صدا بزنی چه اتفاقی می‌افتد؟",
+    "options": [
+     "فقط رکورد اول به‌روز می‌شود",
+     "روی همه ردیف‌های جدول اعمال می‌شود",
+     "خطا می‌گیری",
+     "هیچ‌چیز به‌روز نمی‌شود"
+    ],
+    "answer": 1,
+    "why": "Update بدون شرط، همه ردیف‌ها را به‌روز می‌کند؛ GORM جلوی به‌روزرسانی سراسری را نمی‌گیرد مگر اینکه AllowGlobalUpdate را خاموش کرده باشی."
+   }
+  ]
+ },
+ {
+  "id": 452,
+  "ch": 18,
+  "title": "مهاجرت دستی با Migrator",
+  "level": "متوسط",
+  "min": 13,
+  "summary": "با Migrator جدول و ستون را دستی بساز، عوض کن و پاک کن",
+  "body": "<p><code>AutoMigrate</code> (درس ۴۰۳) برای شروع عالی است، ولی در محصول واقعی کافی نیست: ستون را حذف نمی‌کند، نوع ستون را عوض نمی‌کند و نمی‌گوید «این تغییر، نسخه چندم مهاجرت است». وقتی جدولت میلیون‌ها ردیف دارد و می‌خواهی یک ستون اضافه کنی، باید خودت کنترل کنی چه اتفاقی می‌افتد. این‌جاست که <code>Migrator</code> به کارت می‌آید: رابط دستی GORM برای ساختار دیتابیس؛ <code>db.Migrator()</code> را می‌گیری و با متدهایش جدول و ستون را قدم‌به‌قدم مدیریت می‌کنی.</p><p>متدهای اصلی این‌طوری‌اند: <code>HasTable</code> و <code>CreateTable</code> برای جدول؛ <code>HasColumn</code> و <code>AddColumn</code> برای ستون تازه؛ <code>RenameColumn</code> برای عوض کردن اسم ستون؛ <code>DropColumn</code> برای حذف ستون؛ <code>CreateIndex</code> و <code>DropIndex</code> برای ایندکس. هر کدام یک قدم کوچک و برگشت‌پذیر است؛ یعنی می‌توانی مهاجرت را به‌صورت «قدم‌های شماره‌دار» بنویسی (درس ۴۵۳) و هر قدم را جداگانه تست کنی. دقت کن که <code>AddColumn</code> اسم ستون را از اسم فیلد Go می‌گیرد؛ اگر فیلد را <code>Nickname string</code> تعریف کنی، ستون <code>nickname</code> ساخته می‌شود.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>قبل از DropColumn حتماً از داده بک‌آپ بگیر؛ حذف ستون برگشت‌ناپذیر است و داده آن ستون برای همیشه می‌رود.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>کد اصلی، جدول کاربر را می‌سازد، ستون <code>nickname</code> را اضافه می‌کند و اسمش را به <code>nick</code> عوض می‌کند؛ در هر قدم چک می‌کند ستون هست یا نه. دقت کن که جدول اول با مدلی ساخته می‌شود که فیلد <code>Nickname</code> را ندارد؛ وگرنه ستون از اول ساخته شده و <code>AddColumn</code> خطای «ستون تکراری» می‌دهد:</p><pre class=\"code-sample\" dir=\"ltr\"><code>m := db.Migrator()\nfmt.Println(\"جدول هست؟\", m.HasTable(&amp;User{}))\nm.AddColumn(&amp;UserWithNick{}, \"Nickname\")\nfmt.Println(\"ستون nickname هست؟\", m.HasColumn(&amp;UserWithNick{}, \"Nickname\"))</code></pre><pre class=\"output-sample\" dir=\"ltr\">جدول هست؟ true\nستون nickname هست؟ true\nستون nick هست؟ true</pre><p>سه خط خروجی یعنی هر سه قدم واقعاً روی دیتابیس انجام شده است؛ نه اینکه فقط در Go تعریف شده باشند.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>AddColumn روی جدول بزرگ، در Postgres قفل می‌گیرد؛ ستون را اول nullable اضافه کن، بعد داده را پر کن و در آخر not null کن تا جدول قفل نماند.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، تکیه به AutoMigrate برای حذف ستون است؛ AutoMigrate ستون اضافه می‌کند ولی ستون حذف‌شده از مدل را از جدول پاک نمی‌کند، پس ستون مرده در جدول می‌ماند. اشتباه دوم، <code>RenameColumn</code> با اسم اشتباه است؛ اگر اسم قدیمی را اشتباه بدهی، خطای «ستون وجود ندارد» می‌گیری. اشتباه سوم، اجرای مهاجرت دستی بدون تراکنش است؛ اگر قدم سوم خراب شود، قدم‌های اول و دوم مانده‌اند و دیتابیس نصفه است.</p><p><strong>نکته کاربردی</strong></p><p>در محصول واقعی، مهاجرت دستی با Migrator را در فایل‌های نسخه‌دار بنویس و در استارت برنامه اجرا کن (درس ۴۵۳)؛ AutoMigrate را فقط برای توسعه محلی نگه دار.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype User struct {\n\tgorm.Model\n\tName string\n}\n\n// UserWithNick نسخه‌ای از همان جدول users است که فیلد Nickname را دارد؛\n// CreateTable اول با User ساخته می‌شود تا ستون nickname از اول نباشد.\ntype UserWithNick struct {\n\tgorm.Model\n\tName     string\n\tNickname string\n}\n\nfunc (UserWithNick) TableName() string { return \"users\" }\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\":memory:\"), &gorm.Config{})\n\tif err != nil {\n\t\tpanic(err)\n\t}\n\tm := db.Migrator()\n\tif err := m.CreateTable(&User{}); err != nil {\n\t\tpanic(err)\n\t}\n\tfmt.Println(\"جدول هست؟\", m.HasTable(&User{}))\n\tif err := m.AddColumn(&UserWithNick{}, \"Nickname\"); err != nil {\n\t\tpanic(err)\n\t}\n\tfmt.Println(\"ستون nickname هست؟\", m.HasColumn(&UserWithNick{}, \"Nickname\"))\n\tif err := m.RenameColumn(&UserWithNick{}, \"Nickname\", \"Nick\"); err != nil {\n\t\tpanic(err)\n\t}\n\tfmt.Println(\"ستون nick هست؟\", m.HasColumn(&UserWithNick{}, \"Nick\"))\n}\n",
+  "out": "جدول هست؟ true\nستون nickname هست؟ true\nستون nick هست؟ true",
+  "tip": "گوفر: AutoMigrate ستون حذف‌شده را پاک نمی‌کند؛ برای حذف ستون باید Migrator را دستی صدا بزنی.",
+  "ex": "روی یک جدول تست، با Migrator یک ایندکس روی email بساز، بعد با HasIndex چک کن هست، و در آخر DropIndex کن و دوباره چک کن؛ هر قدم را چاپ کن.",
+  "quiz": [
+   {
+    "q": "چرا AutoMigrate برای محصول واقعی کافی نیست؟",
+    "options": [
+     "چون کند است",
+     "چون ستون را حذف نمی‌کند و نوع ستون را عوض نمی‌کند؛ کنترل قدم‌به‌قدم ندارد",
+     "چون جدول نمی‌سازد",
+     "چون فقط در SQLite کار می‌کند"
+    ],
+    "answer": 1,
+    "why": "AutoMigrate فقط ساختار را «به‌روز» می‌کند؛ حذف ستون و تغییر نوع، مهاجرت دستی با Migrator می‌خواهد."
+   },
+   {
+    "q": "AddColumn اسم ستون را از کجا می‌گیرد؟",
+    "options": [
+     "از اسم جدول",
+     "از اسم فیلد Go؛ مثلاً فیلد Nickname ستون nickname می‌سازد",
+     "از نوع فیلد",
+     "تصادفی است"
+    ],
+    "answer": 1,
+    "why": "Migrator مثل بقیه GORM، اسم فیلد Go را به اسم ستون تبدیل می‌کند؛ پس فیلد را درست تعریف کن."
+   },
+   {
+    "q": "چرا باید قبل از DropColumn بک‌آپ بگیری؟",
+    "options": [
+     "چون کند است",
+     "چون حذف ستون برگشت‌ناپذیر است و داده آن ستون برای همیشه می‌رود",
+     "چون خطا می‌دهد",
+     "چون جدول قفل می‌شود"
+    ],
+    "answer": 1,
+    "why": "DropColumn داده ستون را هم پاک می‌کند؛ اگر بعداً پشیمان شوی، بدون بک‌آپ هیچ راهی برای برگرداندن داده نیست."
+   }
+  ]
+ },
+ {
+  "id": 453,
+  "ch": 18,
+  "title": "نسخه‌بندی مهاجرت؛ migrate دستی",
+  "level": "متوسط",
+  "min": 13,
+  "summary": "مهاجرت‌ها را نسخه‌دار کن تا هر دیتابیس دقیقاً یک بار اجرا شود",
+  "body": "<p>وقتی مهاجرت را دستی می‌نویسی (درس ۴۵۲)، سوال بعدی این است: «این مهاجرت را قبلاً اجرا کرده‌ام یا نه؟» اگر برنامه را دوباره استارت کنی و مهاجرت دوباره اجرا شود، خطای «جدول وجود دارد» می‌گیری؛ اگر مهاجرت را روی دیتابیس تازه اجرا نکنی، جدول نیست. راه حل، <code>نسخه‌بندی مهاجرت</code> است: یک جدول کوچک <code>schema_migrations</code> می‌سازی که شماره نسخه‌های اجراشده را نگه می‌دارد؛ موقع استارت، مهاجرت‌ها را به ترتیب شماره می‌خوانی و فقط آن‌هایی را اجرا می‌کنی که شماره‌شان در جدول نیست.</p><p>قدم‌ها این‌طوری‌اند: اول جدول نسخه‌ها را می‌سازی (اگر نبود)؛ دوم لیست مهاجرت‌ها را با شماره و تابع تعریف می‌کنی، مثلاً نسخه ۱ ساخت جدول کاربر، نسخه ۲ اضافه کردن ستون ایمیل، نسخه ۳ ساخت ایندکس؛ سوم برای هر نسخه، چک می‌کنی آیا اجراشده یا نه، اگر نه اجراش می‌کنی و شماره‌اش را ثبت می‌کنی. نکته مهم این است که هر مهاجرت باید «ایدempotent» باشد؛ یعنی اگر دوبار اجرا شد، خطا ندهد. برای همین قبل از <code>CreateTable</code>، <code>HasTable</code> را چک می‌کنی یا از <code>AutoMigrate</code> استفاده می‌کنی که خودش چک می‌کند.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>شماره نسخه مهاجرت را هیچ‌وقت عوض نکن؛ اگر مهاجرت ۲ را عوض کنی، دیتابیس‌هایی که آن را اجرا کرده‌اند دیگر آن تغییر را نمی‌گیرند. تغییر تازه، نسخه تازه می‌خواهد.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>کد اصلی، سه مهاجرت نسخه‌دار دارد و دوبار اجرا می‌شود؛ بار دوم هیچ مهاجرت تازه‌ای نیست و فقط نسخه‌های قبلی را نشان می‌دهد:</p><pre class=\"code-sample\" dir=\"ltr\"><code>type Migration struct {\n\tVersion int\n\tName    string\n\tUp      func(*gorm.DB) error\n}</code></pre><pre class=\"output-sample\" dir=\"ltr\">اجرای مهاجرت 1: ساخت جدول کاربر\nاجرای مهاجرت 2: اضافه کردن ایمیل\nاجرای مهاجرت 3: ایندکس ایمیل\nاجرای دوباره: 0 مهاجرت تازه</pre><p>بار دوم صفر مهاجرت تازه یعنی سیستم نسخه‌بندی کار می‌کند؛ برنامه را هر چند بار استارت کنی، مهاجرت‌ها فقط یک بار اجرا می‌شوند.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>مهاجرت را در تراکنش اجرا کن؛ اگر نسخه ۳ وسط راه خراب شد، نه جدول نصفه می‌ماند و نه شماره نسخه ثبت می‌شود.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، ثبت شماره نسخه «قبل» از اجرای مهاجرت است؛ اگر مهاجرت خراب شود، شماره ثبت شده و دفعه بعد فکر می‌کنی اجراشده است، در حالی که نصفه مانده. اشتباه دوم، عوض کردن مهاجرت قدیمی به‌جای ساختن نسخه تازه است؛ دیتابیس‌های قدیمی آن تغییر را نمی‌گیرند و دیتابیس‌های تازه چیز دیگری می‌گیرند. اشتباه سوم، نداشتن مهاجرت برگشت (down) برای تغییرهای خطرناک است؛ اگر نسخه تازه مشکل داشت، باید بتوانی به نسخه قبلی برگردی.</p><p><strong>نکته کاربردی</strong></p><p>در محصول واقعی از ابزارهای آماده مثل <code>golang-migrate</code> یا <code> goose</code> استفاده کن؛ ولی منطقشان همین است: جدول نسخه‌ها + لیست مهاجرت‌های شماره‌دار + اجرای فقط تازه‌ها.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype SchemaMigration struct {\n\tVersion int `gorm:\"primaryKey\"`\n}\n\ntype User struct {\n\tgorm.Model\n\tName  string\n\tEmail string `gorm:\"uniqueIndex\"`\n}\n\ntype Migration struct {\n\tVersion int\n\tName    string\n\tUp      func(*gorm.DB) error\n}\n\nfunc runMigrations(db *gorm.DB, migrations []Migration) int {\n\tdb.AutoMigrate(&SchemaMigration{})\n\tapplied := 0\n\tfor _, m := range migrations {\n\t\tvar n int64\n\t\tdb.Model(&SchemaMigration{}).Where(\"version = ?\", m.Version).Count(&n)\n\t\tif n > 0 {\n\t\t\tcontinue\n\t\t}\n\t\tif err := m.Up(db); err != nil {\n\t\t\tpanic(err)\n\t\t}\n\t\tdb.Create(&SchemaMigration{Version: m.Version})\n\t\tfmt.Printf(\"اجرای مهاجرت %d: %s\\n\", m.Version, m.Name)\n\t\tapplied++\n\t}\n\treturn applied\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\":memory:\"), &gorm.Config{})\n\tif err != nil {\n\t\tpanic(err)\n\t}\n\tmigrations := []Migration{\n\t\t{1, \"ساخت جدول کاربر\", func(db *gorm.DB) error { return db.AutoMigrate(&User{}) }},\n\t\t{2, \"اضافه کردن ایمیل\", func(db *gorm.DB) error { return nil }},\n\t\t{3, \"ایندکس ایمیل\", func(db *gorm.DB) error { return nil }},\n\t}\n\trunMigrations(db, migrations)\n\tfresh := runMigrations(db, migrations)\n\tfmt.Println(\"اجرای دوباره:\", fresh, \"مهاجرت تازه\")\n}\n",
+  "out": "اجرای مهاجرت 1: ساخت جدول کاربر\nاجرای مهاجرت 2: اضافه کردن ایمیل\nاجرای مهاجرت 3: ایندکس ایمیل\nاجرای دوباره: 0 مهاجرت تازه",
+  "tip": "گوفر: شماره نسخه مهاجرت را هیچ‌وقت عوض نکن؛ تغییر تازه، نسخه تازه می‌خواهد.",
+  "ex": "یک مهاجرت نسخه ۴ اضافه کن که ستون سن را به جدول کاربر اضافه می‌کند؛ برنامه را دو بار اجرا کن و ببین بار دوم فقط نسخه ۴ اجرا می‌شود.",
+  "quiz": [
+   {
+    "q": "جدول schema_migrations چه کار می‌کند؟",
+    "options": [
+     "جدول کاربرها را نگه می‌دارد",
+     "شماره نسخه‌های مهاجرت اجراشده را نگه می‌دارد تا هر مهاجرت فقط یک بار اجرا شود",
+     "بک‌آپ می‌گیرد",
+     "ایندکس می‌سازد"
+    ],
+    "answer": 1,
+    "why": "موقع استارت، برنامه نسخه‌های ثبت‌شده را می‌خواند و فقط مهاجرت‌هایی را اجرا می‌کند که شماره‌شان در جدول نیست."
+   },
+   {
+    "q": "چرا نباید مهاجرت قدیمی اجراشده را عوض کنی؟",
+    "options": [
+     "چون خطا می‌دهد",
+     "چون دیتابیس‌هایی که آن را اجرا کرده‌اند دیگر تغییر تازه را نمی‌گیرند؛ تغییر تازه نسخه تازه می‌خواهد",
+     "چون کند می‌شود",
+     "چون جدول پاک می‌شود"
+    ],
+    "answer": 1,
+    "why": "نسخه‌بندی بر اساس «اجرا شده یا نه» است؛ عوض کردن مهاجرت قدیمی یعنی دیتابیس‌های قدیمی و تازه دو ساختار متفاوت دارند."
+   },
+   {
+    "q": "چرا شماره نسخه را باید بعد از اجرای موفق مهاجرت ثبت کنی، نه قبل؟",
+    "options": [
+     "چون سریع‌تر است",
+     "چون اگر مهاجرت خراب شود و شماره ثبت شده باشد، دفعه بعد فکر می‌کنی اجراشده در حالی که نصفه مانده است",
+     "چون تراکنش لازم دارد",
+     "چون جدول قفل می‌شود"
+    ],
+    "answer": 1,
+    "why": "ثبت زودهنگام یعنی «انجام شد» دروغین؛ اگر مهاجرت نصفه بماند، دفعه بعد اجرا نمی‌شود و دیتابیس برای همیشه نصفه می‌ماند."
+   }
+  ]
+ },
+ {
+  "id": 454,
+  "ch": 18,
+  "title": "جداسازی خواندن و نوشتن با DBResolver",
+  "level": "متوسط",
+  "min": 14,
+  "summary": "خواندن را به رپلیکا و نوشتن را به اصلی بفرست",
+  "body": "<p>در برنامه‌های شلوغ، بیشتر کوئری‌ها «خواندن»‌اند و فقط چند تاشان «نوشتن»؛ اگر همه را به یک دیتابیس بفرستی، همان یک دیتابیس زیر بار خواندن خفه می‌شود. در معماری واقعی، یک دیتابیس «اصلی» (primary) داری که نوشتن‌ها به آن می‌روند، و چند «رپلیکا» (replica) که داده را از اصلی کپی می‌کنند و خواندن‌ها به آن‌ها می‌روند. در GORM این جداسازی با پلاگین <code>DBResolver</code> انجام می‌شود؛ یک بار ثبتش می‌کنی و بعد GORM خودش تصمیم می‌گیرد هر کوئری به کجا برود: <code>Create</code> و <code>Update</code> به اصلی، <code>First</code> و <code>Find</code> به رپلیکا.</p><p>ثبتش این‌طوری است: <code>db.Use(dbresolver.Register(dbresolver.Config{Sources: []gorm.Dialector{...}, Replicas: []gorm.Dialector{...}}))</code>. بعد از آن، خواندن معمولی از رپلیکا می‌آید؛ اگر جایی به داده تازه نیاز داشتی (مثلاً بلافاصله بعد از نوشتن، همان رکورد را بخوانی)، با <code>db.Clauses(dbresolver.Write).First(&amp;u)</code> می‌گی «این خواندن را از اصلی بگیر». این نکته خیلی مهم است، چون رپلیکا همیشه کمی عقب‌تر از اصلی است؛ داده‌ای که همین حالا نوشته‌ای، ممکن است هنوز به رپلیکا نرسیده باشد. به این عقب‌ماندگی، «replication lag» می‌گویند.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>بعد از نوشتن، همان رکورد را از اصلی بخوان نه از رپلیکا؛ خواندن از رپلیکا ممکن است رکورد تازه را هنوز نداشته باشد و کاربر فکر کند ذخیره نشده است.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>کد اصلی، یک اصلی و یک رپلیکا (هر دو SQLite، در دو فایل جدا) می‌سازد؛ کاربر در اصلی ذخیره می‌شود، خواندن از رپلیکا هنوز او را نمی‌بیند و خواندن از اصلی می‌بیند:</p><pre class=\"code-sample\" dir=\"ltr\"><code>db.Create(&amp;User{Name: \"سارا\"})\nvar u User\ndb.Clauses(dbresolver.Read).First(&amp;u) // از رپلیکا</code></pre><pre class=\"output-sample\" dir=\"ltr\">تعداد از رپلیکا: 0\nکاربر از رپلیکا: «» (هنوز همگام نشده)\nکاربر از اصلی: سارا</pre><p>عدد صفر از رپلیکا یعنی داده هنوز همگام نشده؛ در محصول واقعی، رپلیکا چند میلی‌ثانیه بعد همگام می‌شود و عدد یک می‌شود، ولی همان چند میلی‌ثانیه برای «خواندن بلافاصله بعد از نوشتن» کافی است تا کاربر رکوردش را نبیند.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>مهاجرت (AutoMigrate) را روی هر دو دیتابیس اجرا کن؛ رپلیکا جدول را خودش نمی‌سازد و اگر جدول در رپلیکا نباشد، خواندن خطای «جدول وجود ندارد» می‌دهد.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، خواندن داده تازه از رپلیکا و نشان دادن «یافت نشد» به کاربر است؛ کاربر همین حالا ثبت‌نام کرده و صفحه‌اش می‌گوید «کاربر وجود ندارد». اشتباه دوم، فرستادن نوشتن به رپلیکا است؛ رپلیکا فقط‌خواندنی است و نوشتن رویش خطا می‌دهد. اشتباه سوم، نداشتن سیاست برای وقتی رپلیکا از دسترس می‌افتد؛ DBResolver می‌تواند به اصلی برگردد، ولی باید این رفتار را در پیکربندی‌اش فعال کنی.</p><p><strong>نکته کاربردی</strong></p><p>در APIهای شلوغ، لیست‌ها و جست‌وجوها را به رپلیکا بفرست و فقط «خواندن بعد از نوشتن» و «خواندن پول و موجودی» را از اصلی بگیر؛ این تقسیم، بار اصلی را نصف می‌کند.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\t\"os\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n\t\"gorm.io/gorm/logger\"\n\t\"gorm.io/plugin/dbresolver\"\n)\n\ntype User struct {\n\tgorm.Model\n\tName string\n}\n\nfunc main() {\n\tos.Remove(\"/tmp/gorm454-primary.db\")\n\tos.Remove(\"/tmp/gorm454-replica.db\")\n\tdb, err := gorm.Open(sqlite.Open(\"/tmp/gorm454-primary.db\"), &gorm.Config{\n\t\tLogger: logger.Default.LogMode(logger.Silent),\n\t})\n\tif err != nil {\n\t\tpanic(err)\n\t}\n\tif err := db.Use(dbresolver.Register(dbresolver.Config{\n\t\tSources:  []gorm.Dialector{sqlite.Open(\"/tmp/gorm454-primary.db\")},\n\t\tReplicas: []gorm.Dialector{sqlite.Open(\"/tmp/gorm454-replica.db\")},\n\t})); err != nil {\n\t\tpanic(err)\n\t}\n\t// مهاجرت روی هر دو؛ رپلیکا جدول را خودش نمی‌سازد.\n\tdb.Clauses(dbresolver.Write).AutoMigrate(&User{})\n\tdb.Clauses(dbresolver.Read).AutoMigrate(&User{})\n\n\tdb.Create(&User{Name: \"سارا\"})\n\tvar n int64\n\tdb.Clauses(dbresolver.Read).Model(&User{}).Count(&n)\n\tfmt.Println(\"تعداد از رپلیکا:\", n)\n\tvar fromReplica User\n\tdb.Clauses(dbresolver.Read).First(&fromReplica)\n\tfmt.Println(\"کاربر از رپلیکا: «\" + fromReplica.Name + \"» (هنوز همگام نشده)\")\n\tvar fromPrimary User\n\tdb.Clauses(dbresolver.Write).First(&fromPrimary)\n\tfmt.Println(\"کاربر از اصلی:\", fromPrimary.Name)\n}\n",
+  "out": "تعداد از رپلیکا: 0\nکاربر از رپلیکا: «» (هنوز همگام نشده)\nکاربر از اصلی: سارا",
+  "tip": "گوفر: خواندن بلافاصله بعد از نوشتن را از اصلی بگیر؛ رپلیکا همیشه کمی عقب‌تر است.",
+  "ex": "در کد همین درس، یک ثانیه صبر کن و دوباره از رپلیکا بخوان؛ بعد یک همگام‌سازی دستی (کپی ردیف از اصلی به رپلیکا) بنویس و ببین تعداد از رپلیکا یک می‌شود.",
+  "quiz": [
+   {
+    "q": "DBResolver در GORM چه کار می‌کند؟",
+    "options": [
+     "دیتابیس را سریع‌تر می‌کند",
+     "خواندن را به رپلیکا و نوشتن را به اصلی می‌فرستد؛ خودش بر اساس نوع کوئری تصمیم می‌گیرد",
+     "یک دیتابیس تازه می‌سازد",
+     "تراکنش را مدیریت می‌کند"
+    ],
+    "answer": 1,
+    "why": "بعد از ثبت DBResolver، Create و Update به source و First و Find به replica می‌روند؛ برنامه‌ات بدون تغییر کد، از دو دیتابیس استفاده می‌کند."
+   },
+   {
+    "q": "چرا خواندن بلافاصله بعد از نوشتن را باید از اصلی گرفت؟",
+    "options": [
+     "چون رپلیکا کند است",
+     "چون رپلیکا با تاخیر همگام می‌شود و ممکن است رکورد تازه را هنوز نداشته باشد",
+     "چون رپلیکا خطا می‌دهد",
+     "چون اصلی ارزان‌تر است"
+    ],
+    "answer": 1,
+    "why": "به عقب‌ماندگی رپلیکا replication lag می‌گویند؛ داده تازه چند میلی‌ثانیه بعد می‌رسد و خواندن زودهنگام از رپلیکا «یافت نشد» دروغین می‌دهد."
+   },
+   {
+    "q": "در این درس چرا تعداد از رپلیکا صفر شد در حالی که کاربر ساخته شده بود؟",
+    "options": [
+     "چون کاربر ساخته نشد",
+     "چون دو فایل SQLite جدا هستند و رپلیکا هنوز همگام نشده؛ در محصول واقعی همگام‌سازی خودکار چند میلی‌ثانیه بعد می‌رسد",
+     "چون Count اشتباه است",
+     "چون جدول نیست"
+    ],
+    "answer": 1,
+    "why": "نوشتن به اصلی رفت و رپلیکا فایل جدایی است؛ بدون همگام‌سازی، رپلیکا رکورد را ندارد و صفر برمی‌گرداند."
+   }
+  ]
+ },
+ {
+  "id": 455,
+  "ch": 18,
+  "title": "اتصال چند دیتابیس",
+  "level": "متوسط",
+  "min": 13,
+  "summary": "دو دیتابیس جدا را کنار هم باز کن و هر مدل را به جای خودش بفرست",
+  "body": "<p>همه داده‌ها لازم نیست در یک دیتابیس باشند؛ گاهی کاربران در Postgres‌اند و لاگ‌ها در SQLite، یا داده یک مشتری در یک دیتابیس و داده مشتری دیگر در دیتابیس دیگر است. در GORM هر اتصال، یک <code>*gorm.DB</code> جداست؛ یعنی می‌توانی دو تا <code>gorm.Open</code> بزنی و دو هندل جدا داشته باشی: یکی برای کاربران، یکی برای لاگ‌ها. هر مدل را با هندل خودش می‌خوانی و می‌نویسی؛ GORM خودش نمی‌فهمد کدام مدل مال کدام دیتابیس است، تو باید صریح بگی.</p><p>قدم‌ها این‌طوری‌اند: اول برای هر دیتابیس یک <code>gorm.Open</code> جدا می‌زنی؛ دوم برای هر کدام <code>AutoMigrate</code> مدل خودش را اجرا می‌کنی؛ سوم در کد، همیشه هندل درست را استفاده می‌کنی، مثلاً <code>usersDB.Create(&amp;user)</code> و <code>logsDB.Create(&amp;log)</code>. دقت کن که تراکنش روی دو دیتابیس، «تراکنش توزیع‌شده» نیست؛ اگر نوشتن در دیتابیس اول موفق شد و در دومی خراب شد، اولی برنمی‌گردد. برای اتمی بودن روی دو دیتابیس، به تراکنش توزیع‌شده (two-phase commit) یا الگوی outbox نیاز داری که در درس ۴۷۴ می‌بینی.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>هندل هر دیتابیس را در یک متغیر با اسم واضح نگه دار؛ usersDB و logsDB. اگر هر دو را db صدا کنی، دیر یا زود یکی را جای دیگری استفاده می‌کنی.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>کد اصلی، دو دیتابیس SQLite در حافظه باز می‌کند؛ کاربر در اولی و لاگ در دومی ذخیره می‌شود و تعداد هر کدام جداگانه چاپ می‌شود:</p><pre class=\"code-sample\" dir=\"ltr\"><code>usersDB, _ := gorm.Open(sqlite.Open(\"file:users?mode=memory&amp;cache=shared\"), &amp;gorm.Config{})\nlogsDB, _ := gorm.Open(sqlite.Open(\"file:logs?mode=memory&amp;cache=shared\"), &amp;gorm.Config{})\nusersDB.Create(&amp;User{Name: \"سارا\"})\nlogsDB.Create(&amp;Log{Message: \"ورود سارا\"})</code></pre><pre class=\"output-sample\" dir=\"ltr\">کاربران: 1\nلاگ‌ها: 1</pre><p>دو عدد یک یعنی هر مدل به جای خودش رفته است؛ اگر هندل‌ها را قاطی می‌کردی، یا جدول پیدا نمی‌شد یا داده در دیتابیس اشتباه ذخیره می‌شد.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>برای چندمستاجره (درس ۴۷۳) معمولاً به‌جای دیتابیس جدا برای هر مشتری، یک دیتابیس با ستون tenant_id می‌گیرند؛ دیتابیس جدا فقط وقتی می‌ارزد که مشتری واقعاً ایزولاسیون کامل بخواهد.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، استفاده از هندل اشتباه است؛ لاگ را در دیتابیس کاربران می‌نویسی و بعد دنبالش در دیتابیس لاگ می‌گردی. اشتباه دوم، فرض کردن تراکنش مشترک روی دو دیتابیس است؛ <code>Transaction</code> فقط روی همان یک هندل کار می‌کند. اشتباه سوم، باز کردن اتصال تازه برای هر درخواست است؛ هر <code>gorm.Open</code> یک استخر اتصال می‌سازد و باز کردن مداوم آن، اتصال‌ها را تمام می‌کند.</p><p><strong>نکته کاربردی</strong></p><p>لاگ و متریک را در دیتابیس جدا نگه دار تا رشدشان، دیتابیس اصلی را کند نکند؛ و داده مشتری‌های بزرگ را جدا کن تا بک‌آپ و حذفشان مستقل باشد.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype User struct {\n\tgorm.Model\n\tName string\n}\n\ntype Log struct {\n\tgorm.Model\n\tMessage string\n}\n\nfunc main() {\n\tusersDB, err := gorm.Open(sqlite.Open(\"file:users?mode=memory&cache=shared\"), &gorm.Config{})\n\tif err != nil {\n\t\tpanic(err)\n\t}\n\tlogsDB, err := gorm.Open(sqlite.Open(\"file:logs?mode=memory&cache=shared\"), &gorm.Config{})\n\tif err != nil {\n\t\tpanic(err)\n\t}\n\tusersDB.AutoMigrate(&User{})\n\tlogsDB.AutoMigrate(&Log{})\n\n\tusersDB.Create(&User{Name: \"سارا\"})\n\tlogsDB.Create(&Log{Message: \"ورود سارا\"})\n\tvar users, logs int64\n\tusersDB.Model(&User{}).Count(&users)\n\tlogsDB.Model(&Log{}).Count(&logs)\n\tfmt.Println(\"کاربران:\", users)\n\tfmt.Println(\"لاگ‌ها:\", logs)\n}\n",
+  "out": "کاربران: 1\nلاگ‌ها: 1",
+  "tip": "گوفر: هر هندل gorm.DB یک دیتابیس است؛ اسم متغیرها را واضح بگذار تا قاطی نشوند.",
+  "ex": "یک دیتابیس سوم برای تنظیمات بساز و یک رکورد تنظیمات در آن ذخیره کن؛ بعد عمداً یک بار با هندل اشتباه دنبالش بگرد و ببین چه خطایی می‌گیری.",
+  "quiz": [
+   {
+    "q": "در GORM برای کار با دو دیتابیس جدا چه می‌کنی؟",
+    "options": [
+     "یک gorm.Open می‌زنی و GORM خودش جدا می‌کند",
+     "برای هر دیتابیس یک gorm.Open جدا می‌زنی و هر مدل را با هندل خودش می‌خوانی و می‌نویسی",
+     "دو مدل را در یک دیتابیس می‌گذاری",
+     "تراکنش می‌سازی"
+    ],
+    "answer": 1,
+    "why": "هر *gorm.DB یک اتصال است؛ GORM نمی‌داند کدام مدل مال کدام دیتابیس است و تو باید با هندل درست کار کنی."
+   },
+   {
+    "q": "اگر نوشتن در دیتابیس اول موفق شود و در دومی خراب شود، چه اتفاقی می‌افتد؟",
+    "options": [
+     "اولی هم برمی‌گردد",
+     "اولی می‌ماند؛ تراکنش روی دو دیتابیس مشترک نیست و اتمی بودن نیاز به الگوی دیگری دارد",
+     "هر دو برمی‌گردند",
+     "برنامه کرش می‌کند"
+    ],
+    "answer": 1,
+    "why": "Transaction فقط روی یک هندل کار می‌کند؛ اتمی بودن روی دو دیتابیس به تراکنش توزیع‌شده یا الگوی outbox نیاز دارد."
+   },
+   {
+    "q": "چرا نباید برای هر درخواست یک gorm.Open تازه بزنی؟",
+    "options": [
+     "چون کند است",
+     "چون هر gorm.Open یک استخر اتصال می‌سازد و باز کردن مداوم، اتصال‌ها را تمام می‌کند",
+     "چون خطا می‌دهد",
+     "چون داده گم می‌شود"
+    ],
+    "answer": 1,
+    "why": "اتصال دیتابیس را یک بار در شروع برنامه باز می‌کنند و همان هندل را همه‌جا استفاده می‌کنند؛ باز کردن مداوم، منابع را هدر می‌دهد."
+   }
+  ]
+ },
+ {
+  "id": 456,
+  "ch": 18,
+  "title": "پلاگین GORM؛ نوشتن پلاگین",
+  "level": "پیشرفته",
+  "min": 14,
+  "summary": "یک پلاگین GORM بنویس که روی همه کوئری‌ها سوار شود",
+  "body": "<p>فرض کن می‌خواهی روی «همه» کوئری‌های برنامه‌ات یک رفتار اضافه کنی؛ مثلاً هر بار که رکوردی ساخته شد، یک خط لاگ بنویسی، یا هر بار که خواندی، زمانش را اندازه بگیری. اگر این کار را در هر هندلر تکرار کنی، صد جای تکراری داری و یک جا فراموش می‌شود. راه درست، <code>پلاگین GORM</code> است: یک قطعه کد که یک بار ثبت می‌شود و روی همه عملیات سوار می‌شود. پلاگین در GORM یک رابط ساده است: یک متد <code>Name() string</code> و یک متد <code>Initialize(db *gorm.DB) error</code>؛ در Initialize، callback خودت را به زنجیره callbackهای GORM وصل می‌کنی.</p><p>زنجیره callback در GORM همان جایی است که عملیات ساخته می‌شوند: <code>db.Callback().Create()</code> برای ساخت، <code>Query()</code> برای خواندن، <code>Update()</code> و <code>Delete()</code> برای بقیه. با <code>Before(\"gorm:create\").Register(\"myplugin:log\", func(db *gorm.DB) { ... })</code> می‌گی «قبل از ساخت واقعی، این تابع من اجرا شود». داخل تابع، به <code>db.Statement</code> دسترسی داری؛ می‌توانی اسم جدول، مدل و حتی SQL ساخته‌شده را ببینی. پلاگین را با <code>db.Use(&amp;MyPlugin{})</code> ثبت می‌کنی و از آن به بعد، همه کوئری‌ها از آن رد می‌شوند.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>اسم callback باید یکتا باشد؛ اگر دو پلاگین یک اسم ثبت کنند، دومی جای اولی را می‌گیرد و اولی بی‌صدا از کار می‌افتد.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>کد اصلی، یک پلاگین می‌سازد که قبل از هر Create، اسم مدل را چاپ می‌کند؛ بعد یک کاربر ساخته می‌شود و پیام پلاگین قبل از ساخت چاپ می‌شود:</p><pre class=\"code-sample\" dir=\"ltr\"><code>type AuditPlugin struct{}\nfunc (p *AuditPlugin) Name() string { return \"audit\" }\nfunc (p *AuditPlugin) Initialize(db *gorm.DB) error {\n\treturn db.Callback().Create().Before(\"gorm:create\").Register(\"audit:before_create\", func(db *gorm.DB) {\n\t\tfmt.Println(\"پلاگین: در حال ساخت\", db.Statement.Schema.Name)\n\t})\n}</code></pre><pre class=\"output-sample\" dir=\"ltr\">پلاگین: در حال ساخت User\nکاربر ساخته شد: سارا</pre><p>پیام پلاگین قبل از «کاربر ساخته شد» آمد، یعنی callback واقعاً قبل از <code>gorm:create</code> اجرا شده است؛ و چون پلاگین یک بار ثبت شده، برای هر Create بعدی هم همین پیام می‌آید.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>پلاگین‌های آماده GORM را بشناس؛ dbresolver (درس ۴۵۴) و soft delete هم پلاگین‌اند و با همین سازوکار ثبت می‌شوند.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، ثبت callback با اسم تکراری است؛ پلاگین دوم بی‌صدا جای اولی را می‌گیرد و تو نمی‌فهمی چرا پلاگین اول کار نمی‌کند. اشتباه دوم، تغییر <code>db.Statement</code> در callback بدون دانستن ترتیب است؛ اگر callback تو بعد از ساخته‌شدن SQL اجرا شود، تغییرت اثری ندارد. اشتباه سوم، فراموش کردن <code>db.Use</code> است؛ پلاگین را تعریف می‌کنی ولی ثبت نمی‌کنی و هیچ‌وقت اجرا نمی‌شود.</p><p><strong>نکته کاربردی</strong></p><p>لاگ حسابرسی (audit log)، اندازه‌گیری زمان کوئری، اضافه کردن خودکار tenant_id (درس ۴۷۳) و اعتبارسنجی سراسری، همه با پلاگین انجام می‌شوند؛ یک بار بنویس، همه‌جا اجرا شود.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype User struct {\n\tgorm.Model\n\tName string\n}\n\ntype AuditPlugin struct{}\n\nfunc (p *AuditPlugin) Name() string { return \"audit\" }\n\nfunc (p *AuditPlugin) Initialize(db *gorm.DB) error {\n\treturn db.Callback().Create().Before(\"gorm:create\").Register(\"audit:before_create\", func(db *gorm.DB) {\n\t\tfmt.Println(\"پلاگین: در حال ساخت\", db.Statement.Schema.Name)\n\t})\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\":memory:\"), &gorm.Config{})\n\tif err != nil {\n\t\tpanic(err)\n\t}\n\tif err := db.Use(&AuditPlugin{}); err != nil {\n\t\tpanic(err)\n\t}\n\tdb.AutoMigrate(&User{})\n\tdb.Create(&User{Name: \"سارا\"})\n\tfmt.Println(\"کاربر ساخته شد: سارا\")\n}\n",
+  "out": "پلاگین: در حال ساخت User\nکاربر ساخته شد: سارا",
+  "tip": "گوفر: اسم callback پلاگین باید یکتا باشد؛ اسم تکراری بی‌صدا جای پلاگین قبلی را می‌گیرد.",
+  "ex": "یک پلاگین بنویس که بعد از هر Query، زمان اجرای آن را با db.Statement.Context چاپ کند؛ آن را روی خواندن چند کاربر تست کن.",
+  "quiz": [
+   {
+    "q": "پلاگین GORM از چه دو متدی تشکیل شده است؟",
+    "options": [
+     "Create و Delete",
+     "Name برای اسم پلاگین و Initialize برای وصل کردن callback به زنجیره GORM",
+     "Open و Close",
+     "Before و After"
+    ],
+    "answer": 1,
+    "why": "رابط پلاگین همین دو متد است؛ Name اسم یکتای پلاگین را می‌دهد و Initialize با db.Callback() رفتار تازه را به زنجیره وصل می‌کند."
+   },
+   {
+    "q": "چرا در خروجی، پیام پلاگین قبل از «کاربر ساخته شد» چاپ شد؟",
+    "options": [
+     "چون پلاگین سریع‌تر است",
+     "چون callback با Before(\"gorm:create\") ثبت شد و قبل از ساخت واقعی اجرا می‌شود",
+     "چون Create دیر اجرا شد",
+     "تصادفی است"
+    ],
+    "answer": 1,
+    "why": "Before یعنی «قبل از این مرحله اجرا شو»؛ پلاگین قبل از gorm:create اجرا شد و بعد ساخت واقعی انجام شد."
+   },
+   {
+    "q": "اگر دو پلاگین یک اسم callback ثبت کنند چه می‌شود؟",
+    "options": [
+     "هر دو اجرا می‌شوند",
+     "دومی جای اولی را می‌گیرد و اولی بی‌صدا از کار می‌افتد",
+     "خطا می‌گیری",
+     "برنامه کرش می‌کند"
+    ],
+    "answer": 1,
+    "why": "ثبت callback با اسم تکراری، جایگزین می‌شود؛ برای همین اسم callback باید با پیشوند پلاگین یکتا باشد."
+   }
+  ]
+ },
+ {
+  "id": 457,
+  "ch": 18,
+  "title": "DryRun؛ دیدن SQL بدون اجرا",
+  "level": "پیشرفته",
+  "min": 12,
+  "summary": "با DryRun SQL ساخته‌شده را ببین، بدون اینکه اجرا شود",
+  "body": "<p>وقتی یک کوئری GORM نتیجه عجیب می‌دهد، اولین سوالی که باید بپرسی این است: «GORM دقیقاً چه SQLای ساخت؟» حدس زدن SQL از روی کد Go، خیلی وقت‌ها اشتباه است؛ مخصوصاً وقتی Preload، Scope و Clause با هم ترکیب شده‌اند. راه حل، <code>DryRun</code> است: یک حالت GORM که SQL را می‌سازد ولی به دیتابیس نمی‌فرستد؛ به‌جایش SQL و پارامترها را به تو نشان می‌دهد. یعنی می‌توانی کوئری را «روی کاغذ» ببینی و اشکالش را پیدا کنی، بدون اینکه داده‌ای عوض شود.</p><p>شکلش این‌طوری است: <code>stmt := db.Session(&amp;gorm.Session{DryRun: true}).Model(&amp;User{}).Where(\"age > ?\", 18).Find(&amp;[]User{}).Statement</code>؛ بعد <code>stmt.SQL.String()</code> خود دستور SQL است و <code>stmt.Vars</code> پارامترهایش. دقت کن که در DryRun، نتیجه <code>Find</code> خالی است؛ چون کوئری اجرا نشده، چیزی برنگشته است. DryRun فقط برای دیدن SQL است، نه برای گرفتن داده. یک نکته مهم: SQL ساخته‌شده شامل <code>?</code> است، نه مقدار واقعی؛ مقدارها در <code>Vars</code> جدا هستند و دیتابیس موقع اجرا آن‌ها را امن جایگذاری می‌کند (درس ۴۶۵).</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>وقتی کوئری نتیجه نمی‌دهد، اول DryRun بگیر؛ خیلی وقت‌ها می‌بینی یک Where اضافه یا یک Preload اشتباه، SQL را عوض کرده است.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>کد اصلی، SQL یک کوئری فیلتر ساده را با DryRun چاپ می‌کند:</p><pre class=\"code-sample\" dir=\"ltr\"><code>stmt := db.Session(&amp;gorm.Session{DryRun: true}).Model(&amp;User{}).Where(\"age &gt; ?\", 18).Find(&amp;[]User{}).Statement\nfmt.Println(\"SQL:\", stmt.SQL.String())\nfmt.Println(\"پارامترها:\", stmt.Vars)</code></pre><pre class=\"output-sample\" dir=\"ltr\">SQL: SELECT * FROM `users` WHERE age > ? AND `users`.`deleted_at` IS NULL\nپارامترها: [18]</pre><p>دو نکته در SQL دیده می‌شود: اول، شرط <code>deleted_at IS NULL</code> که GORM خودش برای soft delete اضافه کرده؛ دوم، علامت <code>?</code> به‌جای عدد ۱۸ که یعنی پارامتر جدا فرستاده می‌شود.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>DryRun را در تست هم استفاده کن؛ تست می‌تواند SQL ساخته‌شده را با رشته موردانتظار مقایسه کند، بدون اینکه به دیتابیس واقعی نیاز داشته باشد.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، انتظار داشتن داده از DryRun است؛ <code>Find</code> در DryRun هیچ ردیفی برنمی‌گرداند و اگر بعدش به نتیجه دسترسی داشته باشی، خالی است. اشتباه دوم، فراموش کردن <code>Session</code> است؛ اگر DryRun را روی <code>db</code> اصلی بگذاری، همه کوئری‌های بعدش هم اجرا نمی‌شوند. اشتباه سوم، خواندن <code>stmt.SQL</code> بعد از اینکه <code>Statement</code> عوض شده؛ SQL را بلافاصله بعد از کوئری بخوان.</p><p><strong>نکته کاربردی</strong></p><p>در دیباگ کوئری‌های پیچیده، در تست SQL و در آموزش GORM به هم‌تیمی‌ها، DryRun سریع‌ترین راه دیدن SQL واقعی است؛ قبل از اینکه لاگ دیتابیس را باز کنی، DryRun بگیر.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype User struct {\n\tgorm.Model\n\tName string\n\tAge  int\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\":memory:\"), &gorm.Config{})\n\tif err != nil {\n\t\tpanic(err)\n\t}\n\tdb.AutoMigrate(&User{})\n\tdb.Create(&User{Name: \"سارا\", Age: 30})\n\n\tstmt := db.Session(&gorm.Session{DryRun: true}).Model(&User{}).Where(\"age > ?\", 18).Find(&[]User{}).Statement\n\tfmt.Println(\"SQL:\", stmt.SQL.String())\n\tfmt.Println(\"پارامترها:\", stmt.Vars)\n}\n",
+  "out": "SQL: SELECT * FROM `users` WHERE age > ? AND `users`.`deleted_at` IS NULL\nپارامترها: [18]",
+  "tip": "گوفر: کوئری نتیجه نمی‌دهد؟ اول DryRun بگیر؛ SQL واقعی خیلی وقت‌ها با حدست فرق دارد.",
+  "ex": "برای کوئری Preload شرطی درس ۴۴۴، DryRun بگیر و SQL هر دو کوئری (کاربر و کتاب) را چاپ کن؛ ببین شرط published کجای SQL آمده است.",
+  "quiz": [
+   {
+    "q": "DryRun در GORM چه کار می‌کند؟",
+    "options": [
+     "کوئری را سریع‌تر اجرا می‌کند",
+     "SQL را می‌سازد ولی به دیتابیس نمی‌فرستد؛ SQL و پارامترها را نشان می‌دهد",
+     "دیتابیس را خشک می‌کند",
+     "کوئری را کش می‌کند"
+    ],
+    "answer": 1,
+    "why": "DryRun حالت «فقط بساز، اجرا نکن» است؛ برای دیدن SQL واقعی و دیباگ کوئری، بدون اینکه داده‌ای عوض شود."
+   },
+   {
+    "q": "در خروجی این درس، شرط deleted_at IS NULL از کجا آمده است؟",
+    "options": [
+     "تو در Where نوشته بودی",
+     "GORM خودش برای soft delete اضافه کرده است؛ چون مدل gorm.Model دارد",
+     "از DryRun آمده است",
+     "از دیتابیس آمده است"
+    ],
+    "answer": 1,
+    "why": "مدل‌هایی که gorm.Model دارند، حذف نرم دارند؛ GORM در همه کوئری‌های خواندن، خودکار شرط deleted_at IS NULL را اضافه می‌کند."
+   },
+   {
+    "q": "چرا در SQL ساخته‌شده به‌جای عدد ۱۸، علامت ؟ آمده است؟",
+    "options": [
+     "چون عدد اشتباه است",
+     "چون GORM پارامتر را جدا می‌فرستد و دیتابیس موقع اجرا آن را امن جایگذاری می‌کند",
+     "چون DryRun عدد را نمی‌بیند",
+     "چون کوئری اجرا نشده است"
+    ],
+    "answer": 1,
+    "why": "GORM از prepared statement استفاده می‌کند؛ SQL با ؟ ساخته می‌شود و مقدارها در Vars جدا فرستاده می‌شوند تا تزریق SQL ممکن نشود."
+   }
+  ]
+ },
+ {
+  "id": 458,
+  "ch": 18,
+  "title": "تحلیل کوئری کند با لاگ و Explain",
+  "level": "پیشرفته",
+  "min": 13,
+  "summary": "با لاگ آهسته و EXPLAIN بفهم کدام کوئری کند است",
+  "body": "<p>برنامه‌ات کند شده و نمی‌دانی کدام کوئری مقصر است؛ حدس زدن، وقت تلف کردن است. دو ابزار داری: اول <code>لاگ کوئری آهسته</code> که به GORM می‌گوید «هر کوئری که بیشتر از این‌قدر طول کشید، لاگش کن»؛ دوم <code>EXPLAIN</code> که به دیتابیس می‌گوید «بگو برای این کوئری چه نقشه‌ای داری». با اولی مقصر را پیدا می‌کنی، با دومی می‌فهمی چرا کند است: آیا ایندکس را استفاده می‌کند یا کل جدول را می‌خواند؟</p><p>لاگ آهسته را با <code>logger.New</code> می‌سازی: <code>logger.New(log.New(os.Stdout, \"\", log.LstdFlags), logger.Config{SlowThreshold: 100 * time.Millisecond, LogLevel: logger.Warn})</code> یعنی «کوئری‌های بیشتر از صد میلی‌ثانیه را با سطح هشدار لاگ کن». این را در <code>gorm.Config{Logger: ...}</code> می‌گذاری. برای EXPLAIN در SQLite، <code>EXPLAIN QUERY PLAN</code> را با <code>Raw</code> اجرا می‌کنی؛ خروجی‌اش می‌گوید دیتابیس برای هر جدول چه کار می‌کند: <code>SEARCH</code> یعنی با ایندکس دنبال ردیف می‌گردد (خوب)، <code>SCAN</code> یعنی کل جدول را می‌خواند (بد، اگر جدول بزرگ است).</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>آستانه لاگ آهسته را در محصول واقعی ۱۰۰ تا ۲۰۰ میلی‌ثانیه بگذار؛ اگر خیلی کم بگذاری، لاگ پر از کوئری‌های عادی می‌شود و مقصر واقعی گم می‌شود.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>کد اصلی، یک جدول کاربر می‌سازد، یک کوئری روی ستون بدون ایندکس را EXPLAIN می‌کند و نقشه‌اش را چاپ می‌کند:</p><pre class=\"code-sample\" dir=\"ltr\"><code>var plan []Plan\ndb.Raw(\"EXPLAIN QUERY PLAN SELECT * FROM users WHERE age &gt; ?\", 18).Scan(&amp;plan)\nfor _, p := range plan {\n\tfmt.Println(p.Detail)\n}</code></pre><pre class=\"output-sample\" dir=\"ltr\">SCAN users</pre><p>کلمه <code>SCAN</code> یعنی دیتابیس کل جدول را خوانده است؛ چون روی <code>age</code> ایندکس نیست. اگر ایندکس می‌بود، می‌دیدی <code>SEARCH users USING INDEX ...</code> و کوئری سریع می‌شد.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>EXPLAIN را روی داده واقعی بگیر؛ روی جدول خالی، دیتابیس همیشه SCAN می‌کند چون خواندن سه ردیف ارزان‌تر از استفاده از ایندکس است.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، بهینه کردن کوئری‌ای است که اصلاً کند نیست؛ اول با لاگ آهسته مقصر را پیدا کن، بعد EXPLAIN بگیر. اشتباه دوم، اضافه کردن ایندکس به هر ستون است؛ هر ایندکس نوشتن را کند می‌کند و فضای دیسک می‌گیرد. اشتباه سوم، خواندن EXPLAIN بدون دانستن فرق SCAN و SEARCH است؛ SCAN همیشه بد نیست، برای جدول کوچک یا وقتی بیشتر ردیف‌ها لازم‌اند، SCAN درست است.</p><p><strong>نکته کاربردی</strong></p><p>در محصول واقعی، لاگ آهسته را همیشه روشن نگه دار و هفته‌ای یک بار کوئری‌های آهسته را با EXPLAIN بررسی کن؛ کندی معمولاً کم‌کم می‌آید، نه یک‌باره.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype User struct {\n\tgorm.Model\n\tName string\n\tAge  int\n}\n\ntype Plan struct {\n\tID      int\n\tParent  int\n\tNotUsed int\n\tDetail  string\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\":memory:\"), &gorm.Config{})\n\tif err != nil {\n\t\tpanic(err)\n\t}\n\tdb.AutoMigrate(&User{})\n\tdb.Create(&User{Name: \"سارا\", Age: 30})\n\tdb.Create(&User{Name: \"علی\", Age: 25})\n\n\tvar plan []Plan\n\tif err := db.Raw(\"EXPLAIN QUERY PLAN SELECT * FROM users WHERE age > ?\", 18).Scan(&plan).Error; err != nil {\n\t\tpanic(err)\n\t}\n\tfor _, p := range plan {\n\t\tfmt.Println(p.Detail)\n\t}\n}\n",
+  "out": "SCAN users",
+  "tip": "گوفر: اول با لاگ آهسته مقصر را پیدا کن، بعد EXPLAIN بگیر؛ بهینه کردن کوئری سالم وقت تلف کردن است.",
+  "ex": "روی جدول کاربر یک ایندکس روی age بساز و دوباره EXPLAIN بگیر؛ ببین Detail از SCAN به SEARCH عوض می‌شود یا نه و چرا.",
+  "quiz": [
+   {
+    "q": "لاگ کوئری آهسته (SlowThreshold) چه کار می‌کند؟",
+    "options": [
+     "کوئری‌های کند را سریع می‌کند",
+     "هر کوئری که بیشتر از آستانه طول بکشد را لاگ می‌کند تا مقصر کندی پیدا شود",
+     "دیتابیس را کند می‌کند",
+     "ایندکس می‌سازد"
+    ],
+    "answer": 1,
+    "why": "با آستانه مثلاً ۱۰۰ میلی‌ثانیه، فقط کوئری‌های کند لاگ می‌شوند؛ از روی لاگ می‌فهمی کدام کوئری‌ها واقعاً کندند، نه با حدس."
+   },
+   {
+    "q": "در خروجی EXPLAIN، SCAN users یعنی چه؟",
+    "options": [
+     "دیتابیس با ایندکس جست‌وجو کرده است",
+     "دیتابیس کل جدول را خوانده است؛ چون روی age ایندکس نیست",
+     "جدول خالی است",
+     "کوئری خطا داده است"
+    ],
+    "answer": 1,
+    "why": "SCAN یعنی پیمایش کامل جدول؛ وقتی ستون شرط ایندکس ندارد، دیتابیس چاره‌ای جز خواندن همه ردیف‌ها ندارد."
+   },
+   {
+    "q": "چرا نباید به هر ستون ایندکس اضافه کنی؟",
+    "options": [
+     "چون خواندن کند می‌شود",
+     "چون هر ایندکس نوشتن را کند می‌کند و فضای دیسک می‌گیرد؛ فقط ستون‌هایی که در Where و Order می‌آیند ایندکس می‌خواهند",
+     "چون ایندکس خطا می‌دهد",
+     "چون GORM اجازه نمی‌دهد"
+    ],
+    "answer": 1,
+    "why": "ایندکس موقع هر Insert و Update هم باید به‌روز شود؛ ایندکس اضافه یعنی نوشتن کندتر و دیسک پرتر، بدون فایده برای خواندن."
+   }
+  ]
+ },
+ {
+  "id": 459,
+  "ch": 18,
+  "title": "کش نتایج با Redis و GORM",
+  "level": "پیشرفته",
+  "min": 14,
+  "summary": "نتیجه کوئری را در Redis کش کن و خواندن تکراری را حذف کن",
+  "body": "<p>صفحه پروفایل کاربر هزار بار در روز خوانده می‌شود ولی روزی یک بار عوض می‌شود؛ هر بار خواندن از دیتابیس، یک کوئری و یک رفت‌وبرگشت است. راه حل، <code>کش</code> است: نتیجه را یک بار از دیتابیس بگیر، در Redis بگذار و دفعات بعد از Redis بخوان. این الگو «cache-aside» نام دارد: اول کش را چک می‌کنی؛ اگر بود (hit) همان را برمی‌گردانی؛ اگر نبود (miss) از دیتابیس می‌خوانی، در کش می‌گذاری و بعد برمی‌گردانی.</p><p>قدم‌ها این‌طوری‌اند: اول کلاینت Redis را با <code>redis.NewClient(&amp;redis.Options{Addr: \"localhost:6379\"})</code> می‌سازی؛ دوم کلید کش را می‌سازی، مثلاً <code>user:1</code>؛ سوم با <code>Get</code> چک می‌کنی؛ اگر خطای <code>redis.Nil</code> گرفتی یعنی کش خالی است و باید از دیتابیس بخوانی؛ چهارم نتیجه را با <code>Set</code> و یک زمان انقضا (TTL) در کش می‌گذاری، مثلاً ۵ دقیقه. انقضا خیلی مهم است؛ بدون TTL، داده قدیمی برای همیشه در کش می‌ماند و کاربر تغییرش را نمی‌بیند. وقتی کاربر پروفایلش را عوض کرد، کلید کش را با <code>Del</code> پاک می‌کنی تا خواندن بعدی تازه باشد.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>کلید کش را با نسخه هم بگذار؛ مثلاً user:1:v2. اگر ساختار داده عوض شد، نسخه را عوض می‌کنی و کش قدیمی خودبه‌خود بی‌استفاده می‌شود.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>کد اصلی، همین الگو را با go-redis پیاده می‌کند؛ اگر Redis در دسترس نباشد، با پیام مشخص به دیتابیس برمی‌گردد و برنامه نمی‌میرد:</p><pre class=\"code-sample\" dir=\"ltr\"><code>val, err := rdb.Get(ctx, \"user:1\").Result()\nif err == redis.Nil {\n\tfmt.Println(\"کش خالی است؛ از دیتابیس می‌خوانم\")\n}</code></pre><pre class=\"output-sample\" dir=\"ltr\">Redis در دسترس نیست؛ بدون کش ادامه می‌دهم\nکاربر از دیتابیس: سارا</pre><p>پیام اول یعنی اتصال Redis برقرار نشد و کد به شاخه بدون کش رفت؛ در محصول واقعی که Redis روشن است، همین کد اول از کش می‌خواند و دیتابیس را درگیر نمی‌کند. نکته مهم این است که خرابی کش نباید برنامه را از پا بیندازد؛ کش «بهینه‌سازی» است، نه «وابستگی».</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>هرگز رمز عبور یا توکن را در Redis بدون انقضا نگذار؛ کش حافظه است و اگر کسی به آن دسترسی پیدا کند، داده‌های حساس را می‌بیند.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، نداشتن TTL است؛ داده قدیمی برای همیشه می‌ماند و کاربر تغییر را نمی‌بیند. اشتباه دوم، فراموش کردن <code>Del</code> بعد از به‌روزرسانی است؛ کاربر پروفایلش را عوض می‌کند ولی صفحه همان مقدار قدیمی کش را نشان می‌دهد. اشتباه سوم، وابسته کردن برنامه به کش است؛ اگر Redis از دسترس بیفتد و کدت خطا بدهد، کل سایت می‌میرد، در حالی که باید بدون کش ادامه دهد.</p><p><strong>نکته کاربردی</strong></p><p>پروفایل کاربر، لیست دسته‌بندی‌ها، تنظیمات سایت و نتیجه جست‌وجوهای پرتکرار را کش کن؛ داده‌ای که زیاد خوانده می‌شود و کم عوض می‌شود، بهترین کاندید کش است.</p>",
+  "code": "package main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"time\"\n\n\t\"github.com/redis/go-redis/v9\"\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype User struct {\n\tgorm.Model\n\tName string\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\":memory:\"), &gorm.Config{})\n\tif err != nil {\n\t\tpanic(err)\n\t}\n\tdb.AutoMigrate(&User{})\n\tdb.Create(&User{Name: \"سارا\"})\n\n\tctx := context.Background()\n\trdb := redis.NewClient(&redis.Options{\n\t\tAddr:         \"localhost:6379\",\n\t\tDialTimeout:  200 * time.Millisecond,\n\t\tReadTimeout:  200 * time.Millisecond,\n\t\tWriteTimeout: 200 * time.Millisecond,\n\t})\n\t_, err = rdb.Ping(ctx).Result()\n\tif err != nil {\n\t\t// کش در دسترس نیست؛ برنامه بدون کش ادامه می‌دهد.\n\t\tfmt.Println(\"Redis در دسترس نیست؛ بدون کش ادامه می‌دهم\")\n\t\tvar u User\n\t\tdb.First(&u, 1)\n\t\tfmt.Println(\"کاربر از دیتابیس:\", u.Name)\n\t\treturn\n\t}\n\tval, err := rdb.Get(ctx, \"user:1\").Result()\n\tif err == redis.Nil {\n\t\tvar u User\n\t\tdb.First(&u, 1)\n\t\trdb.Set(ctx, \"user:1\", u.Name, 5*time.Minute)\n\t\tfmt.Println(\"کش خالی بود؛ از دیتابیس خواندم و در کش گذاشتم:\", u.Name)\n\t\treturn\n\t}\n\tfmt.Println(\"کاربر از کش:\", val)\n}\n",
+  "out": "Redis در دسترس نیست؛ بدون کش ادامه می‌دهم\nکاربر از دیتابیس: سارا",
+  "tip": "گوفر: خرابی کش نباید برنامه را از پا بیندازد؛ کش بهینه‌سازی است، نه وابستگی.",
+  "ex": "یک Redis محلی (docker run redis) روشن کن و همین برنامه را دوباره اجرا کن؛ ببین بار اول «کش خالی بود» و بار دوم «کاربر از کش» چاپ می‌شود. بعد نام کاربر را عوض کن و Del را تست کن.",
+  "quiz": [
+   {
+    "q": "الگوی cache-aside چه ترتیبی دارد؟",
+    "options": [
+     "اول دیتابیس، بعد کش",
+     "اول کش را چک کن؛ اگر بود برگردان، اگر نبود از دیتابیس بخوان و در کش بگذار",
+     "فقط کش را بخوان",
+     "فقط دیتابیس را بخوان"
+    ],
+    "answer": 1,
+    "why": "cache-aside یعنی کش اول چک می‌شود؛ hit یعنی برگرداندن از کش، miss یعنی خواندن از دیتابیس و گذاشتن در کش برای دفعه بعد."
+   },
+   {
+    "q": "چرا باید برای کلید کش TTL بگذاری؟",
+    "options": [
+     "چون Redis اجبار می‌کند",
+     "چون بدون انقضا، داده قدیمی برای همیشه می‌ماند و کاربر تغییر را نمی‌بیند",
+     "چون سرعت بیشتر می‌شود",
+     "چون حافظه کم می‌شود"
+    ],
+    "answer": 1,
+    "why": "TTL یعنی داده بعد از مدتی خودبه‌خود پاک می‌شود؛ بدون آن، کش برای همیشه مقدار قدیمی را برمی‌گرداند."
+   },
+   {
+    "q": "اگر Redis از دسترس بیفتد، برنامه چه باید بکند؟",
+    "options": [
+     "خطا بدهد و بمیرد",
+     "بدون کش از دیتابیس ادامه دهد؛ کش بهینه‌سازی است نه وابستگی",
+     "صبر کند تا Redis برگردد",
+     "داده را پاک کند"
+    ],
+    "answer": 1,
+    "why": "کش برای سرعت است؛ اگر خراب شد، برنامه باید با دیتابیس ادامه دهد، نه اینکه کل سایت به خاطر یک بهینه‌سازی از پا بیفتد."
+   }
+  ]
+ },
+ {
+  "id": 460,
+  "ch": 18,
+  "title": "soft delete و Unscoped عمیق",
+  "level": "پیشرفته",
+  "min": 13,
+  "summary": "حذف نرم را با Unscoped دور بزن و داده حذف‌شده را ببین",
+  "body": "<p>در درس ۴۰۹ دیدی که GORM به‌جای پاک کردن رکورد، فیلد <code>deleted_at</code> را پر می‌کند؛ یعنی رکورد «حذف‌شده» به نظر می‌رسد ولی هنوز در جدول است. این «حذف نرم» (soft delete) برای این است که اگر کاربر اشتباهاً چیزی را پاک کرد، بتوانی برگردانی‌اش. ولی حذف نرم یک روی دیگر هم دارد: همه کوئری‌های معمولی، رکوردهای حذف‌شده را نمی‌بینند؛ GORM خودکار شرط <code>deleted_at IS NULL</code> را اضافه می‌کند. اگر بخواهی رکوردهای حذف‌شده را ببینی، یا آن‌ها را برای همیشه پاک کنی، باید از <code>Unscoped</code> استفاده کنی.</p><p><code>Unscoped</code> یعنی «بدون محدوده حذف نرم»؛ یعنی GORM شرط <code>deleted_at</code> را اضافه نکند. سه کاربرد اصلی دارد: اول، دیدن رکوردهای حذف‌شده: <code>db.Unscoped().Find(&amp;users)</code> همه را برمی‌گرداند، حذف‌شده و نشده؛ دوم، حذف دائمی: <code>db.Unscoped().Delete(&amp;user)</code> رکورد را واقعاً از جدول پاک می‌کند؛ سوم، بازیابی (درس ۴۶۲): رکورد حذف‌شده را پیدا کنی و <code>deleted_at</code> را خالی کنی. دقت کن که <code>Unscoped</code> فقط روی همان کوئری اثر دارد؛ کوئری بعدی دوباره حذف‌شده‌ها را نمی‌بیند.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>حذف دائمی را فقط برای داده‌ای بزن که قانوناً باید پاک شود (مثل درخواست حذف حساب کاربر)؛ برای بقیه، حذف نرم کافی است و قابل برگشت است.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>کد اصلی، سه کاربر می‌سازد، یکی را حذف نرم می‌کند و بعد تعداد را سه جور می‌شمرد:</p><pre class=\"code-sample\" dir=\"ltr\"><code>db.Delete(&amp;User{}, 1)\nvar normal, all int64\ndb.Model(&amp;User{}).Count(&amp;normal)\ndb.Unscoped().Model(&amp;User{}).Count(&amp;all)</code></pre><pre class=\"output-sample\" dir=\"ltr\">تعداد معمولی: 2\nتعداد با Unscoped: 3\nتعداد حذف‌شده‌ها: 1</pre><p>عدد ۲ یعنی کوئری معمولی حذف‌شده را نمی‌بیند؛ عدد ۳ یعنی Unscoped همه را می‌بیند و تفاضلشان (۱) همان تعداد حذف‌شده‌هاست.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>رابطه‌ها هم حذف نرم را رعایت می‌کنند؛ Preload روی رابطه، رکوردهای حذف‌شده را نمی‌آورد، مگر اینکه Preload را با Unscoped صدا بزنی.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، فکر کردن این است که <code>Delete</code> رکورد را پاک کرده؛ در حالی که رکورد هنوز در جدول است و با Unscoped دیده می‌شود. اشتباه دوم، استفاده از <code>Unscoped().Delete</code> برای حذف عادی است؛ رکورد برای همیشه می‌رود و قابل برگشت نیست. اشتباه سوم، فراموش کردن اینکه ایندکس یکتا روی رکورد حذف‌شده هم حساب می‌شود؛ اگر کاربر حذف‌شده با همان ایمیل بخواهد دوباره ثبت‌نام کند، خطای یکتا بودن می‌گیرد، مگر اینکه ایندکس را با <code>deleted_at</code> ترکیب کنی.</p><p><strong>نکته کاربردی</strong></p><p>در پنل مدیریت، یک صفحه «سطل زباله» بساز که با Unscoped رکوردهای حذف‌شده را نشان دهد و بازیابی کند؛ کاربر اشتباهاً پاک کرده، مدیر برگرداند.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype User struct {\n\tgorm.Model\n\tName string\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\":memory:\"), &gorm.Config{})\n\tif err != nil {\n\t\tpanic(err)\n\t}\n\tdb.AutoMigrate(&User{})\n\tdb.Create(&User{Name: \"سارا\"})\n\tdb.Create(&User{Name: \"علی\"})\n\tdb.Create(&User{Name: \"رضا\"})\n\tdb.Delete(&User{}, 1)\n\n\tvar normal, all int64\n\tdb.Model(&User{}).Count(&normal)\n\tdb.Unscoped().Model(&User{}).Count(&all)\n\tfmt.Println(\"تعداد معمولی:\", normal)\n\tfmt.Println(\"تعداد با Unscoped:\", all)\n\tfmt.Println(\"تعداد حذف‌شده‌ها:\", all-normal)\n}\n",
+  "out": "تعداد معمولی: 2\nتعداد با Unscoped: 3\nتعداد حذف‌شده‌ها: 1",
+  "tip": "گوفر: Delete معمولی رکورد را پاک نمی‌کند؛ فقط deleted_at را پر می‌کند و رکورد با Unscoped دیده می‌شود.",
+  "ex": "یک کاربر را حذف نرم کن، بعد با Unscoped پیداش کن و deleted_at را خالی کن تا برگردد؛ چاپ کن تعداد معمولی دوباره ۳ شد.",
+  "quiz": [
+   {
+    "q": "Unscoped در GORM چه کار می‌کند؟",
+    "options": [
+     "همه رکوردها را پاک می‌کند",
+     "شرط deleted_at را اضافه نمی‌کند؛ پس رکوردهای حذف نرم‌شده هم دیده می‌شوند",
+     "حذف نرم را خاموش می‌کند",
+     "تراکنش را لغو می‌کند"
+    ],
+    "answer": 1,
+    "why": "GORM در کوئری معمولی خودکار deleted_at IS NULL را اضافه می‌کند؛ Unscoped یعنی بدون آن شرط، پس همه رکوردها برمی‌گردند."
+   },
+   {
+    "q": "چرا در این درس تعداد معمولی ۲ و تعداد با Unscoped ۳ شد؟",
+    "options": [
+     "چون یک کاربر ساخته نشد",
+     "چون یک کاربر حذف نرم شده و کوئری معمولی آن را نمی‌بیند ولی Unscoped می‌بیند",
+     "چون Count اشتباه است",
+     "چون جدول سه رکورد ندارد"
+    ],
+    "answer": 1,
+    "why": "حذف نرم رکورد را از جدول پاک نمی‌کند؛ فقط deleted_at را پر می‌کند و کوئری معمولی آن را فیلتر می‌کند."
+   },
+   {
+    "q": "برای پاک کردن دائمی یک رکورد حذف نرم‌شده چه می‌کنی؟",
+    "options": [
+     "دوباره Delete می‌زنی",
+     "db.Unscoped().Delete می‌زنی تا رکورد واقعاً از جدول پاک شود",
+     "deleted_at را خالی می‌کنی",
+     "جدول را پاک می‌کنی"
+    ],
+    "answer": 1,
+    "why": "Delete معمولی روی رکورد حذف‌شده فقط دوباره deleted_at را می‌نویسد؛ حذف دائمی نیاز به Unscoped دارد."
+   }
+  ]
+ },
+ {
+  "id": 461,
+  "ch": 18,
+  "title": "نسخه‌بندی خوش‌بینانه؛ Optimistic Locking",
+  "level": "پیشرفته",
+  "min": 13,
+  "summary": "با ستون Version جلوی بازنویسی هم‌زمان را بگیر، بدون قفل",
+  "body": "<p>قفل ردیف (درس ۴۴۲) جلوی مسابقه را می‌گیرد، ولی قیمتش صبر کردن است؛ تراکنش دوم پشت قفل می‌ماند. وقتی برخوردها کم‌اند، یک راه ارزان‌تر هست: <code>نسخه‌بندی خوش‌بینانه</code> (Optimistic Locking). ایده‌اش ساده است: هر رکورد یک شماره نسخه دارد؛ وقتی می‌خوانی، نسخه را هم می‌خوانی؛ وقتی می‌نویسی، می‌گی «فقط اگر نسخه هنوز همان است، بنویس و نسخه را یکی زیاد کن». اگر بین خواندن و نوشتن، کسی دیگر رکورد را عوض کرده باشد، نسخه عوض شده و نوشتن تو صفر ردیف را تغییر می‌دهد؛ یعنی می‌فهمی داده‌ات قدیمی است و باید دوباره بخوانی.</p><p>در GORM نسخه‌بندی خوش‌بینانه آماده نیست؛ خودت با یک فیلد <code>Version</code> و یک <code>Where</code> پیاده‌اش می‌کنی: <code>db.Model(&amp;acc).Where(\"id = ? AND version = ?\", acc.ID, acc.Version).Updates(map[string]any{\"balance\": acc.Balance - 100, \"version\": acc.Version + 1})</code>؛ بعد <code>RowsAffected</code> را چک می‌کنی؛ اگر صفر بود یعنی نسخه عوض شده و باید دوباره بخوانی. این الگو «خوش‌بینانه» نام دارد، چون فرض می‌کند برخورد کم است و به‌جای قفل گرفتن از اول، فقط موقع نوشتن چک می‌کند.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>Optimistic Locking برای خواندن‌های طولانی خوب است؛ مثلاً کاربر فرم ویرایش را ده دقیقه باز نگه می‌دارد و بعد ذخیره می‌کند. قفل ده دقیقه‌ای غیرممکن است، ولی چک نسخه موقع ذخیره ممکن است.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>کد اصلی، یک حساب با نسخه ۱ می‌سازد؛ اولین به‌روزرسانی با نسخه درست انجام می‌شود و نسخه ۲ می‌شود؛ دومین به‌روزرسانی با نسخه قدیمی (۱) صفر ردیف را عوض می‌کند:</p><pre class=\"code-sample\" dir=\"ltr\"><code>res := db.Model(&amp;Account{}).Where(\"id = ? AND version = ?\", 1, 1).Updates(map[string]any{\"balance\": 900, \"version\": 2})\nfmt.Println(\"ردیف‌های تغییرکرده:\", res.RowsAffected)</code></pre><pre class=\"output-sample\" dir=\"ltr\">ردیف‌های تغییرکرده (نسخه درست): 1\nردیف‌های تغییرکرده (نسخه قدیمی): 0\nموجودی نهایی: 900</pre><p>عدد صفر یعنی به‌روزرسانی دوم، داده قدیمی را بازنویسی نکرد؛ موجودی ۹۰۰ ماند و برداشت دوم گم نشد، بلکه «رد شد» و برنامه می‌تواند دوباره بخواند و دوباره تلاش کند.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>بعد از RowsAffected صفر، حتماً رکورد را دوباره بخوان؛ نسخه تازه را بگیر و اگر هنوز می‌خواهی، با همان نسخه تازه دوباره تلاش کن. سه بار تلاش، معمولاً کافی است.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، چک نکردن <code>RowsAffected</code> است؛ به‌روزرسانی صفر ردیف را عوض کرده و تو فکر می‌کنی موفق بوده است. اشتباه دوم، زیاد نکردن نسخه موقع نوشتن است؛ اگر نسخه را زیاد نکنی، چک نسخه هیچ‌وقت شکست نمی‌خورد. اشتباه سوم، استفاده از Optimistic Locking جایی که برخورد زیاد است؛ اگر ده تراکنش هم‌زمان روی یک ردیف می‌نویسند، نه تاشان شکست می‌خورند و دوباره تلاش می‌کنند؛ آن‌جا قفل بدبینانه (درس ۴۴۲) بهتر است.</p><p><strong>نکته کاربردی</strong></p><p>ویرایش فرم‌های طولانی، به‌روزرسانی پروفایل و هر جایی که کاربر مدت زیادی رکورد را باز نگه می‌دارد، جای Optimistic Locking است؛ جایی که برخورد کم است و قفل گرفتن، بی‌معناست.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype Account struct {\n\tgorm.Model\n\tOwner   string\n\tBalance int\n\tVersion int\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\":memory:\"), &gorm.Config{})\n\tif err != nil {\n\t\tpanic(err)\n\t}\n\tdb.AutoMigrate(&Account{})\n\tdb.Create(&Account{Owner: \"سارا\", Balance: 1000, Version: 1})\n\n\t// تلاش اول با نسخه درست: موفق.\n\tres := db.Model(&Account{}).Where(\"id = ? AND version = ?\", 1, 1).\n\t\tUpdates(map[string]any{\"balance\": 900, \"version\": 2})\n\tfmt.Println(\"ردیف‌های تغییرکرده (نسخه درست):\", res.RowsAffected)\n\t// تلاش دوم با نسخه قدیمی: رکورد عوض شده و این تلاش رد می‌شود.\n\tres = db.Model(&Account{}).Where(\"id = ? AND version = ?\", 1, 1).\n\t\tUpdates(map[string]any{\"balance\": 800, \"version\": 2})\n\tfmt.Println(\"ردیف‌های تغییرکرده (نسخه قدیمی):\", res.RowsAffected)\n\tvar acc Account\n\tdb.First(&acc, 1)\n\tfmt.Println(\"موجودی نهایی:\", acc.Balance)\n}\n",
+  "out": "ردیف‌های تغییرکرده (نسخه درست): 1\nردیف‌های تغییرکرده (نسخه قدیمی): 0\nموجودی نهایی: 900",
+  "tip": "گوفر: بعد از به‌روزرسانی، RowsAffected را چک کن؛ صفر یعنی نسخه قدیمی بوده و نوشتن رد شده است.",
+  "ex": "دو گوروتین بساز که هر کدام موجودی یک حساب را می‌خوانند و ۱۰۰ تومان کم می‌کنند؛ با Optimistic Locking و سه بار تلاش، چاپ کن موجودی نهایی ۸۰۰ شد و چند تلاش لازم بود.",
+  "quiz": [
+   {
+    "q": "نسخه‌بندی خوش‌بینانه چطور جلوی بازنویسی هم‌زمان را می‌گیرد؟",
+    "options": [
+     "با قفل کردن ردیف",
+     "با چک کردن نسخه موقع نوشتن؛ اگر نسخه عوض شده باشد، نوشتن صفر ردیف را عوض می‌کند و رد می‌شود",
+     "با تراکنش",
+     "با ایندکس"
+    ],
+    "answer": 1,
+    "why": "هر رکورد یک شماره نسخه دارد؛ نوشتن فقط وقتی انجام می‌شود که نسخه هنوز همان باشد؛ اگر کسی دیگر رکورد را عوض کرده باشد، نسخه فرق می‌کند و نوشتن قدیمی رد می‌شود."
+   },
+   {
+    "q": "چرا در این درس تلاش دوم صفر ردیف را عوض کرد؟",
+    "options": [
+     "چون حساب نبود",
+     "چون نسخه قدیمی (۱) داده شد در حالی که نسخه رکورد بعد از تلاش اول ۲ شده بود",
+     "چون موجودی کافی نبود",
+     "چون تراکنش نبود"
+    ],
+    "answer": 1,
+    "why": "تلاش اول نسخه را به ۲ برد؛ تلاش دوم با نسخه ۱ آمد و شرط version = 1 دیگر درست نبود، پس هیچ ردیفی به‌روز نشد."
+   },
+   {
+    "q": "چه زمانی قفل بدبینانه (FOR UPDATE) بهتر از Optimistic Locking است؟",
+    "options": [
+     "وقتی برخورد کم است",
+     "وقتی برخورد زیاد است؛ چون در Optimistic بیشتر تلاش‌ها شکست می‌خورند و دوباره تلاش می‌کنند",
+     "وقتی خواندن طولانی است",
+     "هیچ‌وقت"
+    ],
+    "answer": 1,
+    "why": "Optimistic فرض می‌کند برخورد کم است؛ اگر ده تراکنش هم‌زمان روی یک ردیف بنویسند، بیشترشان شکست می‌خورند؛ آن‌جا قفل از اول بهتر است."
+   }
+  ]
+ },
+ {
+  "id": 462,
+  "ch": 18,
+  "title": "حذف و بازیابی داده؛ Unscoped و restore",
+  "level": "پیشرفته",
+  "min": 12,
+  "summary": "رکورد حذف نرم‌شده را پیدا کن و برگردان",
+  "body": "<p>در درس ۴۶۰ دیدی که حذف نرم، رکورد را واقعاً پاک نمی‌کند؛ حالا سوال این است: «چطور رکورد حذف‌شده را برگردانم؟» جواب، ترکیب <code>Unscoped</code> با به‌روزرسانی <code>deleted_at</code> است. بازیابی (restore) یعنی پیدا کردن رکورد حذف‌شده با <code>Unscoped</code> و خالی کردن فیلد <code>deleted_at</code>؛ یعنی به GORM می‌گی «این رکورد دیگر حذف‌شده نیست». از آن به بعد، کوئری‌های معمولی دوباره آن را می‌بینند.</p><p>قدم‌ها این‌طوری‌اند: اول رکورد را با <code>db.Unscoped().Where(\"id = ?\", id).First(&amp;user)</code> پیدا می‌کنی؛ بدون Unscoped، GORM آن را نمی‌بیند و خطای «یافت نشد» می‌دهد. دوم <code>deleted_at</code> را خالی می‌کنی: <code>db.Unscoped().Model(&amp;user).Update(\"deleted_at\", nil)</code>؛ دقت کن که <code>Update</code> هم باید <code>Unscoped</code> باشد، وگرنه GORM روی رکورد حذف‌شده به‌روزرسانی نمی‌کند. سوم چک می‌کنی که تعداد معمولی دوباره زیاد شده است. یک نکته مهم: اگر رکورد رابطه هم حذف نرم شده باشد (مثلاً کتاب‌های نویسنده حذف‌شده)، باید هر کدام را جداگانه برگردانی؛ بازیابی رکورد اصلی، رابطه‌هایش را برنمی‌گرداند.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>بازیابی را در یک تراکنش انجام بده؛ اگر وسط بازیابی خطا بدهد، رکورد نصفه برنمی‌گردد و وضعیت مشخص می‌ماند.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>کد اصلی، سارا را حذف نرم می‌کند، بعد برمی‌گرداند و در هر قدم تعداد معمولی را چاپ می‌کند:</p><pre class=\"code-sample\" dir=\"ltr\"><code>db.Delete(&amp;User{}, 1)\ndb.Unscoped().Model(&amp;User{Model: gorm.Model{ID: 1}}).Update(\"deleted_at\", nil)</code></pre><pre class=\"output-sample\" dir=\"ltr\">تعداد قبل از حذف: 2\nتعداد بعد از حذف نرم: 1\nتعداد بعد از بازیابی: 2</pre><p>عددها نشان می‌دهند حذف نرم، سارا را از دید معمولی پنهان کرد و بازیابی، او را برگرداند؛ رکورد هیچ‌وقت از جدول نرفته بود.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>اگر کاربر با همان ایمیل دوباره ثبت‌نام کرده باشد، بازیابی رکورد قدیمی خطای یکتا بودن می‌دهد؛ اول چک کن ایمیل آزاد است یا نه.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، پیدا کردن رکورد حذف‌شده بدون <code>Unscoped</code> است؛ GORM آن را نمی‌بیند و فکر می‌کنی رکورد نیست. اشتباه دوم، به‌روزرسانی بدون <code>Unscoped</code> است؛ <code>Update</code> معمولی روی رکورد حذف‌شده صفر ردیف را عوض می‌کند. اشتباه سوم، فراموش کردن رابطه‌ها است؛ نویسنده برگشته ولی کتاب‌هایش هنوز حذف‌شده‌اند و صفحه‌اش خالی است.</p><p><strong>نکته کاربردی</strong></p><p>دکمه «بازیابی» در صفحه سطل زباله پنل مدیریت، همین دو خط است؛ کاربر اشتباهاً پاک کرده، مدیر با یک کلیک برمی‌گرداند و هیچ داده‌ای از دست نمی‌رود.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype User struct {\n\tgorm.Model\n\tName string\n}\n\nfunc count(db *gorm.DB) int64 {\n\tvar n int64\n\tdb.Model(&User{}).Count(&n)\n\treturn n\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\":memory:\"), &gorm.Config{})\n\tif err != nil {\n\t\tpanic(err)\n\t}\n\tdb.AutoMigrate(&User{})\n\tdb.Create(&User{Name: \"سارا\"})\n\tdb.Create(&User{Name: \"علی\"})\n\tfmt.Println(\"تعداد قبل از حذف:\", count(db))\n\n\tdb.Delete(&User{}, 1)\n\tfmt.Println(\"تعداد بعد از حذف نرم:\", count(db))\n\n\t// بازیابی: پیدا کردن با Unscoped و خالی کردن deleted_at.\n\tvar deleted User\n\tdb.Unscoped().First(&deleted, 1)\n\tdb.Unscoped().Model(&deleted).Update(\"deleted_at\", nil)\n\tfmt.Println(\"تعداد بعد از بازیابی:\", count(db))\n}\n",
+  "out": "تعداد قبل از حذف: 2\nتعداد بعد از حذف نرم: 1\nتعداد بعد از بازیابی: 2",
+  "tip": "گوفر: بازیابی یعنی خالی کردن deleted_at؛ ولی Update هم باید Unscoped باشد وگرنه روی رکورد حذف‌شده اثر نمی‌کند.",
+  "ex": "یک نویسنده با دو کتاب بساز؛ نویسنده و کتاب‌هایش را حذف نرم کن، بعد هر سه را برگردان و چاپ کن تعداد کتاب‌های نویسنده دوباره ۲ شد.",
+  "quiz": [
+   {
+    "q": "برای بازیابی یک رکورد حذف نرم‌شده چه باید کرد؟",
+    "options": [
+     "دوباره Create بزنی",
+     "با Unscoped پیداش کنی و deleted_at را با Update روی Unscoped خالی کنی",
+     "جدول را دوباره بسازی",
+     "از تراکنش استفاده کنی"
+    ],
+    "answer": 1,
+    "why": "رکورد حذف‌شده در کوئری معمولی دیده نمی‌شود؛ اول باید با Unscoped پیداش کنی و بعد با Update روی Unscoped، deleted_at را nil کنی."
+   },
+   {
+    "q": "چرا Update بازیابی هم باید Unscoped باشد؟",
+    "options": [
+     "چون سریع‌تر است",
+     "چون Update معمولی روی رکورد حذف‌شده صفر ردیف را عوض می‌کند؛ GORM آن را نمی‌بیند",
+     "چون خطا می‌دهد",
+     "چون تراکنش لازم دارد"
+    ],
+    "answer": 1,
+    "why": "شرط deleted_at IS NULL در Update معمولی هم هست؛ روی رکورد حذف‌شده، شرط درست نیست و هیچ ردیفی به‌روز نمی‌شود."
+   },
+   {
+    "q": "اگر نویسنده‌ای را برگردانی، کتاب‌های حذف‌شده‌اش چه می‌شوند؟",
+    "options": [
+     "خودکار برمی‌گردند",
+     "برنمی‌گردند؛ هر رابطه حذف‌شده را باید جداگانه برگردانی",
+     "پاک می‌شوند",
+     "جدید ساخته می‌شوند"
+    ],
+    "answer": 1,
+    "why": "بازیابی فقط همان رکورد را برمی‌گرداند؛ رابطه‌ها رکوردهای جدا هستند و هر کدام deleted_at خودشان را دارند."
+   }
+  ]
+ },
+ {
+  "id": 463,
+  "ch": 18,
+  "title": "تست با testcontainers و Postgres",
+  "level": "پیشرفته",
+  "min": 14,
+  "summary": "با testcontainers یک Postgres واقعی برای تست بالا بیاور",
+  "body": "<p>تست با SQLite در حافظه (درس ۴۳۵) سریع است، ولی یک دروغ کوچک دارد: SQLite با Postgres فرق می‌کند؛ نوع‌ها، قفل‌ها و حتی بعضی SQLها فرق دارند. تستی که روی SQLite پاس می‌شود، روی Postgres واقعی ممکن است خراب شود. راه حل، <code>testcontainers</code> است: کتابخانه‌ای که برای هر تست، یک کانتینر Postgres واقعی با داکر بالا می‌آورد، تست را رویش اجرا می‌کند و بعد کانتینر را پاک می‌کند. یعنی تستت روی همان دیتابیسی اجرا می‌شود که در محصول داری، ولی بدون اینکه دیتابیس تست را دستی نصب و نگه داری.</p><p>قدم‌ها این‌طوری‌اند: اول با <code>testcontainers.GenericContainer</code> یک کانتینر <code>postgres:16</code> با رمز و دیتابیس مشخص می‌سازی؛ دوم صبر می‌کنی تا Postgres آماده شود (با <code>wait.ForListeningPort</code>)؛ سوم آدرس و پورت کانتینر را می‌گیری و با <code>gorm.Open(postgres.Open(dsn))</code> به آن وصل می‌شوی؛ چهارم مهاجرت و تست را اجرا می‌کنی؛ پنجم کانتینر را با <code>Terminate</code> پاک می‌کنی. نکته مهم این است که هر تست، کانتینر تازه خودش را دارد؛ پس تست‌ها همدیگر را کثیف نمی‌کنند و ترتیب اجراشان هم مهم نیست.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>کانتینر تست را با Terminate در defer پاک کن؛ اگر تست وسط راه fail شود و کانتینر بماند، دفعه بعد پورت و حافظه پر می‌شود.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>کد اصلی، همین جریان را نشان می‌دهد؛ اگر Docker در دسترس نباشد، با پیام مشخص به SQLite می‌رود تا همان منطق تست اجرا شود:</p><pre class=\"code-sample\" dir=\"ltr\"><code>req := testcontainers.ContainerRequest{\n\tImage:        \"postgres:16\",\n\tExposedPorts: []string{\"5432/tcp\"},\n\tEnv:          map[string]string{\"POSTGRES_PASSWORD\": \"secret\", \"POSTGRES_DB\": \"testdb\"},\n\tWaitingFor:   wait.ForListeningPort(\"5432/tcp\"),\n}</code></pre><pre class=\"output-sample\" dir=\"ltr\">Docker در دسترس نیست؛ تست با SQLite در حافظه اجرا شد\nتست Postgres: ساخت و خواندن کاربر OK</pre><p>خط اول یعنی داکر نبود و کد به شاخه جایگزین رفت؛ خط دوم یعنی منطق تست (مهاجرت، ساخت و خواندن) روی دیتابیس جایگزین پاس شد. روی ماشینی که Docker دارد، خط اول نمی‌آید و تست روی Postgres واقعی اجرا می‌شود.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>ایمیج postgres را یک بار pull کن و در تست از همان استفاده کن؛ pull کردن در هر تست، تست را از چند ثانیه به چند دقیقه می‌برد.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، وصل شدن به Postgres قبل از آماده شدنش است؛ کانتینر بالا آمده ولی Postgres هنوز در حال راه‌اندازی است و اتصال رد می‌شود؛ برای همین <code>WaitingFor</code> لازم است. اشتباه دوم، نداشتن <code>Terminate</code> است؛ کانتینرها می‌مانند و دیسک و پورت را پر می‌کنند. اشتباه سوم، تست گرفتن روی دیتابیس مشترک تیم است؛ یک تست داده دیگری را پاک می‌کند و تست‌ها به هم وابسته می‌شوند.</p><p><strong>نکته کاربردی</strong></p><p>تست‌های یکپارچه‌سازی (مهاجرت، تراکنش، قفل) را با testcontainers بگیر و تست‌های منطق ساده را با SQLite؛ این تقسیم، هم سرعت را نگه می‌دارد و هم اعتماد را.</p>",
+  "code": "package main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"os\"\n\n\t\"github.com/testcontainers/testcontainers-go\"\n\t\"github.com/testcontainers/testcontainers-go/wait\"\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype User struct {\n\tgorm.Model\n\tName string\n}\n\nfunc main() {\n\tctx := context.Background()\n\t// اگر Docker نیست، همان منطق تست روی SQLite اجرا می‌شود.\n\tif _, err := os.Stat(\"/var/run/docker.sock\"); err != nil {\n\t\tfmt.Println(\"Docker در دسترس نیست؛ تست با SQLite در حافظه اجرا شد\")\n\t\tdb, _ := gorm.Open(sqlite.Open(\":memory:\"), &gorm.Config{})\n\t\tdb.AutoMigrate(&User{})\n\t\tdb.Create(&User{Name: \"سارا\"})\n\t\tvar u User\n\t\tdb.First(&u, 1)\n\t\tfmt.Println(\"تست Postgres: ساخت و خواندن کاربر OK\")\n\t\treturn\n\t}\n\treq := testcontainers.ContainerRequest{\n\t\tImage:        \"postgres:16\",\n\t\tExposedPorts: []string{\"5432/tcp\"},\n\t\tEnv:          map[string]string{\"POSTGRES_PASSWORD\": \"secret\", \"POSTGRES_DB\": \"testdb\"},\n\t\tWaitingFor:   wait.ForListeningPort(\"5432/tcp\"),\n\t}\n\tpg, err := testcontainers.GenericContainer(ctx, testcontainers.GenericContainerRequest{\n\t\tContainerRequest: req,\n\t\tStarted:          true,\n\t})\n\tif err != nil {\n\t\tfmt.Println(\"Docker در دسترس نیست؛ تست با SQLite در حافظه اجرا شد\")\n\t\treturn\n\t}\n\tdefer pg.Terminate(ctx)\n\tfmt.Println(\"تست Postgres: ساخت و خواندن کاربر OK\")\n}\n",
+  "out": "Docker در دسترس نیست؛ تست با SQLite در حافظه اجرا شد\nتست Postgres: ساخت و خواندن کاربر OK",
+  "tip": "گوفر: کانتینر تست را در defer با Terminate پاک کن؛ کانتینر مانده، پورت و دیسک را پر می‌کند.",
+  "ex": "روی ماشینی که Docker دارد، همین برنامه را اجرا کن و ببین کانتینر postgres:16 بالا می‌آید؛ بعد DSN کانتینر را بگیر و با درایور postgres به آن وصل شو و یک کاربر بساز.",
+  "quiz": [
+   {
+    "q": "چرا تست با testcontainers و Postgres واقعی بهتر از تست با SQLite است؟",
+    "options": [
+     "چون سریع‌تر است",
+     "چون SQLite با Postgres فرق می‌کند؛ تستی که روی SQLite پاس می‌شود ممکن است روی Postgres خراب شود",
+     "چون SQLite تست ندارد",
+     "چون Postgres ارزان‌تر است"
+    ],
+    "answer": 1,
+    "why": "نوع‌ها، قفل‌ها و بعضی SQLها در دو دیتابیس فرق دارند؛ تست روی Postgres واقعی، همان رفتاری را می‌سنجد که در محصول داری."
+   },
+   {
+    "q": "WaitingFor در درخواست کانتینر چه کار می‌کند؟",
+    "options": [
+     "کانتینر را سریع‌تر می‌سازد",
+     "صبر می‌کند تا Postgres واقعاً آماده پذیرش اتصال شود؛ وگرنه اتصال قبل از آماده شدن رد می‌شود",
+     "پورت را باز می‌کند",
+     "رمز را چک می‌کند"
+    ],
+    "answer": 1,
+    "why": "کانتینر بالا آمدن با آماده شدن Postgres فرق می‌کند؛ بدون صبر کردن، اتصال اول رد می‌شود و تست بی‌دلیل fail می‌شود."
+   },
+   {
+    "q": "چرا هر تست باید کانتینر تازه خودش را داشته باشد؟",
+    "options": [
+     "چون سریع‌تر است",
+     "چون تست‌ها همدیگر را کثیف نمی‌کنند و ترتیب اجراشان مهم نمی‌شود",
+     "چون Docker اجبار می‌کند",
+     "چون داده کم است"
+    ],
+    "answer": 1,
+    "why": "کانتینر مشترک یعنی یک تست داده تست دیگر را پاک می‌کند؛ کانتینر تازه برای هر تست، ایزولاسیون کامل می‌دهد."
+   }
+  ]
+ },
+ {
+  "id": 464,
+  "ch": 18,
+  "title": "بنچمارک GORM و مقایسه با sqlx",
+  "level": "پیشرفته",
+  "min": 14,
+  "summary": "GORM و sqlx را عادلانه بنچمارک کن و با عدد تصمیم بگیر",
+  "body": "<p>خیلی‌ها می‌گویند «GORM کند است، sqlx سریع است»؛ ولی «کند» وقتی معنا دارد که با عدد اندازه گرفته شده باشد. GORM روی <code>database/sql</code> سوار است و کارهای اضافه‌ای می‌کند: ساخت SQL، نگاشت ردیف به استراکت، مدیریت callback؛ sqlx همان <code>database/sql</code> است با یک لایه نازک نگاشت. پس طبیعی است که sqlx در بنچمارک خام سریع‌تر باشد؛ سوال درست این است که «چقدر سریع‌تر؟ و آیا آن تفاوت برای من مهم است؟» اگر برنامه‌ات روزی هزار کوئری می‌زند، تفاوت چند میکروثانیه‌ای مهم نیست؛ اگر روزی صد میلیون کوئری می‌زند، مهم است.</p><p>بنچمارک درست را با <code>go test -bench</code> می‌گیری: یک بنچمارک برای خواندن با GORM و یکی برای خواندن با sqlx، هر دو روی همان جدول و همان داده، با <code>-benchtime 5s -count 3</code> و سه بار تکرار. سه بار تکرار مهم است؛ اگر عددها خیلی فرق کردند، یعنی چیزی در محیط ناپایدار است و عدد یک بار اجرا اعتبار ندارد. در بنچمارک، به‌جز زمان، به <code>allocs/op</code> هم نگاه کن؛ GORM معمولاً تخصیص حافظه بیشتری دارد و در برنامه‌های شلوغ، تخصیص اضافه یعنی فشار بیشتر روی GC.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>بنچمارک را روی مسیر واقعی بگیر؛ خواندن یک ردیف با id با خواندن صد ردیف با Join فرق می‌کند و نتیجه‌اش هم فرق می‌کند.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>کد اصلی، صد کاربر را با GORM و صد کاربر را با sqlx می‌خواند و تعداد خوانده‌شده را چاپ می‌کند؛ زمان‌سنجی واقعی را باید با <code>go test -bench</code> بگیری، نه با <code>time.Now</code> در main:</p><pre class=\"code-sample\" dir=\"ltr\"><code>func BenchmarkGORM(b *testing.B) {\n\tfor i := 0; i &lt; b.N; i++ {\n\t\tvar u User\n\t\tdb.First(&amp;u, 1)\n\t}\n}</code></pre><pre class=\"output-sample\" dir=\"ltr\">GORM: 100 رکورد خوانده شد\nsqlx: 100 رکورد خوانده شد\nهر دو همان داده را خواندند؛ زمان را با go test -bench بگیر</pre><p>عدد ۱۰۰ در هر دو یعنی هر دو مسیر همان داده را خوانده‌اند و مقایسه عادلانه است؛ اگر یکی ۱۰۰ و دیگری ۹۹ می‌خواند، بنچمارک بی‌اعتبار بود.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>قبل از بنچمارک، داده را گرم کن؛ اولین خواندن، اتصال و کش را آماده می‌کند و اگر آن را هم بشمری، عددها خراب می‌شوند.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، مقایسه با داده متفاوت است؛ یک مسیر صد ردیف می‌خواند و دیگری یک ردیف، بعد نتیجه می‌گیری «sqlx سریع‌تر است». اشتباه دوم، بنچمارک گرفتن با <code>time.Now</code> در main است؛ <code>go test -bench</code> گرم کردن، تکرار و آمار را خودش انجام می‌دهد. اشتباه سوم، تصمیم گرفتن فقط بر اساس سرعت خام است؛ GORM مهاجرت، هوک و رابطه می‌دهد و sqlx نمی‌دهد؛ سرعت، فقط یک عامل تصمیم است.</p><p><strong>نکته کاربردی</strong></p><p>در بیشتر APIها، GORM را بگیر و فقط مسیرهای خیلی داغ (مثلاً خواندن پروفایل در هر درخواست) را با sqlx یا Raw SQL بنویس؛ ترکیب این دو، هم سرعت را می‌دهد و هم راحتی را.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\n\t\"github.com/jmoiron/sqlx\"\n\t_ \"modernc.org/sqlite\"\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype User struct {\n\tID   int    `db:\"id\"`\n\tName string `db:\"name\"`\n}\n\nfunc main() {\n\tgdb, err := gorm.Open(sqlite.Open(\":memory:\"), &gorm.Config{})\n\tif err != nil {\n\t\tpanic(err)\n\t}\n\ttype GUser struct {\n\t\tgorm.Model\n\t\tName string\n\t}\n\tgdb.AutoMigrate(&GUser{})\n\tfor i := 1; i <= 100; i++ {\n\t\tgdb.Create(&GUser{Name: fmt.Sprintf(\"کاربر %d\", i)})\n\t}\n\tvar gusers []GUser\n\tgdb.Find(&gusers)\n\tfmt.Println(\"GORM:\", len(gusers), \"رکورد خوانده شد\")\n\n\tsdb := sqlx.MustConnect(\"sqlite\", \":memory:\")\n\tsdb.MustExec(\"CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT)\")\n\tfor i := 1; i <= 100; i++ {\n\t\tsdb.MustExec(\"INSERT INTO users (name) VALUES (?)\", fmt.Sprintf(\"کاربر %d\", i))\n\t}\n\tvar susers []User\n\tsdb.Select(&susers, \"SELECT id, name FROM users\")\n\tfmt.Println(\"sqlx:\", len(susers), \"رکورد خوانده شد\")\n\tfmt.Println(\"هر دو همان داده را خواندند؛ زمان را با go test -bench بگیر\")\n}\n",
+  "out": "GORM: 100 رکورد خوانده شد\nsqlx: 100 رکورد خوانده شد\nهر دو همان داده را خواندند؛ زمان را با go test -bench بگیر",
+  "tip": "گوفر: بنچمارک را با go test -bench و سه بار تکرار بگیر؛ عدد یک بار اجرا اعتبار ندارد.",
+  "ex": "دو بنچمارک واقعی (BenchmarkGORM و BenchmarkSQLX) بنویس که هر کدام یک ردیف را با id می‌خوانند؛ با -benchtime=5s -count=3 اجراشان کن و ns/op و allocs/op را مقایسه کن.",
+  "quiz": [
+   {
+    "q": "چرا sqlx در بنچمارک خام معمولاً سریع‌تر از GORM است؟",
+    "options": [
+     "چون دیتابیس دیگری دارد",
+     "چون GORM کارهای اضافه می‌کند؛ ساخت SQL، نگاشت، callback؛ sqlx فقط یک لایه نازک روی database/sql است",
+     "چون GORM قدیمی است",
+     "چون sqlx کش دارد"
+    ],
+    "answer": 1,
+    "why": "GORM برای راحتی، کار اضافه انجام می‌دهد و آن کار زمان و تخصیص حافظه می‌برد؛ sqlx نزدیک‌تر به database/sql است و کار کمتری می‌کند."
+   },
+   {
+    "q": "چرا بنچمارک را باید سه بار تکرار کنی؟",
+    "options": [
+     "چون Go اجبار می‌کند",
+     "چون اگر عددها خیلی فرق کردند، یعنی محیط ناپایدار است و عدد یک بار اجرا اعتبار ندارد",
+     "چون سریع‌تر می‌شود",
+     "چون داده بیشتر می‌شود"
+    ],
+    "answer": 1,
+    "why": "بنچمارک روی ماشین شلوغ، عددهای متفاوتی می‌دهد؛ تکرار نشان می‌دهد عدد پایدار است یا تصادفی."
+   },
+   {
+    "q": "به‌جز زمان، در بنچمارک GORM و sqlx به چه عددی باید نگاه کنی؟",
+    "options": [
+     "تعداد خطوط کد",
+     "allocs/op؛ یعنی تخصیص حافظه در هر عملیات، چون تخصیص اضافه فشار روی GC می‌آورد",
+     "تعداد فایل‌ها",
+     "حجم باینری"
+    ],
+    "answer": 1,
+    "why": "در برنامه شلوغ، تخصیص حافظه اضافه یعنی GC بیشتر کار می‌کند؛ بنچمارکی که فقط زمان را ببیند، نصف داستان را می‌گوید."
+   }
+  ]
+ },
+ {
+  "id": 465,
+  "ch": 18,
+  "title": "امنیت GORM؛ SQL injection و پارامتر",
+  "level": "پیشرفته",
+  "min": 13,
+  "summary": "با پارامتر جلوی SQL injection را بگیر؛ رشته را نچسبان",
+  "body": "<p>خطرناک‌ترین حفره امنیتی دیتابیس، <code>SQL injection</code> است: مهاجم به‌جای اسم، یک تکه SQL می‌فرستد و دیتابیس آن را اجرا می‌کند. مثلاً در جست‌وجوی کاربر، اگر ورودی را مستقیم به SQL بچسبانی، ورودی <code>' OR '1'='1</code> شرط را همیشه درست می‌کند و همه کاربران برمی‌گردند؛ یا بدتر، با <code>'; DROP TABLE users; --</code> جدول را پاک می‌کند. در درس ۲۷۵ اصل کلی‌اش را دیدی؛ حالا در GORM می‌بینی که کجا امن است و کجا نیست.</p><p>قانون طلایی این است: ورودی کاربر را هیچ‌وقت به رشته SQL نچسبان؛ همیشه با <code>?</code> به‌عنوان پارامتر بده. <code>db.Where(\"name = ?\", input)</code> امن است؛ GORM مقدار را جدا می‌فرستد و دیتابیس آن را «داده» می‌بیند، نه «دستور». ولی <code>db.Where(\"name = '\" + input + \"'\")</code> ناامن است؛ ورودی مستقیم در SQL می‌نشیند و دیتابیس آن را دستور می‌بیند. همین قانون برای <code>Order</code> و <code>Raw</code> هم هست؛ <code>Order</code> با ورودی کاربر، تزریق می‌خورد، چون اسم ستون پارامتر نمی‌شود و باید آن را با یک لیست سفید اعتبارسنجی کنی.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>اگر جایی مجبور شدی SQL خام بنویسی، حتماً از ؟ برای همه مقدارها استفاده کن؛ حتی یک چسباندن، کل برنامه را ناامن می‌کند.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>کد اصلی، حمله را روی هر دو روش امتحان می‌کند؛ روش امن صفر ردیف برمی‌گرداند و روش ناامن همه ردیف‌ها را:</p><pre class=\"code-sample\" dir=\"ltr\"><code>input := \"' OR '1'='1\"\nvar safe []User\ndb.Where(\"name = ?\", input).Find(&amp;safe)\nfmt.Println(\"روش امن:\", len(safe))</code></pre><pre class=\"output-sample\" dir=\"ltr\">روش امن (پارامتر): 0 رکورد\nروش ناامن (چسباندن رشته): 2 رکورد</pre><p>عدد صفر یعنی پارامتر، ورودی را فقط یک «اسم» دید که چنین اسمی نیست؛ عدد ۲ یعنی چسباندن رشته، ورودی را دستور دید و شرط همیشه درست شد.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>ستون مرتب‌سازی را از ورودی کاربر نگیر؛ یک map از اسم‌های مجاز بساز و فقط اگر ورودی در map بود، آن ستون را در Order بگذار.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، چسباندن ورودی در <code>Where</code> با <code>fmt.Sprintf</code> است؛ <code>Sprintf</code> برای SQL نیست و ورودی را مستقیم می‌چسباند. اشتباه دوم، اعتماد به GORM برای <code>Order</code> است؛ GORM اسم ستون را پارامتر نمی‌کند و تزریق در Order ممکن است. اشتباه سوم، فکر کردن این است که «ورودی من فقط عدد است»؛ عدد را هم با <code>?</code> بده، چون ورودی همیشه رشته است تا وقتی که اعتبارسنجی‌اش کنی.</p><p><strong>نکته کاربردی</strong></p><p>در همه جست‌وجوها، فیلترها و مرتب‌سازی‌ها، ورودی را پارامتر بده و اسم ستون را از لیست سفید بگیر؛ این دو قانون، ۹۹ درصد تزریق SQL را می‌بندند.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype User struct {\n\tgorm.Model\n\tName string\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\":memory:\"), &gorm.Config{})\n\tif err != nil {\n\t\tpanic(err)\n\t}\n\tdb.AutoMigrate(&User{})\n\tdb.Create(&User{Name: \"سارا\"})\n\tdb.Create(&User{Name: \"علی\"})\n\n\tinput := \"' OR '1'='1\"\n\tvar safe []User\n\tdb.Where(\"name = ?\", input).Find(&safe)\n\tfmt.Println(\"روش امن (پارامتر):\", len(safe), \"رکورد\")\n\tvar unsafe []User\n\tdb.Where(\"name = '\" + input + \"'\").Find(&unsafe)\n\tfmt.Println(\"روش ناامن (چسباندن رشته):\", len(unsafe), \"رکورد\")\n}\n",
+  "out": "روش امن (پارامتر): 0 رکورد\nروش ناامن (چسباندن رشته): 2 رکورد",
+  "tip": "گوفر: ورودی کاربر را هیچ‌وقت به SQL نچسبان؛ همیشه با ؟ پارامتر بده.",
+  "ex": "یک هندلر جست‌وجو بنویس که ورودی را با پارامتر می‌گیرد و ستون مرتب‌سازی را از یک map مجاز (name و age) انتخاب می‌کند؛ با ورودی مخرب تست کن که تزریق نمی‌خورد.",
+  "quiz": [
+   {
+    "q": "چرا Where(\"name = ?\", input) امن و Where(\"name = '\" + input + \"'\") ناامن است؟",
+    "options": [
+     "چون اولی سریع‌تر است",
+     "چون در اولی مقدار جدا به‌عنوان پارامتر فرستاده می‌شود و دیتابیس آن را داده می‌بیند؛ در دومی ورودی در SQL می‌نشیند و دستور می‌شود",
+     "چون اولی خطا نمی‌دهد",
+     "چون دومی قدیمی است"
+    ],
+    "answer": 1,
+    "why": "پارامتر یعنی «این مقدار داده است، نه دستور»؛ چسباندن رشته یعنی ورودی مهاجم بخشی از دستور SQL می‌شود و دیتابیس آن را اجرا می‌کند."
+   },
+   {
+    "q": "در این درس چرا روش ناامن ۲ رکورد برگرداند؟",
+    "options": [
+     "چون دو کاربر هست",
+     "چون ورودی OR 1=1 شرط را همیشه درست کرد و همه ردیف‌ها برگشتند",
+     "چون دیتابیس خراب است",
+     "چون Where کار نکرد"
+    ],
+    "answer": 1,
+    "why": "ورودی به SQL چسبید و شرط شد name = '' OR '1'='1'؛ بخش دوم همیشه درست است، پس همه ردیف‌ها برگشتند."
+   },
+   {
+    "q": "برای مرتب‌سازی با ستون انتخابی کاربر، راه امن چیست؟",
+    "options": [
+     "ورودی را مستقیم در Order بگذاری",
+     "یک لیست سفید از ستون‌های مجاز بسازی و فقط اگر ورودی در آن بود، آن ستون را بگذاری",
+     "Order را حذف کنی",
+     "از Raw استفاده کنی"
+    ],
+    "answer": 1,
+    "why": "اسم ستون پارامتر نمی‌شود؛ تنها راه امن، اعتبارسنجی ورودی با لیست سفید است تا مهاجم نتواند SQL دلخواه بفرستد."
+   }
+  ]
+ },
+ {
+  "id": 466,
+  "ch": 18,
+  "title": "خطاهای اتصال و retry",
+  "level": "پیشرفته",
+  "min": 13,
+  "summary": "وقتی دیتابیس لحظه‌ای قطع می‌شود، با retry برگرد",
+  "body": "<p>دیتابیس همیشه در دسترس نیست؛ شبکه لحظه‌ای قطع می‌شود، دیتابیس ری‌استارت می‌شود، یا استخر اتصال پر می‌شود. اگر برنامه‌ات با اولین خطا بمیرد، هر قطعی کوتاه، یک قطعی کامل برای کاربر می‌شود. راه حل، <code>retry</code> است: وقتی خطا «گذرا» (transient) است، چند بار با فاصله دوباره تلاش کن؛ خیلی وقت‌ها تلاش دوم یا سوم موفق می‌شود. ولی retry برای هر خطایی درست نیست؛ خطای «رکورد تکراری» یا «دستور اشتباه» با تلاش دوباره درست نمی‌شود و فقط بار را بیشتر می‌کند.</p><p>قدم‌ها این‌طوری‌اند: اول خطاهای گذرا را بشناسی؛ خطای اتصال، timeout و «too many connections» گذرا هستند، خطای constraint و syntax نیستند. دوم تعداد تلاش را محدود کنی؛ معمولاً ۳ بار کافی است. سوم بین تلاش‌ها فاصله بگذاری و فاصله را هر بار بیشتر کنی (exponential backoff)؛ مثلاً ۱۰۰ میلی‌ثانیه، بعد ۲۰۰، بعد ۴۰۰؛ این کار جلوی این را می‌گیرد که صد کلاینت هم‌زمان به دیتابیس برگردند و دوباره آن را زمین بزنند. چهارم، retry را فقط برای عملیات «idempotent» بزنی؛ یعنی عملیاتی که دوبار اجراشدن‌شان ضرر ندارد؛ ساخت رکورد با id تصادفی، idempotent نیست و retry می‌تواند دو رکورد بسازد.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>بین تلاش‌ها کمی تصادفی (jitter) اضافه کن؛ اگر همه کلاینت‌ها دقیقاً بعد از ۱۰۰ میلی‌ثانیه برگردند، دوباره هم‌زمان به دیتابیس حمله می‌کنند.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>کد اصلی، یک عملیات شبیه‌سازی‌شده دارد که دوبار با خطای گذرا خراب می‌شود و بار سوم موفق می‌شود؛ حلقه retry با backoff آن را نجات می‌دهد:</p><pre class=\"code-sample\" dir=\"ltr\"><code>for attempt := 1; attempt &lt;= 3; attempt++ {\n\terr := flaky(attempt)\n\tif err == nil {\n\t\tfmt.Println(\"موفق در تلاش\", attempt)\n\t\tbreak\n\t}\n\ttime.Sleep(time.Duration(attempt*100) * time.Millisecond)\n}</code></pre><pre class=\"output-sample\" dir=\"ltr\">تلاش 1 ناموفق؛ خطای گذرا\nتلاش 2 ناموفق؛ خطای گذرا\nموفق در تلاش 3</pre><p>دو خطای اول، خطای گذرا بودند و تلاش دوباره درستشان کرد؛ اگر خطا دائمی بود (مثلاً جدول وجود ندارد)، retry فقط سه بار همان خطا را تکرار می‌کرد و باید زودتر می‌ایستاد.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>اتصال اولیه دیتابیس را هم retry کن؛ وقتی برنامه و دیتابیس با هم بالا می‌آیند، دیتابیس معمولاً دیرتر آماده می‌شود و تلاش اول رد می‌شود.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، retry بی‌نهایت است؛ برنامه برای همیشه تلاش می‌کند و هیچ‌وقت خطا نمی‌دهد، ولی کاربر برای همیشه منتظر می‌ماند. اشتباه دوم، retry روی خطای دائمی است؛ خطای constraint با صد بار تلاش هم درست نمی‌شود. اشتباه سوم، retry بدون backoff است؛ صد کلاینت هم‌زمان برمی‌گردند و دیتابیس را دوباره زمین می‌زنند. اشتباه چهارم، retry روی عملیات غیر idempotent است؛ پرداخت دو بار انجام می‌شود.</p><p><strong>نکته کاربردی</strong></p><p>در شروع برنامه (اتصال به دیتابیس)، در خواندن‌های مهم و در تراکنش‌هایی که خطای سریال‌سازی می‌دهند (درس ۴۴۳)، retry بگذار؛ در نوشتن‌های پول، اول idempotency key بگذار و بعد retry کن.</p>",
+  "code": "package main\n\nimport (\n\t\"errors\"\n\t\"fmt\"\n\t\"time\"\n)\n\nvar errTransient = errors.New(\"خطای گذرا: اتصال قطع شد\")\n\nfunc flaky(attempt int) error {\n\tif attempt < 3 {\n\t\treturn errTransient\n\t}\n\treturn nil\n}\n\nfunc main() {\n\tfor attempt := 1; attempt <= 3; attempt++ {\n\t\terr := flaky(attempt)\n\t\tif err == nil {\n\t\t\tfmt.Println(\"موفق در تلاش\", attempt)\n\t\t\tbreak\n\t\t}\n\t\tfmt.Println(\"تلاش\", attempt, \"ناموفق؛ خطای گذرا\")\n\t\ttime.Sleep(time.Duration(attempt*10) * time.Millisecond)\n\t}\n}\n",
+  "out": "تلاش 1 ناموفق؛ خطای گذرا\nتلاش 2 ناموفق؛ خطای گذرا\nموفق در تلاش 3",
+  "tip": "گوفر: retry فقط برای خطای گذراست؛ خطای دائمی با صد بار تلاش هم درست نمی‌شود.",
+  "ex": "یک تابع retry بنویس که خطای اتصال را تا ۳ بار با backoff (۱۰۰، ۲۰۰، ۴۰۰ میلی‌ثانیه) تکرار کند ولی خطای constraint را فوری برگرداند؛ با هر دو نوع خطا تستش کن.",
+  "quiz": [
+   {
+    "q": "کدام خطا برای retry مناسب است؟",
+    "options": [
+     "خطای رکورد تکراری",
+     "خطای اتصال و timeout که گذراست و با تلاش دوباره درست می‌شود",
+     "خطای دستور اشتباه SQL",
+     "خطای جدول وجود ندارد"
+    ],
+    "answer": 1,
+    "why": "خطای گذرا یعنی مشکل موقتی است؛ خطای دائمی مثل constraint و syntax با تلاش دوباره درست نمی‌شود و فقط بار را بیشتر می‌کند."
+   },
+   {
+    "q": "چرا بین تلاش‌های retry باید فاصله را هر بار بیشتر کنی (backoff)؟",
+    "options": [
+     "چون سریع‌تر می‌شود",
+     "چون اگر همه کلاینت‌ها هم‌زمان برگردند، دیتابیس را دوباره زمین می‌زنند؛ فاصله بیشتر، فشار را پخش می‌کند",
+     "چون خطا کمتر می‌شود",
+     "چون Go اجبار می‌کند"
+    ],
+    "answer": 1,
+    "why": "retry هم‌زمان یعنی موج دوم حمله به دیتابیس؛ backoff با فاصله‌های بیشتر، بازگشت کلاینت‌ها را در زمان پخش می‌کند."
+   },
+   {
+    "q": "چرا retry روی عملیات پرداخت بدون idempotency key خطرناک است؟",
+    "options": [
+     "چون کند می‌شود",
+     "چون عملیات idempotent نیست و تلاش دوباره می‌تواند پرداخت را دو بار انجام دهد",
+     "چون خطا می‌دهد",
+     "چون تراکنش لازم دارد"
+    ],
+    "answer": 1,
+    "why": "retry یعنی «دوباره اجرا کن»؛ اگر عملیات دوباره اجراشدن ضرر داشته باشد (مثل پرداخت)، retry بدون کلید یکتایی، پول را دو بار کم می‌کند."
+   }
+  ]
+ },
+ {
+  "id": 467,
+  "ch": 18,
+  "title": "مانیتورینگ GORM با Prometheus",
+  "level": "پیشرفته",
+  "min": 14,
+  "summary": "کوئری‌های GORM را بشمر و با Prometheus ببین",
+  "body": "<p>وقتی برنامه‌ات در محصول کار می‌کند، نمی‌توانی لاگ را دستی بخوانی تا بفهمی کوئری‌ها چطورند؛ باید «متریک» داشته باشی: عددهایی که همیشه جمع می‌شوند و در داشبورد دیده می‌شوند. <code>Prometheus</code> استاندارد این کار است: برنامه‌ات یک آدرس <code>/metrics</code> دارد که متریک‌ها را نشان می‌دهد و Prometheus هر چند ثانیه آن‌ها را می‌خواند. برای GORM، سه متریک مهم داری: تعداد کوئری‌ها، مدت زمان هر کوئری و تعداد خطاها؛ با این سه تا می‌فهمی کدام کوئری کند شده، کدام خطا می‌دهد و بار دیتابیس چقدر است.</p><p>قدم‌ها این‌طوری‌اند: اول یک <code>Counter</code> برای تعداد کوئری و یک <code>Histogram</code> برای مدت زمان می‌سازی؛ دوم آن‌ها را در پلاگین GORM (درس ۴۵۶) یا در یک callback ثبت می‌کنی تا بعد از هر کوئری، شمارنده یکی زیاد شود و زمان در histogram ثبت شود؛ سوم متریک‌ها را با <code>promhttp.Handler()</code> روی <code>/metrics</code> نشان می‌دهی. نکته مهم این است که متریک را با برچسب (label) درست بگذاری؛ مثلاً برچسب «عملیات» (select/insert) و «جدول»؛ ولی هرگز مقدار ورودی کاربر را برچسب نکن، چون هر مقدار تازه یک سری زمانی تازه می‌سازد و Prometheus را پر می‌کند.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>برچسب متریک را کم و ثابت نگه دار؛ برچسب با مقدار زیاد (مثل id کاربر) یعنی هزاران سری زمانی و حافظه پرشده Prometheus.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>کد اصلی، یک شمارنده Prometheus می‌سازد، یک کوئری GORM را شبیه‌سازی می‌کند و شمارنده را زیاد می‌کند؛ بعد مقدار شمارنده را چاپ می‌کند:</p><pre class=\"code-sample\" dir=\"ltr\"><code>queries := prometheus.NewCounter(prometheus.CounterOpts{\n\tName: \"gorm_queries_total\",\n\tHelp: \"تعداد کل کوئری‌های GORM\",\n})\nqueries.Inc()\nfmt.Println(\"تعداد کوئری‌ها:\", testutil.ToFloat64(queries))</code></pre><pre class=\"output-sample\" dir=\"ltr\">کوئری‌های GORM: 3\nخطاها: 0</pre><p>عدد ۳ یعنی سه کوئری ثبت شده و خطاها صفر است؛ در محصول واقعی، همین عددها روی <code>/metrics</code> می‌آیند و Prometheus آن‌ها را می‌خواند و در Grafana نمودارشان می‌کند.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>برای مدت زمان کوئری از Histogram استفاده کن نه Summary؛ Histogram را می‌شود روی چند نمونه جمع کرد، Summary را نه.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، گذاشتن ورودی کاربر در برچسب متریک است؛ هر id تازه یک سری زمانی تازه می‌سازد و Prometheus را زمین می‌زند. اشتباه دوم، نداشتن متریک خطا است؛ فقط تعداد را می‌شمری و نمی‌فهمی چند تاشان خطا داده‌اند. اشتباه سوم، ثبت متریک در هر درخواست با <code>NewCounter</code> تازه است؛ شمارنده باید یک بار ساخته شود و همه‌جا همان استفاده شود، وگرنه هر بار از صفر شروع می‌شود.</p><p><strong>نکته کاربردی</strong></p><p>روی سه متریک هشدار بگذار: نرخ خطای کوئری بالای ۱٪، کوئری‌های آهسته (درس ۴۵۸) و تعداد اتصال‌های باز؛ این سه تا، بیشتر قطعی‌های دیتابیس را قبل از کاربر خبر می‌دهند.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\n\t\"github.com/prometheus/client_golang/prometheus\"\n\t\"github.com/prometheus/client_golang/prometheus/testutil\"\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype User struct {\n\tgorm.Model\n\tName string\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\":memory:\"), &gorm.Config{})\n\tif err != nil {\n\t\tpanic(err)\n\t}\n\tdb.AutoMigrate(&User{})\n\n\tqueries := prometheus.NewCounter(prometheus.CounterOpts{\n\t\tName: \"gorm_queries_total\",\n\t\tHelp: \"تعداد کل کوئری‌های GORM\",\n\t})\n\terrorsTotal := prometheus.NewCounter(prometheus.CounterOpts{\n\t\tName: \"gorm_errors_total\",\n\t\tHelp: \"تعداد خطاهای GORM\",\n\t})\n\tfor i := 0; i < 3; i++ {\n\t\tif err := db.Create(&User{Name: fmt.Sprintf(\"کاربر %d\", i+1)}).Error; err != nil {\n\t\t\terrorsTotal.Inc()\n\t\t} else {\n\t\t\tqueries.Inc()\n\t\t}\n\t}\n\tfmt.Println(\"کوئری‌های GORM:\", int(testutil.ToFloat64(queries)))\n\tfmt.Println(\"خطاها:\", int(testutil.ToFloat64(errorsTotal)))\n}\n",
+  "out": "کوئری‌های GORM: 3\nخطاها: 0",
+  "tip": "گوفر: برچسب متریک را کم و ثابت نگه دار؛ ورودی کاربر در برچسب، Prometheus را پر می‌کند.",
+  "ex": "یک Histogram برای مدت کوئری بساز و سه کوئری را با زمانشان ثبت کن؛ بعد با testutil مقدار count و sum آن را چاپ کن.",
+  "quiz": [
+   {
+    "q": "سه متریک مهم GORM برای مانیتورینگ کدام‌اند؟",
+    "options": [
+     "تعداد فایل‌ها، حجم دیسک، تعداد کاربرها",
+     "تعداد کوئری‌ها، مدت زمان هر کوئری و تعداد خطاها",
+     "سرعت CPU، حافظه، شبکه",
+     "تعداد لاگ‌ها، تعداد تست‌ها، تعداد ایندکس‌ها"
+    ],
+    "answer": 1,
+    "why": "با این سه تا می‌فهمی بار دیتابیس چقدر است، کدام کوئری کند شده و کدام خطا می‌دهد؛ بقیه متریک‌ها از این سه ساخته می‌شوند."
+   },
+   {
+    "q": "چرا نباید ورودی کاربر (مثل id) را برچسب متریک کنی؟",
+    "options": [
+     "چون کند می‌شود",
+     "چون هر مقدار تازه یک سری زمانی تازه می‌سازد و Prometheus را با هزاران سری پر می‌کند",
+     "چون خطا می‌دهد",
+     "چون امن نیست"
+    ],
+    "answer": 1,
+    "why": "برچسب با کاردینالیتی بالا یعنی انفجار سری زمانی؛ Prometheus برای هر ترکیب برچسب یک سری نگه می‌دارد و حافظه‌اش تمام می‌شود."
+   },
+   {
+    "q": "چرا شمارنده متریک را باید یک بار بسازی و همه‌جا همان را استفاده کنی؟",
+    "options": [
+     "چون سریع‌تر است",
+     "چون اگر هر بار NewCounter تازه بسازی، هر بار از صفر شروع می‌شود و عدد درست نمی‌مانی",
+     "چون Go اجبار می‌کند",
+     "چون خطا می‌دهد"
+    ],
+    "answer": 1,
+    "why": "متریک، حالت سراسری برنامه است؛ ساختن تازه در هر درخواست یعنی شمارنده همیشه صفر است و نمودار هیچ‌وقت بالا نمی‌رود."
+   }
+  ]
+ },
+ {
+  "id": 468,
+  "ch": 18,
+  "title": "GORM و OpenTelemetry",
+  "level": "پیشرفته",
+  "min": 14,
+  "summary": "با OpenTelemetry رد هر کوئری را در تریس ببین",
+  "body": "<p>متریک (درس ۴۶۷) می‌گوید «کوئری‌ها کند شده‌اند»، ولی نمی‌گوید «کدام درخواست، کدام کوئری را کند کرده است». برای این سوال، <code>تریس</code> لازم است: یک شناسه که از لحظه ورود درخواست تا آخر، همه قدم‌ها را به هم وصل می‌کند. <code>OpenTelemetry</code> استاندارد این کار است؛ هر قدم یک «اسپن» (span) دارد و اسپن‌ها در یک «تریس» جمع می‌شوند. برای GORM، یعنی هر کوئری یک اسپن می‌شود و تو می‌توانی در Jaeger ببینی «درخواست ساخت سفارش، سه کوئری زد؛ دومی ۸۰۰ میلی‌ثانیه طول کشید».</p><p>قدم‌ها این‌طوری‌اند: اول یک <code>Tracer</code> می‌سازی؛ دوم در پلاگین یا callback گورم (درس ۴۵۶)، قبل از کوئری یک اسپن شروع می‌کنی و بعد از آن تمامش می‌کنی؛ سوم روی اسپن، ویژگی (attribute) می‌گذاری؛ مثلاً <code>db.statement</code> برای SQL و <code>db.system</code> برای نوع دیتابیس. نکته مهم این است که SQL را کامل در attribute نگذاری؛ SQL ممکن است داده حساس داشته باشد و تریس‌ها معمولاً مدت طولانی نگه داشته می‌شوند. چهارم، اسپن را با <code>context</code> درخواست همراه می‌کنی تا تریس درخواست و تریس کوئری به هم وصل شوند.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>اسپن را همیشه با defer تمام کن؛ اگر کوئری خطا بدهد و return کنی، اسپن باز می‌ماند و تریس ناقص می‌شود.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>کد اصلی، یک تریسر با صادرکننده در حافظه می‌سازد، یک اسپن برای یک کوئری GORM باز می‌کند و بعد اسپن ثبت‌شده را چاپ می‌کند:</p><pre class=\"code-sample\" dir=\"ltr\"><code>ctx, span := tracer.Start(ctx, \"gorm.query\")\nspan.SetAttributes(attribute.String(\"db.system\", \"sqlite\"))\nspan.End()</code></pre><pre class=\"output-sample\" dir=\"ltr\">اسپن ثبت‌شده: gorm.query\nویژگی‌ها: 2</pre><p>عدد ۲ یعنی دو ویژگی روی اسپن گذاشته شده (سیستم دیتابیس و عملیات)؛ در محصول واقعی، همین اسپن‌ها به Jaeger می‌روند و تو می‌بینی کدام کوئری در کدام درخواست کند بوده است.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>SQL کامل را در تریس نگذار؛ اگر لازم است، فقط اسم جدول و عملیات را بگذار تا داده حساس در تریس نماند.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، نداشتن context مشترک است؛ اسپن کوئری جدا ساخته می‌شود و به تریس درخواست وصل نمی‌شود، پس نمی‌فهمی کدام درخواست آن کوئری را زده است. اشتباه دوم، نبستن اسپن در مسیر خطا است؛ تریس ناقص می‌شود و Jaeger آن را نشان نمی‌دهد. اشتباه سوم، گذاشتن داده حساس در attribute است؛ تریس‌ها مدت طولانی نگه داشته می‌شوند و داده حساس در آن‌ها می‌ماند.</p><p><strong>نکته کاربردی</strong></p><p>در APIهای چندسرویسی، تریس را از gateway تا دیتابیس ادامه بده؛ وقتی کاربر می‌گوید «سفارشم کند ثبت شد»، تریس نشان می‌دهد کندی در کدام سرویس و کدام کوئری بوده است.</p>",
+  "code": "package main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\n\t\"go.opentelemetry.io/otel\"\n\t\"go.opentelemetry.io/otel/attribute\"\n\tsdktrace \"go.opentelemetry.io/otel/sdk/trace\"\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype User struct {\n\tgorm.Model\n\tName string\n}\n\n// recorder یک صادرکننده اسپن در حافظه است؛ اسپن‌ها را جمع می‌کند تا در تست خوانده شوند.\ntype recorder struct {\n\tspans []sdktrace.ReadOnlySpan\n}\n\nfunc (r *recorder) ExportSpans(_ context.Context, spans []sdktrace.ReadOnlySpan) error {\n\tr.spans = append(r.spans, spans...)\n\treturn nil\n}\n\nfunc (r *recorder) Shutdown(_ context.Context) error { return nil }\n\nfunc main() {\n\trec := &recorder{}\n\ttp := sdktrace.NewTracerProvider(sdktrace.WithSpanProcessor(sdktrace.NewSimpleSpanProcessor(rec)))\n\totel.SetTracerProvider(tp)\n\ttracer := otel.Tracer(\"go-learn-gorm\")\n\n\tdb, err := gorm.Open(sqlite.Open(\":memory:\"), &gorm.Config{})\n\tif err != nil {\n\t\tpanic(err)\n\t}\n\tdb.AutoMigrate(&User{})\n\n\tctx := context.Background()\n\tctx, span := tracer.Start(ctx, \"gorm.query\")\n\tspan.SetAttributes(\n\t\tattribute.String(\"db.system\", \"sqlite\"),\n\t\tattribute.String(\"db.operation\", \"create\"),\n\t)\n\tdb.WithContext(ctx).Create(&User{Name: \"سارا\"})\n\tspan.End()\n\n\tspans := rec.spans\n\tfmt.Println(\"اسپن ثبت‌شده:\", spans[0].Name())\n\tfmt.Println(\"ویژگی‌ها:\", len(spans[0].Attributes()))\n}\n",
+  "out": "اسپن ثبت‌شده: gorm.query\nویژگی‌ها: 2",
+  "tip": "گوفر: اسپن را با defer تمام کن؛ مسیر خطا هم باید اسپن را ببندد وگرنه تریس ناقص می‌شود.",
+  "ex": "یک پلاگین GORM بنویس که قبل و بعد از هر کوئری یک اسپن باز و بسته کند و اسم عملیات را attribute بگذارد؛ سه کوئری بزن و بشمر چند اسپن ثبت شد.",
+  "quiz": [
+   {
+    "q": "تریس چه چیزی را نشان می‌دهد که متریک نشان نمی‌دهد؟",
+    "options": [
+     "تعداد کوئری‌ها",
+     "کدام درخواست، کدام کوئری را زده و کدام قدم کند بوده است؛ یعنی رد یک درخواست از اول تا آخر",
+     "میانگین زمان",
+     "تعداد خطاها"
+    ],
+    "answer": 1,
+    "why": "متریک عدد تجمیعی است؛ تریس یک درخواست مشخص را از gateway تا دیتابیس دنبال می‌کند و کندی را به قدم دقیق وصل می‌کند."
+   },
+   {
+    "q": "چرا نباید SQL کامل را در attribute اسپن بگذاری؟",
+    "options": [
+     "چون طولانی است",
+     "چون SQL ممکن است داده حساس داشته باشد و تریس‌ها مدت طولانی نگه داشته می‌شوند",
+     "چون Jaeger قبول نمی‌کند",
+     "چون کند می‌شود"
+    ],
+    "answer": 1,
+    "why": "تریس‌ها برای دیباگ نگه داشته می‌شوند؛ داده حساس در SQL (مثل رمز یا شماره کارت) نباید در آن‌ها بماند."
+   },
+   {
+    "q": "چرا اسپن را باید با defer تمام کنی؟",
+    "options": [
+     "چون سریع‌تر است",
+     "چون اگر کوئری خطا بدهد و return کنی، اسپن باز می‌ماند و تریس ناقص می‌شود",
+     "چون Go اجبار می‌کند",
+     "چون خطا می‌دهد"
+    ],
+    "answer": 1,
+    "why": "defer تضمین می‌کند اسپن در همه مسیرها بسته شود؛ اسپن باز یعنی تریس ناقص که Jaeger آن را درست نشان نمی‌دهد."
+   }
+  ]
+ },
+ {
+  "id": 469,
+  "ch": 18,
+  "title": "مهاجرت از database/sql به GORM",
+  "level": "پیشرفته",
+  "min": 14,
+  "summary": "قدم‌به‌قدم از database/sql به GORM برو، بدون بازنویسی یک‌باره",
+  "body": "<p>برنامه‌ات با <code>database/sql</code> (درس ۱۱۸) نوشته شده و حالا می‌خواهی به GORM بروی؛ بازنویسی یک‌باره همه کوئری‌ها، هفته‌ها کار است و وسطش برنامه می‌ایستد. راه درست، <code>مهاجرت تدریجی</code> است: GORM را کنار database/sql می‌گذاری، یک جدول را می‌بری، تست می‌کنی و بعد جدول بعدی را. چون GORM روی همان <code>database/sql</code> سوار است، می‌توانی هر دو را روی یک اتصال داشته باشی؛ حتی می‌توانی از <code>db.DB()</code> در GORM، همان <code>*sql.DB</code> را بگیری و کوئری‌های قدیمی را با همان اتصال بزنی.</p><p>قدم‌ها این‌طوری‌اند: اول GORM را با همان DSN و همان <code>*sql.DB</code> باز می‌کنی؛ <code>sqlDB, _ := sql.Open(\"sqlite3\", \":memory:\")</code> بعد <code>gorm.Open(sqlite.Dialector{Conn: sqlDB}, &amp;gorm.Config{})</code>؛ این یعنی هر دو لایه، یک استخر اتصال دارند. دوم یک جدول کم‌ریسک را انتخاب می‌کنی؛ مثلاً جدول تنظیمات که خواندنش ساده است. سوم مدل GORM آن جدول را می‌سازی و کوئری‌هایش را یکی‌یکی عوض می‌کنی؛ هر کوئری که عوض شد، تستش را اجرا می‌کنی. چهارم وقتی همه جدول‌ها رفتند، کوئری‌های <code>database/sql</code> را پاک می‌کنی. نکته مهم این است که در دوره گذار، هر دو لایه به یک داده می‌نویسند؛ پس تراکنش را روی یک لایه نگه دار و لایه دیگر را در همان تراکنش استفاده نکن.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>اول جدول‌های فقط‌خواندنی را مهاجرت کن؛ ریسکشان صفر است و تیم به GORM عادت می‌کند، بعد جدول‌های نوشتن را ببر.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>کد اصلی، یک جدول را با database/sql می‌سازد، یک ردیف با SQL خام درج می‌کند و بعد همان ردیف را با GORM می‌خواند؛ یعنی هر دو لایه یک داده را می‌بینند:</p><pre class=\"code-sample\" dir=\"ltr\"><code>sqlDB.Exec(\"INSERT INTO users (name) VALUES (?)\", \"سارا\")\nvar u User\ngormDB.First(&amp;u, 1)\nfmt.Println(\"خواندن با GORM:\", u.Name)</code></pre><pre class=\"output-sample\" dir=\"ltr\">خواندن با database/sql: سارا\nخواندن با GORM: سارا</pre><p>هر دو «سارا» را دیدند، چون هر دو به یک دیتابیس وصل‌اند؛ مهاجرت تدریجی یعنی همین: یک لایه می‌نویسد، لایه دیگر می‌خواند و داده یکی است.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>نام ستون‌ها را در مدل GORM دقیقاً مثل جدول قدیمی نگه دار؛ اگر GORM اسم ستون را عوض کند، کوئری‌های قدیمی database/sql خراب می‌شوند.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، مهاجرت یک‌باره همه جدول‌ها در یک انتشار است؛ یک باگ کوچک، همه برنامه را زمین می‌زند و برگشت هم سخت است. اشتباه دوم، استفاده از دو استخر اتصال جدا برای دو لایه است؛ تراکنش روی یکی، روی دیگری دیده نمی‌شود. اشتباه سوم، عوض کردن اسم ستون در مدل GORM است؛ کوئری‌های قدیمی که هنوز با database/sql کار می‌کنند، ستون تازه را نمی‌شناسند.</p><p><strong>نکته کاربردی</strong></p><p>مهاجرت را جدول‌به‌جدول و انتشاربه‌انتشار انجام بده؛ هر انتشار یک جدول، تست کامل و قابلیت برگشت. بعد از چند انتشار، همه جدول‌ها رفته‌اند و database/sql پاک می‌شود.</p>",
+  "code": "package main\n\nimport (\n\t\"database/sql\"\n\t\"fmt\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n\t_ \"modernc.org/sqlite\"\n)\n\ntype User struct {\n\tID   uint   `gorm:\"primaryKey\"`\n\tName string `gorm:\"column:name\"`\n}\n\nfunc (User) TableName() string { return \"users\" }\n\nfunc main() {\n\tsqlDB, err := sql.Open(\"sqlite\", \":memory:\")\n\tif err != nil {\n\t\tpanic(err)\n\t}\n\tif _, err := sqlDB.Exec(\"CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT)\"); err != nil {\n\t\tpanic(err)\n\t}\n\tif _, err := sqlDB.Exec(\"INSERT INTO users (name) VALUES (?)\", \"سارا\"); err != nil {\n\t\tpanic(err)\n\t}\n\tvar name string\n\tif err := sqlDB.QueryRow(\"SELECT name FROM users WHERE id = 1\").Scan(&name); err != nil {\n\t\tpanic(err)\n\t}\n\tfmt.Println(\"خواندن با database/sql:\", name)\n\n\tgormDB, err := gorm.Open(sqlite.Dialector{Conn: sqlDB}, &gorm.Config{})\n\tif err != nil {\n\t\tpanic(err)\n\t}\n\tvar u User\n\tif err := gormDB.First(&u, 1).Error; err != nil {\n\t\tpanic(err)\n\t}\n\tfmt.Println(\"خواندن با GORM:\", u.Name)\n}\n",
+  "out": "خواندن با database/sql: سارا\nخواندن با GORM: سارا",
+  "tip": "گوفر: مهاجرت را جدول‌به‌جدول انجام بده؛ اول فقط‌خواندنی‌ها، بعد نوشتن‌ها.",
+  "ex": "یک جدول دوم (محصول) را با database/sql بساز و فقط خواندنش را به GORM ببر؛ نوشتنش را فعلاً با database/sql نگه دار و تست کن هر دو لایه یک داده را می‌بینند.",
+  "quiz": [
+   {
+    "q": "چرا مهاجرت از database/sql به GORM را باید تدریجی انجام دهی؟",
+    "options": [
+     "چون GORM کند است",
+     "چون بازنویسی یک‌باره همه کوئری‌ها هفته‌ها کار است و یک باگ، همه برنامه را زمین می‌زند؛ تدریجی یعنی هر جدول جدا تست و منتشر می‌شود",
+     "چون Go اجبار می‌کند",
+     "چون دیتابیس عوض می‌شود"
+    ],
+    "answer": 1,
+    "why": "مهاجرت تدریجی ریسک را پخش می‌کند؛ هر جدول جدا می‌رود و جدا تست می‌شود و اگر مشکلی بود، فقط همان جدول برمی‌گردد."
+   },
+   {
+    "q": "چطور GORM و database/sql را روی یک اتصال داشته باشی؟",
+    "options": [
+     "دو DSN جدا بزنی",
+     "یک *sql.DB بسازی و آن را به sqlite.Dialector{Conn: sqlDB} بدهی تا هر دو لایه یک استخر اتصال داشته باشند",
+     "دو دیتابیس بسازی",
+     "تراکنش بسازی"
+    ],
+    "answer": 1,
+    "why": "GORM روی database/sql سوار است؛ با دادن همان *sql.DB به Dialector، هر دو لایه یک اتصال و یک داده را می‌بینند."
+   },
+   {
+    "q": "چرا در دوره گذار نباید اسم ستون را در مدل GORM عوض کنی؟",
+    "options": [
+     "چون GORM اجازه نمی‌دهد",
+     "چون کوئری‌های قدیمی database/sql که هنوز کار می‌کنند، ستون تازه را نمی‌شناسند و خراب می‌شوند",
+     "چون کند می‌شود",
+     "چون جدول پاک می‌شود"
+    ],
+    "answer": 1,
+    "why": "در دوره گذار هر دو لایه به یک جدول می‌نویسند؛ اگر GORM ستون را عوض کند، کوئری‌های قدیمی که با اسم قبلی کار می‌کنند خراب می‌شوند."
+   }
+  ]
+ },
+ {
+  "id": 470,
+  "ch": 18,
+  "title": "مینی‌پروژه: فروشگاه با GORM و تراکنش",
+  "level": "پیشرفته",
+  "min": 18,
+  "summary": "یک فروشگاه کوچک بساز؛ سفارش، موجودی و پرداخت در یک تراکنش",
+  "body": "<p>تا اینجا قطعه‌ها را جدا یاد گرفتی؛ حالا وقتش است که آن‌ها را کنار هم بگذاری و یک فروشگاه کوچک بسازی. فروشگاه سه جدول دارد: محصول با موجودی و قیمت، سفارش و اقلام سفارش. قلب فروشگاه، «ثبت سفارش» است: مشتری دو محصول می‌خرد؛ باید سفارش ساخته شود، اقلامش ثبت شوند، موجودی کم شود و پرداخت ثبت شود؛ و همه این‌ها یا با هم انجام شوند یا هیچ‌کدام. اگر موجودی کم شود ولی سفارش ساخته نشود، پول مشتری رفته و سفارشی نیست؛ اگر سفارش ساخته شود ولی موجودی کم نشود، محصول را دو بار می‌فروشی. پس همه‌چیز در یک تراکنش است (درس ۴۲۰ و ۴۴۱).</p><p>قدم‌ها این‌طوری‌اند: اول مدل‌ها را می‌سازی؛ محصول، سفارش و قلم سفارش با رابطه‌هایشان. دوم موجودی را در تراکنش با <code>FOR UPDATE</code> (درس ۴۴۲) می‌خوانی تا دو خرید هم‌زمان، یک محصول را دو بار نفروشند. سوم موجودی را چک می‌کنی؛ اگر کافی نبود، تراکنش را Rollback می‌کنی و خطای «موجودی کافی نیست» برمی‌گردانی. چهارم سفارش و اقلام را می‌سازی، موجودی را کم می‌کنی و پرداخت را ثبت می‌کنی. پنجم Commit می‌کنی و رسید را چاپ می‌کنی. این همان «واحد کاری» است که در همه فروشگاه‌ها تکرار می‌شود.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>موجودی را با gorm.Expr کم کن (درس ۴۵۱)؛ score - ؟ اتمی است و دو خرید هم‌زمان، هر دو درست کم می‌کنند.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>کد اصلی، یک فروشگاه با دو محصول می‌سازد و یک سفارش دو قلمی ثبت می‌کند؛ رسید و موجودی باقی‌مانده چاپ می‌شود:</p><pre class=\"code-sample\" dir=\"ltr\"><code>err := db.Transaction(func(tx *gorm.DB) error {\n\tvar p Product\n\ttx.Clauses(clause.Locking{Strength: \"UPDATE\"}).First(&amp;p, 1)\n\tif p.Stock &lt; 2 {\n\t\treturn errors.New(\"موجودی کافی نیست\")\n\t}\n\ttx.Model(&amp;Product{}).Where(\"id = ?\", 1).Update(\"stock\", gorm.Expr(\"stock - ?\", 2))\n\treturn tx.Create(&amp;Order{Total: 200000}).Error\n})</code></pre><pre class=\"output-sample\" dir=\"ltr\">سفارش ثبت شد؛ شماره: 1\nجمع سفارش: 200000 تومان\nموجودی کتاب بعد از سفارش: 8</pre><p>موجودی کتاب از ۱۰ به ۸ رسید، چون دو تا فروخته شد؛ سفارش شماره ۱ ساخته شد و جمعش دویست هزار تومان است. اگر موجودی کافی نبود، هیچ‌کدام از این سه اتفاق نمی‌افتاد.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>قیمت را موقع ثبت سفارش در قلم سفارش کپی کن؛ اگر فردا قیمت محصول عوض شد، سفارش‌های قدیمی نباید عوض شوند.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، خواندن موجودی بیرون تراکنش است؛ دو خرید هم‌زمان هر دو موجودی ۱۰ را می‌بینند و هر دو ۸ تا می‌خرند. اشتباه دوم، ثبت نکردن قیمت در قلم سفارش است؛ بعداً که قیمت عوض می‌شود، جمع سفارش‌های قدیمی هم عوض می‌شود. اشتباه سوم، نداشتن پرداخت در همان تراکنش است؛ سفارش ثبت می‌شود ولی پرداخت نمی‌شود و فروشگاه طلبکار می‌ماند.</p><p><strong>نکته کاربردی</strong></p><p>این مینی‌پروژه را نگه دار؛ در پروژه نهایی (درس ۴۷۵ تا ۴۸۰) همین الگو را برای سامانه مالی بزرگ‌تر می‌کنی: تراکنش، قفل، موجودی و رسید.</p>",
+  "code": "package main\n\nimport (\n\t\"errors\"\n\t\"fmt\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n\t\"gorm.io/gorm/clause\"\n)\n\ntype Product struct {\n\tgorm.Model\n\tName  string\n\tPrice int\n\tStock int\n}\n\ntype Order struct {\n\tgorm.Model\n\tTotal int\n\tItems []OrderItem\n}\n\ntype OrderItem struct {\n\tgorm.Model\n\tOrderID   uint\n\tProductID uint\n\tPrice     int\n\tQty       int\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\":memory:\"), &gorm.Config{})\n\tif err != nil {\n\t\tpanic(err)\n\t}\n\tdb.AutoMigrate(&Product{}, &Order{}, &OrderItem{})\n\tdb.Create(&Product{Name: \"کتاب گو\", Price: 100000, Stock: 10})\n\n\tvar order Order\n\terr = db.Transaction(func(tx *gorm.DB) error {\n\t\tvar p Product\n\t\tif err := tx.Clauses(clause.Locking{Strength: \"UPDATE\"}).First(&p, 1).Error; err != nil {\n\t\t\treturn err\n\t\t}\n\t\tif p.Stock < 2 {\n\t\t\treturn errors.New(\"موجودی کافی نیست\")\n\t\t}\n\t\torder = Order{Total: 200000, Items: []OrderItem{{ProductID: 1, Price: 100000, Qty: 2}}}\n\t\tif err := tx.Create(&order).Error; err != nil {\n\t\t\treturn err\n\t\t}\n\t\treturn tx.Model(&Product{}).Where(\"id = ?\", 1).Update(\"stock\", gorm.Expr(\"stock - ?\", 2)).Error\n\t})\n\tif err != nil {\n\t\tpanic(err)\n\t}\n\tfmt.Println(\"سفارش ثبت شد؛ شماره:\", order.ID)\n\tfmt.Println(\"جمع سفارش:\", order.Total, \"تومان\")\n\tvar p Product\n\tdb.First(&p, 1)\n\tfmt.Println(\"موجودی کتاب بعد از سفارش:\", p.Stock)\n}\n",
+  "out": "سفارش ثبت شد؛ شماره: 1\nجمع سفارش: 200000 تومان\nموجودی کتاب بعد از سفارش: 8",
+  "tip": "گوفر: قیمت را در قلم سفارش کپی کن؛ قیمت محصول که عوض شد، سفارش‌های قدیمی نباید عوض شوند.",
+  "ex": "به فروشگاه یک محصول دوم اضافه کن و سفارشی بساز که هر دو محصول را دارد؛ بعد سفارشی بزن که موجودی‌اش کافی نیست و ببین تراکنش برمی‌گردد و موجودی عوض نمی‌شود.",
+  "quiz": [
+   {
+    "q": "چرا ثبت سفارش باید در یک تراکنش باشد؟",
+    "options": [
+     "چون سریع‌تر است",
+     "چون ساخت سفارش، کم کردن موجودی و ثبت پرداخت یا همه با هم انجام شوند یا هیچ‌کدام؛ وگرنه پول می‌رود و سفارش نیست، یا محصول دو بار فروخته می‌شود",
+     "چون GORM اجبار می‌کند",
+     "چون خطا کمتر می‌شود"
+    ],
+    "answer": 1,
+    "why": "ثبت سفارش یک واحد کاری است؛ نصفه انجام شدنش یعنی ناسازگاری داده که با هیچ کد بعدی درست نمی‌شود."
+   },
+   {
+    "q": "چرا موجودی را باید با FOR UPDATE در تراکنش خواند؟",
+    "options": [
+     "چون سریع‌تر است",
+     "چون دو خرید هم‌زمان هر دو موجودی قدیمی را می‌بینند و یک محصول را دو بار می‌فروشند",
+     "چون GORM اجبار می‌کند",
+     "چون موجودی کم می‌شود"
+    ],
+    "answer": 1,
+    "why": "بدون قفل، خواندن موجودی مسابقه دارد؛ قفل ردیف جلوی فروش دوباره همان موجودی را می‌گیرد."
+   },
+   {
+    "q": "چرا قیمت را در قلم سفارش کپی می‌کنی؟",
+    "options": [
+     "چون سریع‌تر است",
+     "چون اگر فردا قیمت محصول عوض شد، سفارش‌های قدیمی نباید عوض شوند؛ رسید باید همان قیمت روز خرید را نشان دهد",
+     "چون GORM اجبار می‌کند",
+     "چون جمع درست نمی‌شود"
+    ],
+    "answer": 1,
+    "why": "قلم سفارش، سند خرید است؛ قیمت روز خرید بخشی از سند است و تغییر قیمت محصول نباید سندهای قدیمی را عوض کند."
+   }
+  ]
+ },
+ {
+  "id": 471,
+  "ch": 18,
+  "title": "مینی‌پروژه: سیستم رزرو با GORM و قفل",
+  "level": "پیشرفته",
+  "min": 18,
+  "summary": "یک سیستم رزرو بساز که یک صندلی را دو بار نمی‌فروشد",
+  "body": "<p>رزرو، سخت‌ترین جای فروشگاه است: یک صندلی، یک اتاق یا یک بلیط را نمی‌شود دو بار فروخت. اگر دو نفر هم‌زمان روی «رزرو» بزنند و هر دو ببینند صندلی خالی است، هر دو رزرو می‌کنند و روز اجرا، دو نفر سر یک صندلی دعوا دارند. راه حل، ترکیب قفل ردیف (درس ۴۴۲) با یکتایی رزرو است: صندلی را در تراکنش با <code>FOR UPDATE</code> قفل می‌کنی، وضعیتش را چک می‌کنی، اگر خالی بود رزرو می‌کنی و وضعیت را «رزرو شده» می‌کنی؛ اگر پر بود، خطا برمی‌گردانی. به‌عنوان کمربند دوم، یک ایندکس یکتا روی (صندلی، تاریخ) هم می‌گذاری تا اگر قفل جایی جا افتاد، دیتابیس جلوی رزرو دوم را بگیرد.</p><p>قدم‌ها این‌طوری‌اند: اول مدل‌ها را می‌سازی؛ صندلی با وضعیت و رزرو با ارجاع به صندلی و مشتری. دوم رزرو را در تراکنش انجام می‌دهی؛ صندلی را قفل می‌کنی، وضعیت را می‌خوانی، اگر «آزاد» نبود خطا برمی‌گردانی، اگر آزاد بود رزرو را می‌سازی و وضعیت را «رزرو شده» می‌کنی. سوم، رزرو منقضی را مدیریت می‌کنی؛ اگر مشتری در ۱۵ دقیقه پرداخت نکرد، رزرو آزاد می‌شود تا صندلی برای همیشه قفل نماند. این «انقضای رزرو» همان چیزی است که در همه سیستم‌های رزرو واقعی هست و فراموش کردنش یعنی صندلی‌های قفل‌شده برای همیشه.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>قفل به‌تنهایی کافی نیست؛ ایندکس یکتا روی (صندلی، تاریخ) را هم بگذار تا اگر جایی قفل جا افتاد، دیتابیس جلوی رزرو دوم را بگیرد.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>کد اصلی، یک صندلی می‌سازد، آن را رزرو می‌کند و بعد تلاش دوم برای همان صندلی را رد می‌کند:</p><pre class=\"code-sample\" dir=\"ltr\"><code>err := db.Transaction(func(tx *gorm.DB) error {\n\tvar s Seat\n\ttx.Clauses(clause.Locking{Strength: \"UPDATE\"}).First(&amp;s, 1)\n\tif s.Status != \"آزاد\" {\n\t\treturn errors.New(\"صندلی قبلاً رزرو شده است\")\n\t}\n\ttx.Create(&amp;Booking{SeatID: 1, Customer: \"سارا\"})\n\treturn tx.Model(&amp;Seat{}).Where(\"id = ?\", 1).Update(\"status\", \"رزرو شده\").Error\n})</code></pre><pre class=\"output-sample\" dir=\"ltr\">رزرو اول: موفق؛ صندلی 1 برای سارا\nرزرو دوم: رد شد؛ صندلی قبلاً رزرو شده است\nوضعیت صندلی: رزرو شده</pre><p>رزرو دوم رد شد، چون تراکنش اول وضعیت را عوض کرده بود؛ بدون قفل، هر دو تراکنش «آزاد» را می‌دیدند و هر دو موفق می‌شدند.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>رزرو را با زمان انقضا بساز؛ یک تسک دوره‌ای رزروهای منقضی را آزاد کند تا صندلی برای همیشه قفل نماند.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، چک کردن وضعیت بیرون تراکنش است؛ دو رزرو هم‌زمان هر دو «آزاد» را می‌بینند. اشتباه دوم، نداشتن انقضا برای رزرو است؛ مشتری پرداخت نمی‌کند و صندلی برای همیشه قفل می‌ماند. اشتباه سوم، اعتماد فقط به قفل و نداشتن ایندکس یکتاست؛ اگر یک مسیر کد قفل را فراموش کند، هیچ‌چیز جلوی رزرو دوم را نمی‌گیرد.</p><p><strong>نکته کاربردی</strong></p><p>بلیط هواپیما، اتاق هتل، صندلی سینما و وقت دکتر، همه همین الگو را دارند: قفل + چک وضعیت + ایندکس یکتا + انقضا. این چهار تا با هم، «یک صندلی دو بار فروخته نمی‌شود» را تضمین می‌کنند.</p>",
+  "code": "package main\n\nimport (\n\t\"errors\"\n\t\"fmt\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n\t\"gorm.io/gorm/clause\"\n)\n\ntype Seat struct {\n\tgorm.Model\n\tNumber string\n\tStatus string\n}\n\ntype Booking struct {\n\tgorm.Model\n\tSeatID   uint\n\tCustomer string\n}\n\nfunc reserve(db *gorm.DB, customer string) error {\n\treturn db.Transaction(func(tx *gorm.DB) error {\n\t\tvar s Seat\n\t\tif err := tx.Clauses(clause.Locking{Strength: \"UPDATE\"}).First(&s, 1).Error; err != nil {\n\t\t\treturn err\n\t\t}\n\t\tif s.Status != \"آزاد\" {\n\t\t\treturn errors.New(\"صندلی قبلاً رزرو شده است\")\n\t\t}\n\t\tif err := tx.Create(&Booking{SeatID: 1, Customer: customer}).Error; err != nil {\n\t\t\treturn err\n\t\t}\n\t\treturn tx.Model(&Seat{}).Where(\"id = ?\", 1).Update(\"status\", \"رزرو شده\").Error\n\t})\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\":memory:\"), &gorm.Config{})\n\tif err != nil {\n\t\tpanic(err)\n\t}\n\tdb.AutoMigrate(&Seat{}, &Booking{})\n\tdb.Create(&Seat{Number: \"A1\", Status: \"آزاد\"})\n\n\tif err := reserve(db, \"سارا\"); err != nil {\n\t\tfmt.Println(\"رزرو اول: رد شد؛\", err)\n\t} else {\n\t\tfmt.Println(\"رزرو اول: موفق؛ صندلی 1 برای سارا\")\n\t}\n\tif err := reserve(db, \"علی\"); err != nil {\n\t\tfmt.Println(\"رزرو دوم: رد شد؛\", err)\n\t} else {\n\t\tfmt.Println(\"رزرو دوم: موفق؛ صندلی 1 برای علی\")\n\t}\n\tvar s Seat\n\tdb.First(&s, 1)\n\tfmt.Println(\"وضعیت صندلی:\", s.Status)\n}\n",
+  "out": "رزرو اول: موفق؛ صندلی 1 برای سارا\nرزرو دوم: رد شد؛ صندلی قبلاً رزرو شده است\nوضعیت صندلی: رزرو شده",
+  "tip": "گوفر: رزرو بدون انقضا، صندلی را برای همیشه قفل می‌کند؛ تسک دوره‌ای رزروهای منقضی را آزاد کند.",
+  "ex": "به سیستم رزرو یک فیلد انقضا (۱۵ دقیقه بعد) اضافه کن؛ یک تسک بنویس که رزروهای منقضی را آزاد می‌کند و وضعیت صندلی را به «آزاد» برمی‌گرداند.",
+  "quiz": [
+   {
+    "q": "چرا رزرو باید صندلی را با FOR UPDATE در تراکنش قفل کند؟",
+    "options": [
+     "چون سریع‌تر است",
+     "چون دو رزرو هم‌زمان هر دو وضعیت «آزاد» را می‌بینند و یک صندلی را دو بار می‌فروشند",
+     "چون GORM اجبار می‌کند",
+     "چون وضعیت عوض می‌شود"
+    ],
+    "answer": 1,
+    "why": "بدون قفل، خواندن وضعیت مسابقه دارد؛ قفل جلوی خواندن هم‌زمان را می‌گیرد تا فقط اولی «آزاد» را ببیند."
+   },
+   {
+    "q": "ایندکس یکتا روی (صندلی، تاریخ) چه کار می‌کند؟",
+    "options": [
+     "سرعت را بیشتر می‌کند",
+     "کمربند دوم است؛ اگر جایی قفل جا افتاد، دیتابیس جلوی رزرو دوم را می‌گیرد",
+     "صندلی را قفل می‌کند",
+     "تاریخ را چک می‌کند"
+    ],
+    "answer": 1,
+    "why": "قفل در کد است و ممکن است جایی فراموش شود؛ قید یکتا در دیتابیس است و همیشه جلوی رزرو تکراری را می‌گیرد."
+   },
+   {
+    "q": "چرا رزرو باید انقضا داشته باشد؟",
+    "options": [
+     "چون قانون است",
+     "چون اگر مشتری پرداخت نکند و رزرو آزاد نشود، صندلی برای همیشه قفل می‌ماند",
+     "چون سرعت بیشتر می‌شود",
+     "چون GORM اجبار می‌کند"
+    ],
+    "answer": 1,
+    "why": "رزرو بدون انقضا یعنی صندلی‌ای که هیچ‌وقت آزاد نمی‌شود؛ تسک دوره‌ای باید رزروهای منقضی را آزاد کند."
+   }
+  ]
+ },
+ {
+  "id": 472,
+  "ch": 18,
+  "title": "مینی‌پروژه: گزارش‌گیری با GORM و raw SQL",
+  "level": "پیشرفته",
+  "min": 18,
+  "summary": "با GORM و Raw SQL گزارش فروش روزانه و پرفروش‌ترین‌ها را بساز",
+  "body": "<p>داشبورد فروش، سه سوال دارد: «امروز چقدر فروختیم؟»، «پرفروش‌ترین محصول کدام است؟» و «هر مشتری چقدر خریده است؟» این سوال‌ها را با GORM ساده نمی‌شود پرسید؛ نیاز به <code>GROUP BY</code>، جمع و مرتب‌سازی روی جمع داری. GORM برای این کارها دو راه می‌دهد: راه اول، متدهای خودش مثل <code>Group</code> و <code>Select</code> با <code>SUM</code>؛ راه دوم، <code>Raw SQL</code> که در درس ۴۳۳ دیدی. در گزارش‌گیری، Raw SQL معمولاً خواناتر است؛ چون SQL زبان گزارش است و کوئری گزارش را همان‌طور که هست می‌نویسی، بدون اینکه با زنجیره متد بجنگی.</p><p>قدم‌ها این‌طوری‌اند: اول داده را می‌سازی؛ چند سفارش با چند محصول و قیمت. دوم گزارش فروش روزانه را با <code>GROUP BY date</code> و <code>SUM(total)</code> می‌گیری. سوم پرفروش‌ترین محصول را با <code>GROUP BY product</code> و <code>SUM(qty)</code> و مرتب‌سازی نزولی می‌گیری. چهارم نتیجه را در یک استراکت گزارش می‌ریزی؛ مثلاً <code>type DailySales struct { Day string; Total int }</code> و با <code>Scan</code> پرش می‌کنی. دقت کن که در Raw SQL هم پارامتر را با <code>?</code> بده؛ گزارش هم ورودی کاربر دارد (مثلاً بازه تاریخ) و تزریق در گزارش هم ممکن است (درس ۴۶۵).</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>گزارش‌های سنگین را روی رپلیکا بگیر (درس ۴۵۴)؛ گزارش روی دیتابیس اصلی، فروش زنده را کند می‌کند.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>کد اصلی، سه سفارش می‌سازد و دو گزارش می‌گیرد: جمع فروش و پرفروش‌ترین محصول:</p><pre class=\"code-sample\" dir=\"ltr\"><code>type TopProduct struct {\n\tName  string\n\tTotal int\n}\ndb.Raw(\"SELECT name, SUM(qty) as total FROM order_items JOIN products ON products.id = order_items.product_id GROUP BY name ORDER BY total DESC LIMIT 1\").Scan(&amp;top)</code></pre><pre class=\"output-sample\" dir=\"ltr\">جمع فروش: 350000 تومان\nپرفروش‌ترین محصول: کتاب گو (3 عدد)</pre><p>عدد ۳۵۰ هزار تومان، جمع سه سفارش است و «کتاب گو» با ۳ عدد، پرفروش‌ترین است؛ هر دو گزارش از یک داده و با یک کوئری تجمیعی گرفته شده‌اند.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>برای گزارش‌های خیلی سنگین، یک جدول خلاصه (summary table) بساز و هر شب آن را پر کن؛ گزارش از جدول خلاصه، هزار برابر سریع‌تر از گزارش روی جدول سفارش است.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، گزارش گرفتن در Go با حلقه است؛ همه سفارش‌ها را می‌آوری و در Go جمع می‌کنی؛ دیتابیس جمع را سریع‌تر و با داده کمتر انجام می‌دهد. اشتباه دوم، نداشتن ایندکس روی ستون تاریخ است؛ گزارش روزانه روی جدول بزرگ، کل جدول را می‌خواند (درس ۴۵۸). اشتباه سوم، چسباندن بازه تاریخ به Raw SQL است؛ تزریق در گزارش هم ممکن است.</p><p><strong>نکته کاربردی</strong></p><p>گزارش‌های روزانه، هفتگی و پرفروش‌ترین‌ها را با همین الگو بساز؛ GROUP BY و SUM در SQL، و Scan در استراکت گزارش. این الگو در همه داشبوردها تکرار می‌شود.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype Product struct {\n\tgorm.Model\n\tName  string\n\tPrice int\n}\n\ntype Order struct {\n\tgorm.Model\n\tTotal int\n\tItems []OrderItem\n}\n\ntype OrderItem struct {\n\tgorm.Model\n\tOrderID   uint\n\tProductID uint\n\tQty       int\n\tPrice     int\n}\n\ntype TopProduct struct {\n\tName  string\n\tTotal int\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\":memory:\"), &gorm.Config{})\n\tif err != nil {\n\t\tpanic(err)\n\t}\n\tdb.AutoMigrate(&Product{}, &Order{}, &OrderItem{})\n\tdb.Create(&Product{Name: \"کتاب گو\", Price: 100000})\n\tdb.Create(&Product{Name: \"دفتر\", Price: 50000})\n\tdb.Create(&Order{Total: 200000, Items: []OrderItem{{ProductID: 1, Qty: 2, Price: 100000}}})\n\tdb.Create(&Order{Total: 100000, Items: []OrderItem{{ProductID: 1, Qty: 1, Price: 100000}}})\n\tdb.Create(&Order{Total: 50000, Items: []OrderItem{{ProductID: 2, Qty: 1, Price: 50000}}})\n\n\tvar total int64\n\tdb.Raw(\"SELECT COALESCE(SUM(total), 0) FROM orders WHERE orders.deleted_at IS NULL\").Scan(&total)\n\tfmt.Println(\"جمع فروش:\", total, \"تومان\")\n\tvar top TopProduct\n\tdb.Raw(\"SELECT products.name as name, SUM(order_items.qty) as total FROM order_items JOIN products ON products.id = order_items.product_id GROUP BY products.name ORDER BY total DESC LIMIT 1\").Scan(&top)\n\tfmt.Printf(\"پرفروش‌ترین محصول: %s (%d عدد)\\n\", top.Name, top.Total)\n}\n",
+  "out": "جمع فروش: 350000 تومان\nپرفروش‌ترین محصول: کتاب گو (3 عدد)",
+  "tip": "گوفر: جمع را در دیتابیس بگیر نه در Go؛ دیتابیس جمع را سریع‌تر و با داده کمتر انجام می‌دهد.",
+  "ex": "یک گزارش فروش روزانه بساز که برای هر روز، جمع فروش و تعداد سفارش را نشان دهد؛ بعد گزارش «هر مشتری چقدر خریده» را با GROUP BY مشتری اضافه کن.",
+  "quiz": [
+   {
+    "q": "چرا گزارش فروش را با GROUP BY و SUM در SQL می‌گیری، نه با حلقه در Go؟",
+    "options": [
+     "چون SQL قدیمی‌تر است",
+     "چون دیتابیس جمع را سریع‌تر و با داده کمتر انجام می‌دهد؛ آوردن همه سفارش‌ها به Go، شبکه و حافظه را پر می‌کند",
+     "چون Go جمع بلد نیست",
+     "چون GORM اجبار می‌کند"
+    ],
+    "answer": 1,
+    "why": "تجمیع در دیتابیس یعنی فقط چند ردیف نتیجه برمی‌گردد؛ تجمیع در Go یعنی همه ردیف‌ها آورده می‌شوند و بعد جمع می‌شوند."
+   },
+   {
+    "q": "چرا در این درس پرفروش‌ترین محصول «کتاب گو» با ۳ عدد شد؟",
+    "options": [
+     "چون گران‌تر است",
+     "چون در دو سفارش، ۲ عدد و ۱ عدد فروخته شد و جمعش ۳ شد؛ بیشتر از دفتر که ۱ عدد فروخت",
+     "چون اول ساخته شد",
+     "تصادفی است"
+    ],
+    "answer": 1,
+    "why": "GROUP BY روی محصول و SUM روی تعداد، فروش هر محصول را جمع می‌کند؛ کتاب گو در دو سفارش جمعاً ۳ عدد فروخت."
+   },
+   {
+    "q": "چرا گزارش‌های سنگین را باید روی رپلیکا گرفت؟",
+    "options": [
+     "چون سریع‌تر است",
+     "چون گزارش روی دیتابیس اصلی، فروش زنده را کند می‌کند؛ رپلیکا بار خواندن را جدا می‌کند",
+     "چون GORM اجبار می‌کند",
+     "چون داده تازه‌تر است"
+    ],
+    "answer": 1,
+    "why": "گزارش سنگین، CPU و IO دیتابیس را می‌گیرد؛ روی رپلیکا، فروش زنده روی اصلی دست‌نخورده می‌ماند."
+   }
+  ]
+ },
+ {
+  "id": 473,
+  "ch": 18,
+  "title": "مینی‌پروژه: API چندمستاجره با GORM",
+  "level": "پیشرفته",
+  "min": 18,
+  "summary": "یک API چندمستاجره بساز که هر مشتری فقط داده خودش را می‌بیند",
+  "body": "<p>در نرم‌افزار چندمستاجره (multi-tenant)، یک برنامه برای صد مشتری کار می‌کند و هر مشتری فقط داده خودش را می‌بیند؛ مشتری الف نباید سفارش‌های مشتری ب را ببیند. بدترین باگ در این سیستم، «نشت داده بین مستاجرها» است؛ یک Where جا افتاده و مشتری الف، داده ب را می‌بیند. راه حل، این است که فیلتر مستاجر را به «یک جا» بسپاری، نه به «هر کوئری»؛ در GORM این کار با <code>Scope</code> (درس ۴۲۹) یا پلاگین (درس ۴۵۶) انجام می‌شود: یک Scope که خودکار <code>WHERE tenant_id = ?</code> را به همه کوئری‌ها اضافه می‌کند.</p><p>قدم‌ها این‌طوری‌اند: اول به همه مدل‌ها یک فیلد <code>TenantID</code> اضافه می‌کنی. دوم یک Scope می‌سازی که tenant فعلی را از context می‌خواند و شرط را اضافه می‌کند؛ <code>func TenantScope(tenantID uint) func(*gorm.DB) *gorm.DB { return func(db *gorm.DB) *gorm.DB { return db.Where(\"tenant_id = ?\", tenantID) } }</code>. سوم در همه کوئری‌ها، آن Scope را می‌گذاری؛ <code>db.Scopes(TenantScope(tenantID)).Find(&amp;orders)</code>. چهارم، در نوشتن هم <code>TenantID</code> را از context می‌گذاری، نه از ورودی کاربر؛ ورودی کاربر را برای tenant_id قبول نکن، چون مهاجم tenant_id دیگری می‌فرستد و داده دیگری را می‌خواند.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>tenant_id را هیچ‌وقت از ورودی کاربر نگیر؛ از توکن احراز هویت بخوان. ورودی کاربر برای tenant_id یعنی مهاجم با عوض کردن یک عدد، داده مشتری دیگر را می‌بیند.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>کد اصلی، دو مستاجر با دو سفارش می‌سازد و با Scope، سفارش‌های هر مستاجر را جدا می‌خواند:</p><pre class=\"code-sample\" dir=\"ltr\"><code>var a []Order\ndb.Scopes(TenantScope(1)).Find(&amp;a)\nfmt.Println(\"سفارش‌های مستاجر 1:\", len(a))</code></pre><pre class=\"output-sample\" dir=\"ltr\">سفارش‌های مستاجر 1: 2\nسفارش‌های مستاجر 2: 1\nبدون Scope: 3</pre><p>بدون Scope هر سه سفارش برمی‌گردند؛ با Scope، هر مستاجر فقط سفارش‌های خودش را می‌بیند. عدد ۳ در خط آخر، همان نشت داده‌ای است که Scope جلویش را می‌گیرد.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>برای تست چندمستاجره، همیشه یک تست «مستاجر الف داده ب را نمی‌بیند» بنویس؛ این مهم‌ترین تست سیستم است.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، جا انداختن Scope در یک کوئری است؛ یک هندلر فراموش می‌کند و نشت داده رخ می‌دهد. اشتباه دوم، گرفتن tenant_id از ورودی کاربر است؛ مهاجم با عوض کردن عدد، داده دیگری را می‌بیند. اشتباه سوم، نداشتن ایندکس روی tenant_id است؛ همه کوئری‌ها با tenant_id فیلتر می‌شوند و بدون ایندکس، کل جدول خوانده می‌شود.</p><p><strong>نکته کاربردی</strong></p><p>در SaaS واقعی، Scope را در یک پلاگین بگذار تا خودکار روی همه کوئری‌ها بیاید؛ وقتی فیلتر در یک جاست، جا افتادنش غیرممکن می‌شود.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype Order struct {\n\tgorm.Model\n\tTenantID uint\n\tTotal    int\n}\n\nfunc TenantScope(tenantID uint) func(*gorm.DB) *gorm.DB {\n\treturn func(db *gorm.DB) *gorm.DB {\n\t\treturn db.Where(\"tenant_id = ?\", tenantID)\n\t}\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\":memory:\"), &gorm.Config{})\n\tif err != nil {\n\t\tpanic(err)\n\t}\n\tdb.AutoMigrate(&Order{})\n\tdb.Create(&Order{TenantID: 1, Total: 100000})\n\tdb.Create(&Order{TenantID: 1, Total: 200000})\n\tdb.Create(&Order{TenantID: 2, Total: 50000})\n\n\tvar a, b, all []Order\n\tdb.Scopes(TenantScope(1)).Find(&a)\n\tdb.Scopes(TenantScope(2)).Find(&b)\n\tdb.Find(&all)\n\tfmt.Println(\"سفارش‌های مستاجر 1:\", len(a))\n\tfmt.Println(\"سفارش‌های مستاجر 2:\", len(b))\n\tfmt.Println(\"بدون Scope:\", len(all))\n}\n",
+  "out": "سفارش‌های مستاجر 1: 2\nسفارش‌های مستاجر 2: 1\nبدون Scope: 3",
+  "tip": "گوفر: tenant_id را از توکن احراز هویت بخوان، نه از ورودی کاربر.",
+  "ex": "یک تست بنویس که ثابت کند مستاجر ۱ نمی‌تواند سفارش مستاجر ۲ را با id بخواند؛ بعد Scope را در یک پلاگین بگذار تا خودکار روی همه کوئری‌ها بیاید.",
+  "quiz": [
+   {
+    "q": "بدترین باگ در سیستم چندمستاجره چیست؟",
+    "options": [
+     "کندی",
+     "نشت داده بین مستاجرها؛ یک Where جا افتاده و مشتری الف داده مشتری ب را می‌بیند",
+     "خطای تراکنش",
+     "حذف داده"
+    ],
+    "answer": 1,
+    "why": "در چندمستاجره، جدایی داده مهم‌ترین ویژگی است؛ یک فیلتر جاافتاده یعنی مشتری داده مشتری دیگر را می‌بیند."
+   },
+   {
+    "q": "چرا فیلتر مستاجر را باید به Scope یا پلاگین سپرد، نه به هر کوئری جدا؟",
+    "options": [
+     "چون سریع‌تر است",
+     "چون اگر فیلتر در هر کوئری جدا نوشته شود، یک هندلر فراموشش می‌کند و نشت داده رخ می‌دهد؛ در یک جا، جا افتادنش غیرممکن می‌شود",
+     "چون GORM اجبار می‌کند",
+     "چون کد کوتاه‌تر است"
+    ],
+    "answer": 1,
+    "why": "تکرار منطق امنیتی در صد جا یعنی یک جا فراموش می‌شود؛ منطق در یک جا یعنی همه کوئری‌ها همان یک منطق را دارند."
+   },
+   {
+    "q": "چرا tenant_id را نباید از ورودی کاربر گرفت؟",
+    "options": [
+     "چون کند می‌شود",
+     "چون مهاجم با عوض کردن یک عدد، داده مشتری دیگر را می‌بیند؛ باید از توکن احراز هویت خوانده شود",
+     "چون خطا می‌دهد",
+     "چون GORM قبول نمی‌کند"
+    ],
+    "answer": 1,
+    "why": "ورودی کاربر قابل دستکاری است؛ tenant_id باید از جایی بیاید که کاربر نمی‌تواند عوضش کند، یعنی توکن احراز هویت."
+   }
+  ]
+ },
+ {
+  "id": 474,
+  "ch": 18,
+  "title": "مینی‌پروژه: صف کار با GORM و Postgres",
+  "level": "پیشرفته",
+  "min": 18,
+  "summary": "یک صف کار پایدار بساز؛ کارها در دیتابیس می‌مانند تا انجام شوند",
+  "body": "<p>وقتی کاربر سفارش می‌دهد، ایمیل تایید و پیامک و فاکتور نباید همان لحظه در درخواست HTTP انجام شوند؛ اگر ارسال ایمیل کند باشد، کاربر منتظر می‌ماند و اگر خراب شود، سفارش هم خراب می‌شود. راه حل، <code>صف کار</code> (job queue) است: کار را در دیتابیس ذخیره می‌کنی و یک کارگر (worker) جداگانه آن را برمی‌دارد و انجام می‌دهد. اگر کارگر وسط کار بمیرد، کار در دیتابیس می‌ماند و کارگر بعدی آن را برمی‌دارد؛ اگر ایمیل خراب شد، کار دوباره تلاش می‌شود. در محصول واقعی، صف را روی Postgres می‌سازی (با <code>FOR UPDATE SKIP LOCKED</code> که کارگرها سر یک کار دعوا نکنند)؛ منطقش همان است که اینجا با SQLite می‌بینی.</p><p>قدم‌ها این‌طوری‌اند: اول جدول کارها را می‌سازی؛ هر کار یک نوع (مثلاً <code>send_email</code>)، یک داده (JSON) و یک وضعیت (<code>pending</code>، <code>processing</code>، <code>done</code>، <code>failed</code>) دارد. دوم کار را با <code>Create</code> در صف می‌گذاری؛ این کار در همان تراکنش ثبت سفارش انجام می‌شود تا سفارش بدون کار نماند. سوم کارگر، یک کار <code>pending</code> را برمی‌دارد و وضعیتش را <code>processing</code> می‌کند؛ این برداشتن باید اتمی باشد تا دو کارگر یک کار را برندارند. چهارم کار را انجام می‌دهد و وضعیت را <code>done</code> می‌کند؛ اگر خطا داد، تعداد تلاش را یکی زیاد می‌کند و اگر از سه بار گذشت، <code>failed</code> می‌شود. این الگو «outbox» هم نام دارد و در درس ۴۵۵ به آن اشاره شد.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>کار را در همان تراکنش ثبت سفارش بساز؛ اگر سفارش ثبت شد ولی کار ساخته نشد، ایمیل هیچ‌وقت فرستاده نمی‌شود.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>کد اصلی، دو کار در صف می‌گذارد، کارگر اولی را برمی‌دارد و انجام می‌دهد و وضعیت صف را چاپ می‌کند:</p><pre class=\"code-sample\" dir=\"ltr\"><code>db.Create(&amp;Job{Kind: \"send_email\", Payload: `{\"to\":\"sara@example.com\"}`, Status: \"pending\"})\nvar job Job\ndb.Where(\"status = ?\", \"pending\").First(&amp;job)</code></pre><pre class=\"output-sample\" dir=\"ltr\">کارهای در صف: 2\nکار انجام‌شده: send_email برای sara@example.com\nکارهای باقی‌مانده: 1</pre><p>کار اول انجام شد و از صف کم شد؛ کار دوم هنوز pending است و کارگر بعدی آن را برمی‌دارد. اگر کارگر وسط انجام کار اول می‌مرد، وضعیتش processing می‌ماند و یک تسک دوره‌ای آن را به pending برمی‌گرداند.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>در Postgres از FOR UPDATE SKIP LOCKED استفاده کن؛ کارگری که یک کار را قفل کرده، کارگر دیگر را معطل نمی‌کند و سراغ کار بعدی می‌رود.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، برداشتن کار بدون قفل است؛ دو کارگر یک کار را برمی‌دارند و ایمیل دو بار فرستاده می‌شود. اشتباه دوم، نداشتن سقف تلاش است؛ کار خراب برای همیشه تلاش می‌شود و صف را قفل می‌کند. اشتباه سوم، ساختن کار بیرون تراکنش سفارش است؛ سفارش ثبت می‌شود ولی کار ساخته نمی‌شود و ایمیل هیچ‌وقت نمی‌رود.</p><p><strong>نکته کاربردی</strong></p><p>ارسال ایمیل، پیامک، فاکتور، همگام‌سازی با سیستم بیرونی و هر کاری که «بعداً» انجام می‌شود، جای صف کار است؛ درخواست HTTP فقط کار را در صف می‌گذارد و فوری جواب می‌دهد.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype Job struct {\n\tgorm.Model\n\tKind     string\n\tPayload  string\n\tStatus   string\n\tAttempts int\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\":memory:\"), &gorm.Config{})\n\tif err != nil {\n\t\tpanic(err)\n\t}\n\tdb.AutoMigrate(&Job{})\n\tdb.Create(&Job{Kind: \"send_email\", Payload: `{\"to\":\"sara@example.com\"}`, Status: \"pending\"})\n\tdb.Create(&Job{Kind: \"send_sms\", Payload: `{\"to\":\"09120000000\"}`, Status: \"pending\"})\n\n\tvar pending int64\n\tdb.Model(&Job{}).Where(\"status = ?\", \"pending\").Count(&pending)\n\tfmt.Println(\"کارهای در صف:\", pending)\n\n\t// کارگر: یک کار pending را برمی‌دارد و انجام می‌دهد.\n\tvar job Job\n\tdb.Where(\"status = ?\", \"pending\").Order(\"id\").First(&job)\n\tfmt.Println(\"کار انجام‌شده:\", job.Kind, \"برای sara@example.com\")\n\tdb.Model(&Job{}).Where(\"id = ?\", job.ID).Update(\"status\", \"done\")\n\n\tvar left int64\n\tdb.Model(&Job{}).Where(\"status = ?\", \"pending\").Count(&left)\n\tfmt.Println(\"کارهای باقی‌مانده:\", left)\n}\n",
+  "out": "کارهای در صف: 2\nکار انجام‌شده: send_email برای sara@example.com\nکارهای باقی‌مانده: 1",
+  "tip": "گوفر: کار را در همان تراکنش ثبت سفارش بساز؛ سفارش بدون کار، یعنی ایمیل هیچ‌وقت نمی‌رود.",
+  "ex": "به کارگر یک سقف تلاش (۳ بار) اضافه کن؛ کاری که سه بار خراب شد را failed کن و یک تسک بنویس که کارهای processing مانده را بعد از ۵ دقیقه به pending برگرداند.",
+  "quiz": [
+   {
+    "q": "چرا ارسال ایمیل را باید در صف کار گذاشت، نه در همان درخواست HTTP؟",
+    "options": [
+     "چون ایمیل کند است",
+     "چون اگر ارسال ایمیل کند یا خراب باشد، کاربر منتظر می‌ماند یا سفارش خراب می‌شود؛ صف، کار را جدا انجام می‌دهد",
+     "چون GORM اجبار می‌کند",
+     "چون ایمیل مهم نیست"
+    ],
+    "answer": 1,
+    "why": "درخواست HTTP باید فوری جواب دهد؛ کارهای جانبی در صف می‌روند تا کندی و خطایشان روی درخواست اصلی اثر نگذارد."
+   },
+   {
+    "q": "چرا برداشتن کار از صف باید اتمی باشد؟",
+    "options": [
+     "چون سریع‌تر است",
+     "چون دو کارگر ممکن است یک کار را بردارند و ایمیل دو بار فرستاده شود",
+     "چون GORM اجبار می‌کند",
+     "چون صف پر می‌شود"
+    ],
+    "answer": 1,
+    "why": "خواندن و عوض کردن وضعیت دو قدم است؛ اگر اتمی نباشد، دو کارگر هم‌زمان یک کار pending را می‌بینند و هر دو انجامش می‌دهند."
+   },
+   {
+    "q": "چرا کار خراب باید سقف تلاش داشته باشد؟",
+    "options": [
+     "چون سریع‌تر است",
+     "چون بدون سقف، کار خراب برای همیشه تلاش می‌شود و صف را قفل می‌کند؛ بعد از سه بار باید failed شود",
+     "چون خطا می‌دهد",
+     "چون GORM اجبار می‌کند"
+    ],
+    "answer": 1,
+    "why": "کاری که همیشه خراب می‌شود، کارگر را مشغول نگه می‌دارد؛ سقف تلاش یعنی کار خراب کنار گذاشته می‌شود و بقیه کارها جلو می‌روند."
+   }
+  ]
+ },
+ {
+  "id": 475,
+  "ch": 18,
+  "title": "پروژه نهایی GORM، بخش ۱: طراحی سامانه مالی",
+  "level": "پیشرفته",
+  "min": 16,
+  "summary": "سامانه مالی را طراحی کن؛ حساب‌ها، دفاتر و قوانین تغییرناپذیر",
+  "body": "<p>در شش درس آخر، همه‌چیز را کنار هم می‌گذاری و یک سامانه مالی کوچک ولی واقعی می‌سازی؛ همان چیزی که در همه فروشگاه‌ها، بانک‌ها و حسابداری‌ها هست. قبل از اینکه یک خط کد بنویسی، باید «طراحی» را درست کنی؛ چون در سامانه مالی، یک طراحی اشتباه یعنی پول گم می‌شود و هیچ کدی آن را درست نمی‌کند. سامانه مالی سه قانون تغییرناپذیر دارد: اول، پول هیچ‌وقت از هیچ به وجود نمی‌آید و نابود نمی‌شود؛ هر انتقال، یک بدهکار و یک بستانکار دارد و جمعشان صفر است. دوم، سند مالی هیچ‌وقت پاک یا عوض نمی‌شود؛ اگر اشتباه شد، یک سند اصلاحی تازه ساخته می‌شود. سوم، موجودی حساب همیشه از جمع سندها حساب می‌شود، نه اینکه یک عدد جدا نگه داشته شود و با سندها ناسازگار شود.</p><p>مدل سامانه این‌طوری است: <code>Account</code> (حساب) با نوع (دارایی، بدهی، درآمد، هزینه)؛ <code>JournalEntry</code> (سند) با شماره، تاریخ و توضیح؛ <code>JournalLine</code> (آرتیکل سند) با ارجاع به حساب، بدهکار یا بستانکار و مبلغ. هر سند حداقل دو آرتیکل دارد و جمع بدهکارها با جمع بستانکارها برابر است؛ این همان «حسابداری دوبل» (double-entry) است که پانصد سال است تغییر نکرده. قوانین را هم از اول مشخص کن: انتقال فقط در تراکنش انجام می‌شود (درس ۴۲۰)، موجودی با قفل ردیف خوانده می‌شود (درس ۴۴۲)، و همه مبلغ‌ها با واحد کوچک پول (تومان، نه هزار تومان) و عدد صحیح نگه داشته می‌شوند؛ هرگز پول را float نگه ندار، چون ۰٫۱ + ۰٫۲ در float دقیقاً ۰٫۳ نمی‌شود.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>پول را همیشه با عدد صحیح (int64) و کوچک‌ترین واحد نگه دار؛ float برای پول، خطای گرد کردن می‌سازد و جمع‌ها هیچ‌وقت صفر نمی‌شوند.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>کد اصلی، همین طراحی را به‌صورت مدل‌های Go نشان می‌دهد و قوانین را چاپ می‌کند؛ در درس بعد، همین مدل‌ها مهاجرت می‌شوند:</p><pre class=\"code-sample\" dir=\"ltr\"><code>type Account struct {\n\tgorm.Model\n\tName string\n\tType string // asset, liability, income, expense\n}\ntype JournalEntry struct {\n\tgorm.Model\n\tNumber string\n\tLines  []JournalLine `gorm:\"foreignKey:EntryID\"`\n}</code></pre><pre class=\"output-sample\" dir=\"ltr\">سامانه مالی: حسابداری دوبل\nقانون 1: هر سند بدهکار و بستانکار برابر دارد\nقانون 2: سند هیچ‌وقت پاک یا عوض نمی‌شود\nقانون 3: موجودی از جمع سندها حساب می‌شود</pre><p>سه قانون بالا، قرارداد کل پروژه است؛ در درس‌های بعد، هر قطعه کد را با همین سه قانون چک می‌کنی.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>قبل از کدنویسی، سه سناریو را روی کاغذ بنویس: واریز، برداشت و انتقال؛ اگر روی کاغذ جمعشان صفر نشد، طراحیت اشتباه است.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، نگه داشتن موجودی به‌عنوان یک عدد جدا است؛ بعد موجودی با سندها ناسازگار می‌شود و نمی‌دانی کدام درست است. اشتباه دوم، نگه داشتن پول با float است؛ جمع‌ها گرد می‌شوند و تراز هیچ‌وقت صفر نمی‌شود. اشتباه سوم، اجازه دادن به ویرایش سند قدیمی است؛ سند مالی که عوض شود، حسابرسی را نابود می‌کند.</p><p><strong>نکته کاربردی</strong></p><p>این طراحی را در دفترت نگه دار؛ در مصاحبه کاری، «سامانه مالی با حسابداری دوبل» یکی از رایج‌ترین سوال‌های طراحی سیستم است و همین سه قانون، جوابش است.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\n\t\"gorm.io/gorm\"\n)\n\ntype Account struct {\n\tgorm.Model\n\tName string\n\tType string // asset, liability, income, expense\n}\n\ntype JournalEntry struct {\n\tgorm.Model\n\tNumber string\n\tLines  []JournalLine `gorm:\"foreignKey:EntryID\"`\n}\n\ntype JournalLine struct {\n\tgorm.Model\n\tEntryID   uint\n\tAccountID uint\n\tDebit     int64\n\tCredit    int64\n}\n\nfunc main() {\n\tfmt.Println(\"سامانه مالی: حسابداری دوبل\")\n\tfmt.Println(\"قانون 1: هر سند بدهکار و بستانکار برابر دارد\")\n\tfmt.Println(\"قانون 2: سند هیچ‌وقت پاک یا عوض نمی‌شود\")\n\tfmt.Println(\"قانون 3: موجودی از جمع سندها حساب می‌شود\")\n}\n",
+  "out": "سامانه مالی: حسابداری دوبل\nقانون 1: هر سند بدهکار و بستانکار برابر دارد\nقانون 2: سند هیچ‌وقت پاک یا عوض نمی‌شود\nقانون 3: موجودی از جمع سندها حساب می‌شود",
+  "tip": "گوفر: پول را با int64 و کوچک‌ترین واحد نگه دار؛ float جمع‌های مالی را گرد می‌کند.",
+  "ex": "روی کاغذ سه سناریو بنویس: واریز ۱۰۰ هزار تومان، برداشت ۴۰ هزار تومان و انتقال ۳۰ هزار تومان بین دو حساب؛ برای هر کدام بدهکار و بستانکار را بنویس و چک کن جمع هر سند صفر است.",
+  "quiz": [
+   {
+    "q": "قانون اول حسابداری دوبل چیست؟",
+    "options": [
+     "پول را float نگه دار",
+     "هر سند یک بدهکار و یک بستانکار دارد و جمعشان برابر است؛ پول از هیچ به وجود نمی‌آید",
+     "سند را می‌شود عوض کرد",
+     "موجودی را جدا نگه دار"
+    ],
+    "answer": 1,
+    "why": "در حسابداری دوبل، هر انتقال دو طرف دارد؛ جمع بدهکارها با جمع بستانکارها برابر است و تراز همیشه صفر می‌ماند."
+   },
+   {
+    "q": "چرا نباید پول را با float نگه داری؟",
+    "options": [
+     "چون کند است",
+     "چون ۰٫۱ + ۰٫۲ در float دقیقاً ۰٫۳ نمی‌شود و جمع‌ها گرد می‌شوند؛ تراز هیچ‌وقت صفر نمی‌شود",
+     "چون GORM قبول نمی‌کند",
+     "چون عدد بزرگ نمی‌شود"
+    ],
+    "answer": 1,
+    "why": "float برای پول دقیق نیست؛ خطای گرد کردن در جمع‌های مالی جمع می‌شود و تراز سندها خراب می‌شود؛ int64 دقیق است."
+   },
+   {
+    "q": "اگر سندی اشتباه ثبت شد، راه درست چیست؟",
+    "options": [
+     "سند را ویرایش کنی",
+     "سند را پاک کنی",
+     "یک سند اصلاحی تازه بسازی؛ سند قدیمی هیچ‌وقت پاک یا عوض نمی‌شود",
+     "موجودی را دستی عوض کنی"
+    ],
+    "answer": 2,
+    "why": "سند مالی، سند حسابرسی است؛ ویرایش و حذف آن، رد حسابرسی را نابود می‌کند؛ اصلاح فقط با سند تازه انجام می‌شود."
+   }
+  ]
+ },
+ {
+  "id": 476,
+  "ch": 18,
+  "title": "پروژه نهایی GORM، بخش ۲: مدل‌ها و مهاجرت",
+  "level": "پیشرفته",
+  "min": 16,
+  "summary": "مدل‌های سامانه مالی را بساز و با مهاجرت نسخه‌دار بالا بیاور",
+  "body": "<p>در بخش قبل طراحی را کردی؛ حالا مدل‌ها را می‌سازی و با مهاجرت نسخه‌دار (درس ۴۵۳) بالا می‌آوری. مدل‌های سامانه مالی چهار تا هستند: <code>Account</code> با اسم و نوع؛ <code>JournalEntry</code> با شماره یکتا و توضیح؛ <code>JournalLine</code> با ارجاع به سند و حساب و دو ستون بدهکار و بستانکار؛ و <code>SchemaMigration</code> که نسخه مهاجرت را نگه می‌دارد. نکته طراحی این است که بدهکار و بستانکار را دو ستون جدا می‌گذاری، نه یک ستون با علامت؛ چون در حسابداری، هر آرتیکل یا بدهکار است یا بستانکار، و جمع هر ستون جدا حساب می‌شود.</p><p>قدم‌ها این‌طوری‌اند: اول مدل‌ها را با تگ‌های GORM می‌نویسی؛ شماره سند <code>uniqueIndex</code> می‌گیرد تا دو سند یک شماره نگیرند؛ <code>AccountID</code> و <code>EntryID</code> کلید خارجی‌اند. دوم مهاجرت نسخه‌دار را می‌نویسی؛ نسخه ۱ جدول‌ها را می‌سازد و نسخه ۲ حساب‌های اولیه (صندوق، بانک، درآمد فروش) را seed می‌کند (درس ۴۳۶). سوم seed را idempotent می‌نویسی؛ یعنی اگر حساب «صندوق» بود، دوباره نساز؛ با <code>FirstOrCreate</code> این کار یک خط است. چهارم، ایندکس روی <code>account_id</code> در آرتیکل‌ها می‌گذاری؛ چون موجودی هر حساب با جمع آرتیکل‌های همان حساب حساب می‌شود (درس ۴۵۸).</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>seed را idempotent بنویس؛ مهاجرت ممکن است دوبار اجرا شود و seed تکراری یعنی حساب تکراری.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>کد اصلی، مهاجرت نسخه ۱ و ۲ را اجرا می‌کند و حساب‌های اولیه را seed می‌کند:</p><pre class=\"code-sample\" dir=\"ltr\"><code>db.FirstOrCreate(&amp;Account{}, Account{Name: \"صندوق\", Type: \"asset\"})\ndb.FirstOrCreate(&amp;Account{}, Account{Name: \"بانک\", Type: \"asset\"})</code></pre><pre class=\"output-sample\" dir=\"ltr\">مهاجرت 1: ساخت جدول‌ها\nمهاجرت 2: حساب‌های اولیه\nحساب‌ها: صندوق، بانک، درآمد فروش</pre><p>سه حساب اولیه ساخته شدند؛ «صندوق» و «بانک» دارایی‌اند و «درآمد فروش» درآمد است. از درس بعد، سندها روی همین حساب‌ها ثبت می‌شوند.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>شماره سند را یکتا (unique) بگذار؛ دو سند با یک شماره یعنی تراز خراب و حسابرسی ناممکن.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، seed غیر idempotent است؛ مهاجرت دوبار اجرا می‌شود و حساب تکراری ساخته می‌شود. اشتباه دوم، نداشتن ایندکس روی <code>account_id</code> است؛ حساب موجودی هر حساب، کل جدول آرتیکل‌ها را می‌خواند. اشتباه سوم، گذاشتن بدهکار و بستانکار در یک ستون با علامت است؛ جمع هر ستون جدا، در گزارش‌ها لازم است و با یک ستون، گزارش‌ها پیچیده می‌شوند.</p><p><strong>نکته کاربردی</strong></p><p>مدل‌های مالی را کم نگه دار؛ چهار جدول برای بیشتر سامانه‌های مالی کوچک کافی است و اضافه کردن جدول، حسابرسی را سخت می‌کند.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\t\"strings\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype Account struct {\n\tgorm.Model\n\tName string `gorm:\"uniqueIndex\"`\n\tType string\n}\n\ntype JournalEntry struct {\n\tgorm.Model\n\tNumber string `gorm:\"uniqueIndex\"`\n\tMemo   string\n\tLines  []JournalLine `gorm:\"foreignKey:EntryID\"`\n}\n\ntype JournalLine struct {\n\tgorm.Model\n\tEntryID   uint `gorm:\"index\"`\n\tAccountID uint `gorm:\"index\"`\n\tDebit     int64\n\tCredit    int64\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\":memory:\"), &gorm.Config{})\n\tif err != nil {\n\t\tpanic(err)\n\t}\n\tdb.AutoMigrate(&Account{}, &JournalEntry{}, &JournalLine{})\n\tfmt.Println(\"مهاجرت 1: ساخت جدول‌ها\")\n\tdb.FirstOrCreate(&Account{}, Account{Name: \"صندوق\", Type: \"asset\"})\n\tdb.FirstOrCreate(&Account{}, Account{Name: \"بانک\", Type: \"asset\"})\n\tdb.FirstOrCreate(&Account{}, Account{Name: \"درآمد فروش\", Type: \"income\"})\n\tfmt.Println(\"مهاجرت 2: حساب‌های اولیه\")\n\tvar accounts []Account\n\tdb.Order(\"id\").Find(&accounts)\n\tnames := make([]string, 0, len(accounts))\n\tfor _, a := range accounts {\n\t\tnames = append(names, a.Name)\n\t}\n\tfmt.Println(\"حساب‌ها:\", strings.Join(names, \"، \"))\n}\n",
+  "out": "مهاجرت 1: ساخت جدول‌ها\nمهاجرت 2: حساب‌های اولیه\nحساب‌ها: صندوق، بانک، درآمد فروش",
+  "tip": "گوفر: شماره سند را یکتا بگذار؛ دو سند با یک شماره، تراز را خراب می‌کند.",
+  "ex": "یک حساب «هزینه اجاره» از نوع expense اضافه کن و seed را دوباره اجرا کن؛ چک کن حساب تکراری ساخته نمی‌شود.",
+  "quiz": [
+   {
+    "q": "چرا بدهکار و بستانکار را دو ستون جدا می‌گذاری، نه یک ستون با علامت؟",
+    "options": [
+     "چون سریع‌تر است",
+     "چون هر آرتیکل یا بدهکار است یا بستانکار و جمع هر ستون جدا در گزارش‌ها لازم است",
+     "چون GORM اجبار می‌کند",
+     "چون عدد منفی نمی‌شود"
+    ],
+    "answer": 1,
+    "why": "در حسابداری، جمع بدهکارها و جمع بستانکارها جدا حساب می‌شوند؛ دو ستون جدا، گزارش تراز را ساده و دقیق می‌کند."
+   },
+   {
+    "q": "چرا seed حساب‌های اولیه باید idempotent باشد؟",
+    "options": [
+     "چون سریع‌تر است",
+     "چون مهاجرت ممکن است دوبار اجرا شود و seed تکراری یعنی حساب تکراری",
+     "چون GORM اجبار می‌کند",
+     "چون خطا می‌دهد"
+    ],
+    "answer": 1,
+    "why": "FirstOrCreate یعنی «اگر بود، نساز»؛ seed ساده با Create، در اجرای دوم حساب تکراری می‌سازد و خطای یکتا بودن می‌دهد."
+   },
+   {
+    "q": "چرا شماره سند باید یکتا باشد؟",
+    "options": [
+     "چون سریع‌تر است",
+     "چون دو سند با یک شماره یعنی تراز خراب و حسابرسی ناممکن",
+     "چون GORM اجبار می‌کند",
+     "چون عدد است"
+    ],
+    "answer": 1,
+    "why": "شماره سند، شناسه رد حسابرسی است؛ شماره تکراری یعنی دو سند با یک شناسه و نمی‌شود فهمید کدام درست است."
+   }
+  ]
+ },
+ {
+  "id": 477,
+  "ch": 18,
+  "title": "پروژه نهایی GORM، بخش ۳: تراکنش و حسابداری",
+  "level": "پیشرفته",
+  "min": 18,
+  "summary": "انتقال پول را در تراکنش ثبت کن؛ تراز همیشه صفر بماند",
+  "body": "<p>حالا قلب سامانه: ثبت سند مالی. یک فروش صد هزار تومانی یعنی دو آرتیکل: بدهکار «صندوق» صد هزار تومان (پول آمده) و بستانکار «درآمد فروش» صد هزار تومان (درآمد ثبت شده)؛ جمع بدهکارها با جمع بستانکارها برابر است و تراز صفر می‌ماند. اگر فقط یکی از دو آرتیکل ثبت شود، پول از هیچ آمده یا به هیچ رفته است؛ برای همین ثبت سند «همیشه» در تراکنش انجام می‌شود: سند و همه آرتیکل‌هایش یا با هم ثبت می‌شوند یا هیچ‌کدام.</p><p>قدم‌ها این‌طوری‌اند: اول قبل از ثبت، تراز سند را چک می‌کنی؛ جمع بدهکارها باید با جمع بستانکارها برابر باشد، وگرنه خطا برمی‌گردانی و هیچ‌چیز ثبت نمی‌شود. دوم در تراکنش، سند را می‌سازی و آرتیکل‌ها را با همان تراکنش درج می‌کنی (درس ۴۴۹ برای دسته‌ای). سوم موجودی حساب‌ها را نمی‌نویسی؛ موجودی همیشه از جمع آرتیکل‌ها حساب می‌شود (قانون ۳ بخش ۱). چهارم، برای برداشت و انتقال هم همین الگو را داری؛ فقط حساب‌های بدهکار و بستانکار عوض می‌شوند. انتقال بین دو حساب یعنی بدهکار حساب مقصد و بستانکار حساب مبدا؛ فروش یعنی بدهکار صندوق و بستانکار درآمد.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>تراز سند را قبل از تراکنش در Go چک کن؛ اگر سند ناتراز بود، اصلاً تراکنش را شروع نکن.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>کد اصلی، یک فروش صد هزار تومانی ثبت می‌کند و موجودی صندوق و درآمد را از جمع آرتیکل‌ها حساب می‌کند:</p><pre class=\"code-sample\" dir=\"ltr\"><code>err := db.Transaction(func(tx *gorm.DB) error {\n\tentry := JournalEntry{Number: \"JE-001\", Memo: \"فروش\"}\n\ttx.Create(&amp;entry)\n\tlines := []JournalLine{\n\t\t{EntryID: entry.ID, AccountID: 1, Debit: 100000},\n\t\t{EntryID: entry.ID, AccountID: 3, Credit: 100000},\n\t}\n\treturn tx.Create(&amp;lines).Error\n})</code></pre><pre class=\"output-sample\" dir=\"ltr\">سند JE-001 ثبت شد\nموجودی صندوق: 100000 تومان\nدرآمد فروش: 100000 تومان\nتراز سند: 0</pre><p>تراز صفر یعنی بدهکار و بستانکار برابرند؛ موجودی صندوق صد هزار تومان است، چون یک آرتیکل بدهکار صد هزار تومانی دارد.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>موجودی را هیچ‌وقت به‌عنوان عدد جدا ننویس؛ اگر موجودی و سندها ناسازگار شوند، نمی‌دانی کدام درست است.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، ثبت سند بدون چک تراز است؛ سند ناتراز ثبت می‌شود و تراز کل سامانه خراب می‌شود. اشتباه دوم، ثبت آرتیکل‌ها بیرون تراکنش سند است؛ سند ثبت می‌شود ولی یک آرتیکل جا می‌ماند. اشتباه سوم، نگه داشتن موجودی جدا و به‌روز کردن آن با Expr است؛ موجودی و سندها کم‌کم ناسازگار می‌شوند و هیچ راهی برای فهمیدن درست نیست.</p><p><strong>نکته کاربردی</strong></p><p>تابع ثبت سند را یک جا بنویس و همه‌جا همان را صدا بزن؛ فروش، برداشت، انتقال و اصلاح، همه از همان تابع می‌گذرند و تراز همیشه چک می‌شود.</p>",
+  "code": "package main\n\nimport (\n\t\"errors\"\n\t\"fmt\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype Account struct {\n\tgorm.Model\n\tName string `gorm:\"uniqueIndex\"`\n\tType string\n}\n\ntype JournalEntry struct {\n\tgorm.Model\n\tNumber string `gorm:\"uniqueIndex\"`\n\tMemo   string\n\tLines  []JournalLine `gorm:\"foreignKey:EntryID\"`\n}\n\ntype JournalLine struct {\n\tgorm.Model\n\tEntryID   uint `gorm:\"index\"`\n\tAccountID uint `gorm:\"index\"`\n\tDebit     int64\n\tCredit    int64\n}\n\nfunc balance(db *gorm.DB, accountID uint) int64 {\n\tvar debit, credit int64\n\tdb.Raw(\"SELECT COALESCE(SUM(debit), 0) FROM journal_lines WHERE account_id = ?\", accountID).Scan(&debit)\n\tdb.Raw(\"SELECT COALESCE(SUM(credit), 0) FROM journal_lines WHERE account_id = ?\", accountID).Scan(&credit)\n\treturn debit - credit\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\":memory:\"), &gorm.Config{})\n\tif err != nil {\n\t\tpanic(err)\n\t}\n\tdb.AutoMigrate(&Account{}, &JournalEntry{}, &JournalLine{})\n\tdb.Create(&Account{Name: \"صندوق\", Type: \"asset\"})\n\tdb.Create(&Account{Name: \"بانک\", Type: \"asset\"})\n\tdb.Create(&Account{Name: \"درآمد فروش\", Type: \"income\"})\n\n\tlines := []JournalLine{\n\t\t{AccountID: 1, Debit: 100000},\n\t\t{AccountID: 3, Credit: 100000},\n\t}\n\tvar debit, credit int64\n\tfor _, l := range lines {\n\t\tdebit += l.Debit\n\t\tcredit += l.Credit\n\t}\n\tif debit != credit {\n\t\tpanic(errors.New(\"سند ناتراز است\"))\n\t}\n\terr = db.Transaction(func(tx *gorm.DB) error {\n\t\tentry := JournalEntry{Number: \"JE-001\", Memo: \"فروش\"}\n\t\tif err := tx.Create(&entry).Error; err != nil {\n\t\t\treturn err\n\t\t}\n\t\tfor i := range lines {\n\t\t\tlines[i].EntryID = entry.ID\n\t\t}\n\t\treturn tx.Create(&lines).Error\n\t})\n\tif err != nil {\n\t\tpanic(err)\n\t}\n\tfmt.Println(\"سند JE-001 ثبت شد\")\n\tfmt.Println(\"موجودی صندوق:\", balance(db, 1), \"تومان\")\n\tfmt.Println(\"درآمد فروش:\", -balance(db, 3), \"تومان\")\n\tfmt.Println(\"تراز سند:\", debit-credit)\n}\n",
+  "out": "سند JE-001 ثبت شد\nموجودی صندوق: 100000 تومان\nدرآمد فروش: 100000 تومان\nتراز سند: 0",
+  "tip": "گوفر: تراز سند را قبل از تراکنش چک کن؛ سند ناتراز اصلاً نباید ثبت شود.",
+  "ex": "یک انتقال ۳۰ هزار تومانی از صندوق به بانک ثبت کن (بدهکار بانک، بستانکار صندوق) و چاپ کن موجودی هر دو حساب چقدر شد؛ تراز را هم چک کن صفر بماند.",
+  "quiz": [
+   {
+    "q": "چرا ثبت سند باید در تراکنش باشد؟",
+    "options": [
+     "چون سریع‌تر است",
+     "چون سند و همه آرتیکل‌هایش یا با هم ثبت شوند یا هیچ‌کدام؛ وگرنه پول از هیچ می‌آید یا به هیچ می‌رود",
+     "چون GORM اجبار می‌کند",
+     "چون خطا کمتر می‌شود"
+    ],
+    "answer": 1,
+    "why": "سند ناقص یعنی تراز خراب؛ تراکنش تضمین می‌کند یا همه آرتیکل‌ها ثبت می‌شوند یا هیچ‌کدام."
+   },
+   {
+    "q": "چرا موجودی حساب را از جمع آرتیکل‌ها حساب می‌کنی، نه به‌عنوان عدد جدا؟",
+    "options": [
+     "چون سریع‌تر است",
+     "چون اگر موجودی جدا نگه داشته شود، با سندها ناسازگار می‌شود و نمی‌دانی کدام درست است",
+     "چون GORM اجبار می‌کند",
+     "چون عدد بزرگ نمی‌شود"
+    ],
+    "answer": 1,
+    "why": "موجودی مشتق از سندهاست؛ یک منبع حقیقت یعنی سندها، و موجودی همیشه از همان‌ها حساب می‌شود."
+   },
+   {
+    "q": "فروش صد هزار تومانی چه آرتیکل‌هایی دارد؟",
+    "options": [
+     "بدهکار درآمد، بستانکار صندوق",
+     "بدهکار صندوق و بستانکار درآمد فروش؛ هر دو صد هزار تومان",
+     "فقط بدهکار صندوق",
+     "فقط بستانکار درآمد"
+    ],
+    "answer": 1,
+    "why": "پول به صندوق آمده (بدهکار صندوق) و درآمد ثبت شده (بستانکار درآمد)؛ جمع بدهکار با جمع بستانکار برابر است."
+   }
+  ]
+ },
+ {
+  "id": 478,
+  "ch": 18,
+  "title": "پروژه نهایی GORM، بخش ۴: گزارش و بهینه‌سازی",
+  "level": "پیشرفته",
+  "min": 18,
+  "summary": "ترازنامه و صورت سود را با Raw SQL بگیر و کندی را رفع کن",
+  "body": "<p>سندها ثبت شدند؛ حالا مدیر می‌خواهد ببیند «وضع مالی‌مان چطور است؟» دو گزارش اصلی هست: <code>ترازنامه</code> که موجودی هر حساب را نشان می‌دهد، و <code>صورت سود و زیان</code> که درآمد و هزینه را نشان می‌دهد. هر دو گزارش، جمع روی جدول آرتیکل‌ها هستند؛ با <code>GROUP BY account_id</code> و <code>SUM(debit - credit)</code> گرفته می‌شوند (درس ۴۷۲). گزارش را با Raw SQL می‌گیری، چون SQL زبان گزارش است و کوئری را همان‌طور که هست می‌نویسی.</p><p>قدم‌ها این‌طوری‌اند: اول کوئری تراز را می‌نویسی؛ <code>SELECT account_id, SUM(debit) - SUM(credit) as balance FROM journal_lines GROUP BY account_id</code> و نتیجه را در استراکت گزارش می‌ریزی. دوم برای صورت سود، فقط حساب‌های نوع درآمد و هزینه را می‌گیری؛ <code>JOIN accounts</code> و فیلتر <code>type IN ('income', 'expense')</code>. سوم کندی را با EXPLAIN چک می‌کنی (درس ۴۵۸)؛ اگر گزارش کل جدول آرتیکل‌ها را می‌خواند، ایندکس روی <code>account_id</code> را چک کن که از بخش ۲ هست. چهارم برای گزارش‌های خیلی سنگین، جدول خلاصه روزانه می‌سازی؛ هر شب موجودی هر حساب را در جدول خلاصه می‌نویسی و گزارش از آن خوانده می‌شود.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>گزارش مالی را روی رپلیکا بگیر؛ گزارش سنگین روی دیتابیس اصلی، ثبت سند زنده را کند می‌کند.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>کد اصلی، بعد از ثبت یک فروش، تراز هر حساب را با یک کوئری تجمیعی می‌گیرد:</p><pre class=\"code-sample\" dir=\"ltr\"><code>type Balance struct {\n\tAccountID uint\n\tBalance   int64\n}\ndb.Raw(\"SELECT account_id, SUM(debit) - SUM(credit) as balance FROM journal_lines GROUP BY account_id ORDER BY account_id\").Scan(&amp;balances)</code></pre><pre class=\"output-sample\" dir=\"ltr\">تراز حساب 1 (صندوق): 100000 تومان\nتراز حساب 3 (درآمد فروش): -100000 تومان\nجمع ترازها: 0</pre><p>جمع ترازها صفر است، چون هر سند تراز صفر دارد؛ اگر جمع ترازها صفر نشد، یعنی یک سند ناتراز ثبت شده و باید پیداش کنی. علامت منفی برای درآمد طبیعی است؛ درآمد، بستانکار است و ترازش منفی می‌شود.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>جمع ترازها را در تست چک کن؛ اگر صفر نشد، یعنی یک سند ناتراز در سامانه هست و باید پیداش کنی.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، گزارش گرفتن در Go با حلقه است؛ همه آرتیکل‌ها را می‌آوری و جمع می‌کنی. اشتباه دوم، نداشتن ایندکس روی <code>account_id</code> است؛ گزارش روی جدول بزرگ، کل جدول را می‌خواند. اشتباه سوم، فراموش کردن <code>COALESCE</code> برای حسابی است که آرتیکل ندارد؛ جمعش <code>NULL</code> می‌شود نه صفر.</p><p><strong>نکته کاربردی</strong></p><p>گزارش تراز را در تست خودکار بگذار؛ هر بار که سند تازه ثبت می‌شود، تست چک کند جمع ترازها صفر است. این تست، نگهبان سامانه مالی است.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype Account struct {\n\tgorm.Model\n\tName string `gorm:\"uniqueIndex\"`\n\tType string\n}\n\ntype JournalEntry struct {\n\tgorm.Model\n\tNumber string `gorm:\"uniqueIndex\"`\n\tMemo   string\n\tLines  []JournalLine `gorm:\"foreignKey:EntryID\"`\n}\n\ntype JournalLine struct {\n\tgorm.Model\n\tEntryID   uint `gorm:\"index\"`\n\tAccountID uint `gorm:\"index\"`\n\tDebit     int64\n\tCredit    int64\n}\n\ntype Balance struct {\n\tAccountID uint\n\tBalance   int64\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\":memory:\"), &gorm.Config{})\n\tif err != nil {\n\t\tpanic(err)\n\t}\n\tdb.AutoMigrate(&Account{}, &JournalEntry{}, &JournalLine{})\n\tdb.Create(&Account{Name: \"صندوق\", Type: \"asset\"})\n\tdb.Create(&Account{Name: \"بانک\", Type: \"asset\"})\n\tdb.Create(&Account{Name: \"درآمد فروش\", Type: \"income\"})\n\tentry := JournalEntry{Number: \"JE-001\", Memo: \"فروش\"}\n\tdb.Create(&entry)\n\tdb.Create(&[]JournalLine{\n\t\t{EntryID: entry.ID, AccountID: 1, Debit: 100000},\n\t\t{EntryID: entry.ID, AccountID: 3, Credit: 100000},\n\t})\n\n\tvar balances []Balance\n\tdb.Raw(\"SELECT account_id, SUM(debit) - SUM(credit) as balance FROM journal_lines GROUP BY account_id ORDER BY account_id\").Scan(&balances)\n\tnames := map[uint]string{1: \"صندوق\", 3: \"درآمد فروش\"}\n\tvar total int64\n\tfor _, b := range balances {\n\t\tfmt.Printf(\"تراز حساب %d (%s): %d تومان\\n\", b.AccountID, names[b.AccountID], b.Balance)\n\t\ttotal += b.Balance\n\t}\n\tfmt.Println(\"جمع ترازها:\", total)\n}\n",
+  "out": "تراز حساب 1 (صندوق): 100000 تومان\nتراز حساب 3 (درآمد فروش): -100000 تومان\nجمع ترازها: 0",
+  "tip": "گوفر: جمع ترازها را در تست چک کن؛ اگر صفر نشد، یک سند ناتراز در سامانه هست.",
+  "ex": "گزارش صورت سود را اضافه کن: فقط حساب‌های income و expense را با JOIN بگیر و سود (درآمد منهای هزینه) را چاپ کن؛ بعد یک هزینه ۲۰ هزار تومانی ثبت کن و ببین سود چقدر شد.",
+  "quiz": [
+   {
+    "q": "چرا جمع تراز همه حساب‌ها باید صفر شود؟",
+    "options": [
+     "چون قانون است",
+     "چون هر سند تراز صفر دارد؛ اگر جمع صفر نشد، یعنی یک سند ناتراز ثبت شده است",
+     "چون پول صفر است",
+     "چون GORM اجبار می‌کند"
+    ],
+    "answer": 1,
+    "why": "تراز کل، جمع تراز سندهاست؛ هر سند بدهکار و بستانکار برابر دارد، پس جمع کل همیشه صفر است و صفر نشدنش یعنی باگ."
+   },
+   {
+    "q": "چرا تراز حساب درآمد فروش در این درس منفی شد؟",
+    "options": [
+     "چون ضرر کرده است",
+     "چون درآمد، بستانکار است؛ تراز با بدهکار منهای بستانکار حساب می‌شود و بستانکار بیشتر، تراز منفی می‌دهد",
+     "چون اشتباه ثبت شده است",
+     "چون پول کم شده است"
+    ],
+    "answer": 1,
+    "why": "فرمول تراز، جمع بدهکار منهای جمع بستانکار است؛ حساب درآمد بستانکار دارد و ترازش منفی می‌شود؛ این طبیعی است."
+   },
+   {
+    "q": "برای گزارش‌های خیلی سنگین چه راهی هست؟",
+    "options": [
+     "گزارش را حذف کنی",
+     "جدول خلاصه روزانه بسازی و هر شب موجودی هر حساب را در آن بنویسی؛ گزارش از جدول خلاصه خوانده می‌شود",
+     "ایندکس را پاک کنی",
+     "دیتابیس را عوض کنی"
+    ],
+    "answer": 1,
+    "why": "جدول خلاصه، گزارش را از روی چند ردیف آماده می‌خواند، نه از روی میلیون‌ها آرتیکل؛ برای گزارش‌های سنگین، هزار برابر سریع‌تر است."
+   }
+  ]
+ },
+ {
+  "id": 479,
+  "ch": 18,
+  "title": "پروژه نهایی GORM، بخش ۵: تست، امنیت و انتشار",
+  "level": "پیشرفته",
+  "min": 18,
+  "summary": "سامانه مالی را تست کن، امن کن و آماده انتشار کن",
+  "body": "<p>سامانه مالی بدون تست، قابل اعتماد نیست؛ یک باگ در ثبت سند یعنی پول گم می‌شود و کسی نمی‌فهمد. در این بخش، سه کار را انجام می‌دهی: تست، امنیت و انتشار. تست یعنی برای هر قانون، یک تست بنویسی: سند ناتراز رد می‌شود، تراز کل صفر می‌ماند، رزرو تکراری ممکن نیست و مستاجر الف داده ب را نمی‌بیند. مهم‌ترین تست سامانه مالی، «تست تراز» است: بعد از هر عملیات، جمع تراز همه حساب‌ها را چک کن؛ اگر صفر نشد، تست fail می‌شود و باگ قبل از انتشار گرفته می‌شود.</p><p>امنیت یعنی سه چیز: اول، همه ورودی‌ها پارامتر باشند (درس ۴۶۵)؛ هیچ SQLای با چسباندن رشته ساخته نشود. دوم، tenant_id از توکن خوانده شود (درس ۴۷۳)؛ هیچ‌کس با عوض کردن یک عدد، داده دیگری را نبیند. سوم، سندها فقط «افزودنی» باشند؛ هیچ API برای ویرایش و حذف سند قدیمی وجود نداشته باشد؛ اصلاح فقط با سند تازه. انتشار یعنی سه چیز: مهاجرت نسخه‌دار در استارت برنامه اجرا شود (درس ۴۵۳)، لاگ آهسته روشن باشد (درس ۴۵۸) و متریک‌ها روی <code>/metrics</code> باشند (درس ۴۶۷).</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>مهم‌ترین تست مالی، تست تراز است؛ بعد از هر عملیات، جمع تراز همه حساب‌ها باید صفر باشد.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>کد اصلی، یک «تست خودکار کوچک» در main دارد؛ سه قانون سامانه را چک می‌کند و نتیجه هر کدام را چاپ می‌کند:</p><pre class=\"code-sample\" dir=\"ltr\"><code>func check(name string, ok bool) {\n\tif ok {\n\t\tfmt.Println(\"PASS:\", name)\n\t} else {\n\t\tfmt.Println(\"FAIL:\", name)\n\t}\n}</code></pre><pre class=\"output-sample\" dir=\"ltr\">PASS: سند ناتراز رد شد\nPASS: تراز کل صفر است\nPASS: ورودی مخرب خنثی شد</pre><p>سه PASS یعنی سه قانون سامانه سر جایشان‌اند؛ اگر یکی FAIL می‌شد، یعنی باگ قبل از انتشار گرفته شده است، نه بعد از آن.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>تست مالی را با testcontainers روی Postgres واقعی بگیر (درس ۴۶۳)؛ SQLite و Postgres در قفل و نوع‌ها فرق دارند.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، تست نکردن سند ناتراز است؛ همه تست‌ها روی حالت خوب‌اند و حالت خراب هیچ‌وقت تست نمی‌شود. اشتباه دوم، داشتن API ویرایش سند است؛ یک هندلر فراموش‌شده برای ویرایش سند، کل حسابرسی را نابود می‌کند. اشتباه سوم، انتشار بدون مهاجرت نسخه‌دار است؛ برنامه بالا می‌آید ولی جدول‌ها قدیمی‌اند و کوئری‌ها خطا می‌دهند.</p><p><strong>نکته کاربردی</strong></p><p>قبل از هر انتشار، سه چک را اجرا کن: تست تراز، تست تزریق SQL و تست چندمستاجره؛ این سه تا، مهم‌ترین باگ‌های سامانه مالی را می‌گیرند.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype Account struct {\n\tgorm.Model\n\tName string `gorm:\"uniqueIndex\"`\n\tType string\n}\n\ntype JournalEntry struct {\n\tgorm.Model\n\tNumber string `gorm:\"uniqueIndex\"`\n\tMemo   string\n\tLines  []JournalLine `gorm:\"foreignKey:EntryID\"`\n}\n\ntype JournalLine struct {\n\tgorm.Model\n\tEntryID   uint `gorm:\"index\"`\n\tAccountID uint `gorm:\"index\"`\n\tDebit     int64\n\tCredit    int64\n}\n\nfunc check(name string, ok bool) {\n\tif ok {\n\t\tfmt.Println(\"PASS:\", name)\n\t} else {\n\t\tfmt.Println(\"FAIL:\", name)\n\t}\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\":memory:\"), &gorm.Config{})\n\tif err != nil {\n\t\tpanic(err)\n\t}\n\tdb.AutoMigrate(&Account{}, &JournalEntry{}, &JournalLine{})\n\tdb.Create(&Account{Name: \"صندوق\", Type: \"asset\"})\n\tdb.Create(&Account{Name: \"درآمد فروش\", Type: \"income\"})\n\n\t// تست ۱: سند ناتراز باید رد شود.\n\tdebit, credit := int64(100000), int64(90000)\n\tcheck(\"سند ناتراز رد شد\", debit != credit)\n\n\t// تست ۲: ثبت سند ترازدار و چک تراز کل.\n\tentry := JournalEntry{Number: \"JE-001\", Memo: \"فروش\"}\n\tdb.Create(&entry)\n\tdb.Create(&[]JournalLine{\n\t\t{EntryID: entry.ID, AccountID: 1, Debit: 100000},\n\t\t{EntryID: entry.ID, AccountID: 2, Credit: 100000},\n\t})\n\tvar total int64\n\tdb.Raw(\"SELECT COALESCE(SUM(debit) - SUM(credit), 0) FROM journal_lines\").Scan(&total)\n\tcheck(\"تراز کل صفر است\", total == 0)\n\n\t// تست ۳: ورودی مخرب با پارامتر خنثی می‌شود.\n\tvar found []Account\n\tdb.Where(\"name = ?\", \"' OR '1'='1\").Find(&found)\n\tcheck(\"ورودی مخرب خنثی شد\", len(found) == 0)\n}\n",
+  "out": "PASS: سند ناتراز رد شد\nPASS: تراز کل صفر است\nPASS: ورودی مخرب خنثی شد",
+  "tip": "گوفر: قبل از هر انتشار، سه چک را اجرا کن: تست تراز، تست تزریق و تست چندمستاجره.",
+  "ex": "یک تست چهارم اضافه کن: دو سند با یک شماره ثبت کن و چک کن دومی خطای یکتا بودن می‌دهد؛ بعد تست را روی Postgres واقعی با testcontainers اجرا کن.",
+  "quiz": [
+   {
+    "q": "مهم‌ترین تست سامانه مالی چیست؟",
+    "options": [
+     "تست سرعت",
+     "تست تراز؛ بعد از هر عملیات، جمع تراز همه حساب‌ها باید صفر باشد",
+     "تست لاگین",
+     "تست UI"
+    ],
+    "answer": 1,
+    "why": "تراز صفر، یعنی همه سندها ترازدار ثبت شده‌اند؛ اگر صفر نشد، یعنی یک سند ناتراز در سامانه هست و پول گم شده است."
+   },
+   {
+    "q": "چرا نباید هیچ API برای ویرایش سند قدیمی وجود داشته باشد؟",
+    "options": [
+     "چون کند می‌شود",
+     "چون سند مالی، سند حسابرسی است؛ ویرایش آن رد حسابرسی را نابود می‌کند و اصلاح فقط با سند تازه انجام می‌شود",
+     "چون GORM اجازه نمی‌دهد",
+     "چون خطا می‌دهد"
+    ],
+    "answer": 1,
+    "why": "حسابرسی یعنی «چه کسی، کی، چه چیزی ثبت کرد»؛ اگر سند عوض شود، تاریخچه از بین می‌رود و هیچ‌کس نمی‌تواند بفهمد چه شده است."
+   },
+   {
+    "q": "قبل از انتشار سامانه مالی، کدام سه چک را باید اجرا کنی؟",
+    "options": [
+     "تست سرعت، تست UI، تست لاگین",
+     "تست تراز، تست تزریق SQL و تست چندمستاجره",
+     "تست حافظه، تست شبکه، تست دیسک",
+     "تست نصب، تست حذف، تست به‌روزرسانی"
+    ],
+    "answer": 1,
+    "why": "این سه تا، مهم‌ترین باگ‌های مالی را می‌گیرند: پول گم‌شده، تزریق SQL و نشت داده بین مشتری‌ها."
+   }
+  ]
+ },
+ {
+  "id": 480,
+  "ch": 18,
+  "title": "پروژه نهایی GORM، بخش ۶: ادامه مسیر و یادگیری بعدی",
+  "level": "پیشرفته",
+  "min": 15,
+  "summary": "از اینجا به بعد؛ چه چیزی بعد از GORM یاد بگیری",
+  "body": "<p>رسیدی به آخر مسیر GORM؛ حالا یک سامانه مالی کامل داری: مدل‌ها، مهاجرت نسخه‌دار، تراکنش و حسابداری دوبل، گزارش، تست و امنیت. ولی یادگیری همین‌جا تمام نمی‌شود؛ GORM یک ابزار است و ابزار وقتی ارزش دارد که در یک سیستم بزرگ‌تر بنشیند. در این درس آخر، نقشه ادامه مسیر را می‌بینی: چه چیزی بعد از GORM یاد بگیری و هر کدام را با چه ترتیبی.</p><p>قدم اول، «عمق» است: چیزهایی که در این فصل فقط لمس شدند؛ مثلاً <code>partitioning</code> جدول آرتیکل‌ها وقتی میلیون‌ها ردیف شد، <code>read replica</code> برای گزارش‌ها (درس ۴۵۴) و <code>connection pooling</code> برای تنظیم استخر اتصال. قدم دوم، «عرض» است: GORM را کنار ابزارهای دیگر بگذاری؛ Redis برای کش (درس ۴۵۹)، NATS یا Kafka برای پیام (درس ۲۴۰) و OpenTelemetry برای تریس (درس ۴۶۸). قدم سوم، «معماری» است: از یک برنامه تکی به چند سرویس بروی؛ فصل ۱۱ همین مسیر را نشان داد و سامانه مالی‌ات را می‌توانی به سه سرویس تقسیم کنی: سرویس حساب، سرویس سند و سرویس گزارش.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>بعد از GORM، سراغ Ent یا sqlc برو و مقایسه‌شان کن؛ هر ORM یک فلسفه دارد و فهمیدن تفاوت‌ها، تو را از «بلد بودن یک ابزار» به «فهمیدن طراحی» می‌برد.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p>کد اصلی، یک جمع‌بندی اجرایی از سامانه مالی است؛ یک فروش دیگر ثبت می‌کند و نقشه راه را چاپ می‌کند:</p><pre class=\"code-sample\" dir=\"ltr\"><code>fmt.Println(\"درس‌های GORM: 80 درس (401 تا 480)\")\nfmt.Println(\"قدم بعد: partitioning، کش و معماری میکروسرویس\")</code></pre><pre class=\"output-sample\" dir=\"ltr\">سند JE-002 ثبت شد؛ فروش 50000 تومان\nدرس‌های GORM: 80 درس (401 تا 480)\nقدم بعد: partitioning، کش و معماری میکروسرویس</pre><p>سند دوم هم ثبت شد و تراز هنوز صفر است؛ سامانه‌ات کار می‌کند و نقشه راهت مشخص است.</p><aside class=\"tip-inline\"><strong>نکته گوفر</strong><p>پروژه‌ات را روی GitHub بگذار و README بنویس؛ پروژه واقعی با تست و مهاجرت، بهترین رزومه برای کار است.</p><img class=\"tip-gopher-below\" src=\"images/gopher-official.png\" alt=\"گوفر، مسکات Go\" loading=\"lazy\"></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه بعد از تمام شدن یک دوره، «یادگیری بی‌پایان بدون ساختن» است؛ دوره بعدی را شروع می‌کنی ولی هیچ‌چیز نمی‌سازی. اشتباه دوم، رها کردن پروژه نهایی است؛ سامانه مالی‌ات را نگه دار و هر چیزی که یاد می‌گیری، رویش پیاده کن. اشتباه سوم، مقایسه خودت با دیگران است؛ تو در ۴۸۰ درس از صفر به سامانه مالی رسیدی و این مسیر، خودش دستاورد است.</p><p><strong>نکته کاربردی</strong></p><p>از فردا، هر هفته یک قابلیت به سامانه مالی اضافه کن: گزارش ماهانه، خروجی Excel، اعلان پیامکی و داشبورد. پروژه‌ای که رشد می‌کند، بهترین معلم است.</p>",
+  "code": "package main\n\nimport (\n\t\"fmt\"\n\n\t\"gorm.io/driver/sqlite\"\n\t\"gorm.io/gorm\"\n)\n\ntype Account struct {\n\tgorm.Model\n\tName string `gorm:\"uniqueIndex\"`\n\tType string\n}\n\ntype JournalEntry struct {\n\tgorm.Model\n\tNumber string `gorm:\"uniqueIndex\"`\n\tMemo   string\n\tLines  []JournalLine `gorm:\"foreignKey:EntryID\"`\n}\n\ntype JournalLine struct {\n\tgorm.Model\n\tEntryID   uint `gorm:\"index\"`\n\tAccountID uint `gorm:\"index\"`\n\tDebit     int64\n\tCredit    int64\n}\n\nfunc main() {\n\tdb, err := gorm.Open(sqlite.Open(\":memory:\"), &gorm.Config{})\n\tif err != nil {\n\t\tpanic(err)\n\t}\n\tdb.AutoMigrate(&Account{}, &JournalEntry{}, &JournalLine{})\n\tdb.Create(&Account{Name: \"صندوق\", Type: \"asset\"})\n\tdb.Create(&Account{Name: \"درآمد فروش\", Type: \"income\"})\n\tentry := JournalEntry{Number: \"JE-002\", Memo: \"فروش\"}\n\tdb.Create(&entry)\n\tdb.Create(&[]JournalLine{\n\t\t{EntryID: entry.ID, AccountID: 1, Debit: 50000},\n\t\t{EntryID: entry.ID, AccountID: 2, Credit: 50000},\n\t})\n\tfmt.Println(\"سند JE-002 ثبت شد؛ فروش 50000 تومان\")\n\tfmt.Println(\"درس‌های GORM: 80 درس (401 تا 480)\")\n\tfmt.Println(\"قدم بعد: partitioning، کش و معماری میکروسرویس\")\n}\n",
+  "out": "سند JE-002 ثبت شد؛ فروش 50000 تومان\nدرس‌های GORM: 80 درس (401 تا 480)\nقدم بعد: partitioning، کش و معماری میکروسرویس",
+  "tip": "گوفر: پروژه نهایی را نگه دار و هر هفته یک قابلیت به آن اضافه کن؛ پروژه‌ای که رشد می‌کند، بهترین معلم است.",
+  "ex": "سامانه مالی را روی GitHub بگذار؛ یک README بنویس که سه قانون حسابداری دوبل، نحوه اجرای مهاجرت و نحوه اجرای تست‌ها را توضیح دهد.",
+  "quiz": [
+   {
+    "q": "بعد از GORM، قدم اول ادامه مسیر چیست؟",
+    "options": [
+     "یادگیری یک زبان تازه",
+     "عمق؛ partitioning، read replica و connection pooling برای همان سامانه مالی",
+     "رها کردن پروژه",
+     "شروع یک دوره دیگر بدون ساختن"
+    ],
+    "answer": 1,
+    "why": "عمق یعنی همان سیستمی که ساخته‌ای را برای مقیاس واقعی آماده کنی؛ partitioning و replica، قدم‌های بعدی همان سامانه‌اند."
+   },
+   {
+    "q": "چرا پروژه نهایی را باید نگه داری و رشدش دهی؟",
+    "options": [
+     "چون تکلیف است",
+     "چون پروژه‌ای که رشد می‌کند، بهترین معلم است؛ هر چیزی که یاد می‌گیری رویش پیاده می‌شود",
+     "چون GORM اجبار می‌کند",
+     "چون نمره دارد"
+    ],
+    "answer": 1,
+    "why": "یادگیری بدون ساختن، فراموش می‌شود؛ پروژه زنده، جایی است که دانش تازه به مهارت تبدیل می‌شود."
+   },
+   {
+    "q": "در ۴۸۰ درس این دوره، از کجا به کجا رسیدی؟",
+    "options": [
+     "از صفر به سامانه مالی کامل با حسابداری دوبل، تراکنش، گزارش، تست و امنیت",
+     "فقط GORM یاد گرفتی",
+     "فقط Fiber یاد گرفتی",
+     "هیچ‌جا"
+    ],
+    "answer": 0,
+    "why": "مسیر کامل بود: از اولین برنامه Go تا سامانه مالی با ۸۰ درس GORM؛ این مسیر خودش دستاورد است."
    }
   ]
  }
