@@ -240,6 +240,12 @@ main{max-width:960px;margin:0 auto;padding:0 20px 40px}
 .update-status.info{color:var(--muted)}
 .update-status.error{color:var(--danger);font-weight:500}
 #checkUpdateBtn:disabled{opacity:.6;cursor:wait}
+.update-progress{margin:12px 0 0}
+.update-progress progress{width:100%;height:10px;appearance:none;-webkit-appearance:none}
+.update-progress progress::-webkit-progress-bar{background:var(--surface2);border-radius:99px}
+.update-progress progress::-webkit-progress-value{background:var(--ok);border-radius:99px}
+.update-progress progress::-moz-progress-bar{background:var(--ok);border-radius:99px}
+.update-progress-text{margin:6px 0 0;font-size:calc(var(--text-fs)*.9);color:var(--muted)}
 /* همگام‌سازی پیشرفت با کد عددی */
 .sync-row{display:flex;gap:10px;flex-wrap:wrap}
 .sync-row input{flex:1;min-width:160px;padding:11px 16px;border-radius:12px;border:1px solid var(--border);
