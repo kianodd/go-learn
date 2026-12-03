@@ -177,8 +177,20 @@ t('تنظیمات: همه کنترل‌های تم/فونت داخل settingsVie
     !html.split('id="settingsView"')[0].includes('fontMinusBtn');
 })());
 t('تنظیمات: نسخه نصب‌شده و دکمه بررسی به‌روزرسانی هست', html.includes('id="installedVersion"') && html.includes('id="checkUpdateBtn"') && html.includes('id="updateStatus"'));
+// نمای فصل‌ها (از ۲٫۴٫۰): صفحه اول فقط کارت فصل است؛ فیلتر سطح حذف شده
+t('خانه: نمای فصل با دکمه بازگشت و پوستر و لیست درس هست', html.includes('id="chapterView"') && html.includes('id="chapterBackBtn"') && html.includes('id="chapterPoster"') && html.includes('id="chapterLessons"'));
+t('خانه: فیلتر سطح (چیپ مبتدی/متوسط/پیشرفته) حذف شده', !html.includes('data-level') && !html.includes('class="chip'));
 t('تنظیمات: اعمال فوری تم/فونت در head (بدون چشمک)', html.includes('golearn-theme-v1') && html.includes('golearn-font-size-v1') && html.indexOf('golearn-theme-v1') < html.indexOf('styles.css'));
 const appSrc = read('app.js');
+t('خانه: کارت فصل با پوستر مخصوص هر فصل رندر می‌شود', appSrc.includes('chapter-card') && appSrc.includes('openChapter') && appSrc.includes("images/chapter-' + String"));
+t('خانه: پوستر هر ۱۸ فصل روی دیسک هست (۹۶۰×۵۴۰، زیر ۶۰۰KB)', (function () {
+  for (var i = 1; i <= 18; i++) {
+    var p = path.join(ROOT, 'images/chapter-' + String(i).padStart(2, '0') + '.jpg');
+    if (!fs.existsSync(p) || fs.statSync(p).size > 600 * 1024) return false;
+  }
+  return true;
+})());
+t('خانه: برگشت از درس به فصل همان‌جایی است که درس از آن باز شده', appSrc.includes('returnTo') && appSrc.includes("view: 'chapter'") && appSrc.includes('backToChapters'));
 t('تنظیمات: ذخیره تم/فونت در localStorage', appSrc.includes("localStorage.setItem(THEME_KEY") && appSrc.includes("localStorage.setItem(FONT_KEY"));
 t('به‌روزرسانی: registration.update و خواندن version.json', appSrc.includes('registration.update') || appSrc.includes('reg.update()'));
 t('به‌روزرسانی: پیام آفلاین/خطا دارد', appSrc.includes('اینترنت وصل نیستی'));
