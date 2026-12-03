@@ -607,19 +607,25 @@
     el.textContent = msg;
     el.className = 'update-status ' + (kind || 'info');
   }
-  function waitForWaiting(reg, timeoutMs) {
-    return new Promise(function (resolve) {
-      if (reg.waiting) return resolve(true);
-      var done = false, timer = setTimeout(function () { if (!done) { done = true; resolve(false); } }, timeoutMs || 8000);
-      function onFound() {
-        var w = reg.installing;
-        if (!w) return;
-        w.addEventListener('statechange', function () {
-          if (w.state === 'installed' && reg.waiting && !done) { done = true; clearTimeout(timer); resolve(true); }
-        });
-      }
-      try { reg.addEventListener('updatefound', onFound); } catch (e) { clearTimeout(timer); resolve(false); }
-    });
+  /* نگهبان به‌روزرسانی سرویس‌ورکر: شنونده‌ها را باید «قبل» از reg.update وصل
+     کرد؛ وگرنه رویداد updatefound که همان موقع شلیک می‌شود از دست می‌رود و
+     دکمه برای همیشه می‌گوید «هنوز دانلود نشده» (باگ نسخه‌های تا ۲٫۲٫۰).
+     این نگهبان فقط گوش می‌دهد و چیزی را منتظر نمی‌ماند؛ صبر کردن واقعی را
+     checkForUpdate فقط وقتی نسخه جدید هست شروع می‌کند. */
+  function armUpdateWatcher(reg) {
+    var settled = false, resolveFn, promise = new Promise(function (res) { resolveFn = res; });
+    function settle(ok) { if (!settled) { settled = true; resolveFn(ok); } }
+    function watch(w) {
+      if (!w) return;
+      if (w.state === 'installed' && reg.waiting) { settle(true); return; }
+      w.addEventListener('statechange', function () {
+        if (w.state === 'installed' && reg.waiting) settle(true);
+      });
+    }
+    if (reg.waiting) settle(true);
+    watch(reg.installing);
+    try { reg.addEventListener('updatefound', function () { watch(reg.installing); }); } catch (e) {}
+    return { promise: promise, cancel: function () { settle(false); } };
   }
   function offerApply(reg) {
     setUpdateStatus('نسخه جدید آماده است.', 'ok');
@@ -635,34 +641,51 @@
     var btn = $('checkUpdateBtn');
     btn.disabled = true;
     setUpdateStatus('در حال بررسی به‌روزرسانی…', 'info');
+    var watcher = null;
     var regPromise = Promise.resolve(null);
     if ('serviceWorker' in navigator) {
       regPromise = navigator.serviceWorker.getRegistration()
-        .then(function (reg) { return reg ? reg.update().then(function () { return reg; }, function () { return reg; }) : null; })
+        .then(function (reg) {
+          if (!reg) return null;
+          watcher = armUpdateWatcher(reg); // شنونده قبل از update، نه بعدش
+          return reg.update().then(function () { return reg; }, function () { return reg; });
+        })
         .catch(function () { return null; });
     }
     return regPromise.then(function (reg) {
-      if (reg && reg.waiting) { offerApply(reg); return; }
+      if (reg && reg.waiting) { if (watcher) watcher.cancel(); offerApply(reg); return; }
       return fetch('version.json', { cache: 'no-store' }).then(function (res) {
         if (!res.ok) throw new Error('http ' + res.status);
         return res.json();
       }).then(function (data) {
         var latest = String((data && data.version) || '');
         var current = String(window.APP_VERSION || '');
-        if (reg && reg.waiting) { offerApply(reg); return; }
+        if (reg && reg.waiting) { if (watcher) watcher.cancel(); offerApply(reg); return; }
         if (latest && current && latest !== current) {
-          if (reg) {
-            return waitForWaiting(reg, 8000).then(function (ready) {
+          if (reg && watcher) {
+            /* دانلود نسخه جدید ۳۶ مگابایت عکس و فایل است؛ روی موبایل ممکن است
+               یکی دو دقیقه طول بکشد — تا ۱۲۰ ثانیه صبر کن و وضعیت را نشان بده */
+            var waited = 0;
+            setUpdateStatus('در حال دانلود نسخه جدید (' + latest + ')… لطفاً همین صفحه را باز نگه دار.', 'info');
+            var tick = setInterval(function () {
+              waited += 15;
+              setUpdateStatus('در حال دانلود نسخه جدید (' + latest + ')… ' + waited + ' ثانیه گذشت؛ لطفاً صفحه را باز نگه دار.', 'info');
+            }, 15000);
+            var timeout = setTimeout(function () { watcher.cancel(); }, 120000);
+            return watcher.promise.then(function (ready) {
+              clearInterval(tick); clearTimeout(timeout);
               if (ready) offerApply(reg);
-              else setUpdateStatus('نسخه جدید (' + latest + ') منتشر شده ولی هنوز دانلود نشده؛ لحظاتی دیگر دوباره بررسی کن.', 'info');
+              else setUpdateStatus('دانلود نسخه جدید (' + latest + ') هنوز تمام نشده؛ دانلود در پس‌زمینه ادامه دارد — چند دقیقه دیگر دوباره بررسی کن.', 'info');
             });
           }
           setUpdateStatus('نسخه جدید (' + latest + ') منتشر شده است؛ برای گرفتن آن صفحه را رفرش کن.', 'info');
         } else {
+          if (watcher) watcher.cancel();
           setUpdateStatus('به‌روز هستی ✓ — نسخه ' + (current || latest) + ' آخرین نسخه است.', 'ok');
         }
       });
     }).catch(function () {
+      if (watcher) watcher.cancel();
       setUpdateStatus('بررسی ممکن نشد — به اینترنت وصل نیستی یا سرور در دسترس نیست. وقتی آنلاین شدی دوباره تلاش کن.', 'error');
     }).then(function () { btn.disabled = false; });
   }
@@ -979,7 +1002,7 @@
 
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
-      navigator.serviceWorker.register('sw.js').catch(function () {});
+      navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(function () {});
     });
   }
 })();
