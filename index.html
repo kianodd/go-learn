@@ -64,16 +64,25 @@
 
     <div class="toolbar">
       <input id="searchInput" type="search" placeholder="جست‌وجو در درس‌ها… مثلاً چنل یا Gin" aria-label="جست‌وجو در درس‌ها">
-      <div class="filters" role="group" aria-label="فیلتر سطح">
-        <button class="chip active" data-level="all">همه</button>
-        <button class="chip" data-level="مبتدی">مبتدی</button>
-        <button class="chip" data-level="متوسط">متوسط</button>
-        <button class="chip" data-level="پیشرفته">پیشرفته</button>
-      </div>
     </div>
 
     <div id="chapters"></div>
     <p id="noResults" class="no-results" hidden>درسی با این جست‌وجو پیدا نشد. عبارت دیگری را امتحان کن.</p>
+  </section>
+
+  <!-- نمای فصل -->
+  <section id="chapterView" hidden>
+    <button class="btn ghost small" id="chapterBackBtn">→ بازگشت به فصل‌ها</button>
+    <article class="chapter-detail">
+      <img class="chapter-poster" id="chapterPoster" src="" alt="">
+      <div class="chapter-detail-head">
+        <h2 id="chapterTitle"></h2>
+        <p id="chapterDesc"></p>
+        <div class="chapter-progress"><span id="chapterCount"></span>
+          <div class="bar"><i id="chapterBar" style="width:0%"></i></div><span id="chapterPct"></span></div>
+      </div>
+      <div id="chapterLessons" class="lesson-grid"></div>
+    </article>
   </section>
 
   <!-- نمای درس -->
