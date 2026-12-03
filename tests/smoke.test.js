@@ -117,7 +117,21 @@ const precache = [...sw.matchAll(/'([^']+)'/g)].map(m => m[1])
 t('سو: precache همه فایل‌ها روی دیسک هست',
   precache.every(p => fs.existsSync(path.join(ROOT, p === './' ? 'index.html' : p))));
 t('سو: cache-first دارد', sw.includes('caches.match'));
-t('سو: نسخه کش مشخص است', /go-learn-v\d+\.\d+\.\d+/.test(sw));
+t('سو: اسم کش ثابت است (نصب متناسب با هش کار کند)', sw.includes("const CACHE = 'go-learn-v1'"));
+t('سو: نصب فقط فایل عوض‌شده را می‌گیرد (هش x-asset-sha)', sw.includes('x-asset-sha') && sw.includes('HASHES[url]'));
+t('سو: مانیفست هش برای همه فایل‌های precache هست و با دیسک می‌خواند', (() => {
+  const crypto = require('crypto');
+  const m = sw.match(/const HASHES = \{([\s\S]*?)\};/);
+  if (!m) return false;
+  const entries = [...m[1].matchAll(/'([^']+)': '([0-9a-f]{40})'/g)];
+  const assets = [...sw.match(/const ASSETS = \[([\s\S]*?)\];/)[1].matchAll(/'([^']+)'/g)].map(x => x[1]);
+  if (entries.length !== assets.length) return false;
+  return entries.every(([_, rel, sha]) => {
+    const data = fs.readFileSync(path.join(ROOT, rel === './' ? 'index.html' : rel));
+    const h = crypto.createHash('sha1').update(Buffer.concat([Buffer.from('blob ' + data.length + '\0'), data])).digest('hex');
+    return h === sha;
+  });
+})());
 
 // نبود CDN در زمان اجرا — به‌جز تنها URL خارجی مجاز: سرور سینک TiDB که
 // فقط وقتی کاربر کد سینک می‌سازد/می‌زند صدا زده می‌شود؛ بقیه اپ کاملاً آفلاین است
@@ -172,7 +186,10 @@ t('به‌روزرسانی: پیام به‌روز هستی دارد', appSrc.in
 t('به‌روزرسانی: شنونده updatefound قبل از reg.update وصل می‌شود (نه بعدش)', appSrc.includes('armUpdateWatcher(reg)') && appSrc.indexOf('armUpdateWatcher(reg)') < appSrc.indexOf('reg.update()'));
 t('به‌روزرسانی: دانلود نسخه جدید تا ۱۲۰ ثانیه صبر می‌کند', appSrc.includes('120000'));
 t('به‌روزرسانی: ثبت سرویس‌ورکر با updateViaCache none تا sw.js همیشه تازه خوانده شود', appSrc.includes("updateViaCache: 'none'"));
-t('سو: نصب precache خرابی یک فایل را تحمل می‌کند (نه addAll یک‌جا)', read('sw.js').includes('allSettled') || (read('sw.js').includes('.catch(() => {})') && !read('sw.js').includes('cache.addAll(ASSETS)')));
+t('به‌روزرسانی: نوار پیشرفت دانلود در تنظیمات هست', html.includes('id="updateProgressBar"') && html.includes('id="updateProgressWrap"'));
+t('به‌روزرسانی: سرویس‌ورکر پیشرفت دانلود را پیام می‌دهد', sw.includes('UPDATE_PROGRESS') && appSrc.includes('UPDATE_PROGRESS'));
+t('به‌روزرسانی: نصب، فایل بدون تغییر را دوباره دانلود نمی‌کند', sw.includes("cached.headers.get('x-asset-sha')")); 
+t('سو: نصب precache خرابی یک فایل را تحمل می‌کند (نه addAll یک‌جا)', read('sw.js').includes('allSettled') || (!read('sw.js').includes('cache.addAll(ASSETS)') && (read('sw.js').includes('.catch(() => {})') || read('sw.js').includes('catch (e) {}'))));
 t('سو: version.json شبکه‌اول است', read('sw.js').includes('version.json') && read('sw.js').includes('SKIP_WAITING'));
 t('فونت: سه اندازه در styles.css تعریف شده', read('styles.css').includes('data-font-size="small"') && read('styles.css').includes('data-font-size="large"'));
 // سبک جدید درس‌ها (LESSON_STYLE.md)
@@ -341,7 +358,7 @@ t('عکس عنوان: در نمای درس لود می‌شود', html.includes(
 const vj = JSON.parse(read('version.json'));
 const verJs = read('js/version.js');
 t('نسخه: version.json و js/version.js و sw.js یکسان‌اند',
-  verJs.includes("'" + vj.version + "'") && read('sw.js').includes('go-learn-v' + vj.version));
+  verJs.includes("'" + vj.version + "'") && read('sw.js').includes('// build: ' + vj.version));
 
 console.log(fails === 0 ? 'SMOKE OK' : 'SMOKE FAILED: ' + fails);
 process.exit(fails === 0 ? 0 : 1);
