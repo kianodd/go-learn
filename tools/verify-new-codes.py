@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""راستی‌آزمایی مستقل کدهای درس‌های جدید (۱۵۱ تا ۳۰۰) با Go واقعی.
+"""راستی‌آزمایی مستقل کدهای درس‌های جدید (۳۰۱ تا ۴۰۰، Fiber) با Go واقعی.
 اجرا: python3 tools/verify-new-codes.py
 - هر کد package main فقط-stdlib را با go run اجرا و با out مقایسه می‌کند.
 - سرورها: go build (فقط stdlib)؛ وابستگی خارجی: gofmt -e + گزارش روش بچ.
@@ -50,9 +50,9 @@ def run_go(code, lid):
 
 def main():
     lessons = []
-    for n in (10, 11, 12, 13):
+    for n in (14, 15, 16, 17):
         lessons += load_batch(os.path.join(ROOT, 'tools', f'batch{n}.py'))
-    assert len(lessons) == 150, len(lessons)
+    assert len(lessons) == 100, len(lessons)
     results = {'PASS': [], 'FAIL': [], 'SKIP': []}
     for les in lessons:
         lid, code, out = les['id'], les['code'], les['out']
@@ -73,6 +73,44 @@ def main():
                 results['SKIP'].append((lid, 'config-nonGo'))
             except Exception as e:
                 results['FAIL'].append((lid, f'YAML-invalid: {e}'))
+            continue
+        import re as _re
+        _imports = _re.findall(r'"([^"]+)"', code)
+        _external = [p for p in _imports if '.' in p.split('/')[0]]
+        if _external:
+            d = f'/tmp/gocheck/verify/{lid}'
+            os.makedirs(d, exist_ok=True)
+            open(os.path.join(d, 'main.go'), 'w', encoding='utf-8').write(code)
+            open(os.path.join(d, 'go.mod'), 'w').write('module check\n\ngo 1.25\n')
+            if '//go:embed' in code:
+                # فایل‌های embedشده باید موقع بیلد روی دیسک باشند؛ از روی
+                # ReadFile("...")های کد، فایل جایگیر با همان مسیر می‌سازیم.
+                for _f in _re.findall(r'ReadFile\("([^"]+)"\)', code):
+                    _p = os.path.join(d, _f)
+                    os.makedirs(os.path.dirname(_p), exist_ok=True)
+                    if not os.path.exists(_p):
+                        open(_p, 'w', encoding='utf-8').write('placeholder\n')
+                for _pat in _re.findall(r'//go:embed\s+(\S+)', code):
+                    _dir = _pat.split('*')[0].rstrip('/')
+                    if _dir:
+                        os.makedirs(os.path.join(d, _dir), exist_ok=True)
+            env = dict(os.environ)
+            env['GOCACHE'] = os.path.expanduser('~/.cache/go-build')
+            env['GOPATH'] = os.path.expanduser('~/go')
+            env['GOFLAGS'] = '-mod=mod'
+            rt = subprocess.run([GO, 'mod', 'tidy'], cwd=d, capture_output=True, text=True, timeout=180, env=env)
+            if rt.returncode != 0:
+                results['FAIL'].append((lid, 'external go-mod-tidy FAIL: ' + rt.stderr[:300]))
+                continue
+            rb = subprocess.run([GO, 'build', '-o', 'app', '.'], cwd=d, capture_output=True, text=True, timeout=180, env=env)
+            try:
+                os.remove(os.path.join(d, 'app'))
+            except OSError:
+                pass
+            if rb.returncode == 0:
+                results['SKIP'].append((lid, 'external: go-build-OK'))
+            else:
+                results['FAIL'].append((lid, 'external go-build FAIL: ' + rb.stderr[:300]))
             continue
         if any(m in code for m in EXT_MARKS):
             d = f'/tmp/gocheck/verify/{lid}'
