@@ -16,27 +16,27 @@ function read(p) { return fs.readFileSync(path.join(ROOT, p), 'utf8'); }
 const ctx = { window: {} };
 vm.runInNewContext(read('lessons.js'), ctx);
 const { LESSONS, CHAPTERS } = ctx.window;
-t('۳۰۰ درس', LESSONS.length === 300);
-t('۱۲ فصل', CHAPTERS.length === 12);
-t('شناسه‌ها یکتا و ۱ تا ۳۰۰', new Set(LESSONS.map(l => l.id)).size === 300 &&
-  JSON.stringify([...LESSONS.map(l => l.id)].sort((a, b) => a - b)) === JSON.stringify([...Array(300)].map((_, i) => i + 1)));
-t('فصل‌ها ۱ تا ۱۲ و پیوسته', LESSONS.every(l => l.ch >= 1 && l.ch <= 12));
-t('تعداد درس هر فصل: ۱۸/۱۷/۲۲/۱۵/۱۸/۱۸/۲۴/۱۸/۳۷/۳۷/۳۷/۳۹', (() => {
-  const want = {1: 18, 2: 17, 3: 22, 4: 15, 5: 18, 6: 18, 7: 24, 8: 18, 9: 37, 10: 37, 11: 37, 12: 39};
+t('۴۰۰ درس', LESSONS.length === 400);
+t('۱۶ فصل', CHAPTERS.length === 16);
+t('شناسه‌ها یکتا و ۱ تا ۴۰۰', new Set(LESSONS.map(l => l.id)).size === 400 &&
+  JSON.stringify([...LESSONS.map(l => l.id)].sort((a, b) => a - b)) === JSON.stringify([...Array(400)].map((_, i) => i + 1)));
+t('فصل‌ها ۱ تا ۱۶ و پیوسته', LESSONS.every(l => l.ch >= 1 && l.ch <= 16));
+t('تعداد درس هر فصل: ۱۸/۱۷/۲۲/۱۵/۱۸/۱۸/۲۴/۱۸/۳۷/۳۷/۳۷/۳۹/۲۵/۲۵/۲۵/۲۵', (() => {
+  const want = {1: 18, 2: 17, 3: 22, 4: 15, 5: 18, 6: 18, 7: 24, 8: 18, 9: 37, 10: 37, 11: 37, 12: 39, 13: 25, 14: 25, 15: 25, 16: 25};
   return CHAPTERS.every(c => LESSONS.filter(l => l.ch === c.id).length === want[c.id]);
 })());
 t('ترتیب درس‌ها با order-plan.json یکی است', (() => {
   const plan = JSON.parse(read('tools/order-plan.json'));
-  const want = [].concat(plan['1'], plan['2'], plan['3'], plan['4'], plan['5'], plan['6'], plan['7'], plan['8'], plan['9'], plan['10'], plan['11'], plan['12']);
+  const want = [].concat(plan['1'], plan['2'], plan['3'], plan['4'], plan['5'], plan['6'], plan['7'], plan['8'], plan['9'], plan['10'], plan['11'], plan['12'], plan['13'], plan['14'], plan['15'], plan['16']);
   return JSON.stringify(LESSONS.map(l => l.id)) === JSON.stringify(want);
 })());
 // قانون ترتیب (از ۱٫۴٫۰): شماره درس = ترتیب آموزشی واقعی (ساده‌به‌پیچیده)؛
-// درس‌ها در کل اپ دقیقاً ۱ تا ۳۰۰ به ترتیب نمایش‌اند و پروژه نهایی دوم درس ۳۰۰ است.
-t('ترتیب: درس‌ها در کل اپ دقیقاً ۱ تا ۳۰۰ به ترتیب‌اند', (() => {
+// درس‌ها در کل اپ دقیقاً ۱ تا ۴۰۰ به ترتیب نمایش‌اند و پروژه نهایی Fiber درس ۴۰۰ است.
+t('ترتیب: درس‌ها در کل اپ دقیقاً ۱ تا ۴۰۰ به ترتیب‌اند', (() => {
   return LESSONS.every((l, i) => l.id === i + 1);
 })());
-t('ترتیب: درس ۳۰۰ (پروژه نهایی ۲) آخرین درس کل اپ است',
-  LESSONS[LESSONS.length - 1].id === 300 && LESSONS[LESSONS.length - 1].title.indexOf('پروژه نهایی') !== -1);
+t('ترتیب: درس ۴۰۰ (پروژه نهایی Fiber) آخرین درس کل اپ است',
+  LESSONS[LESSONS.length - 1].id === 400 && LESSONS[LESSONS.length - 1].title.indexOf('پروژه نهایی') !== -1);
 // افت سطح فقط در گذرهای مستندشده مجاز است: موضوع ساده جدید بعد از موضوع
 // متوسط (مثل مقدار صفر استراکت بعد از استراکت، یا strings بعد از مپ تودرتو)
 // یا پروژه پایانی فصل بعد از درس پیشرفته؛ اگر گذر جدیدی اضافه شد، این تست
@@ -80,7 +80,7 @@ t('شماره‌گذاری دوباره: ارجاع‌های «درس N» در �
     const text = JSON.stringify(l);
     const re = /درس\s*([۰-۹]+)/g;
     let m;
-    while ((m = re.exec(text))) { if (parse(m[1]) < 1 || parse(m[1]) > 300) ok = false; }
+    while ((m = re.exec(text))) { if (parse(m[1]) < 1 || parse(m[1]) > 400) ok = false; }
   });
   return ok;
 })());
@@ -94,7 +94,7 @@ t('مهاجرت پیشرفت: app.js پیشرفت قدیمی را با RENUMBER_
   return app.includes('golearn-renumber-migrated-1.4.0') && app.includes('RENUMBER_MAP') &&
     app.includes('window.RENUMBER_MAP');
 })());
-t('عنوان‌ها یکتا هستند (۳۰۰ عنوان متفاوت)', new Set(LESSONS.map(l => l.title)).size === 300);
+t('عنوان‌ها یکتا هستند (۴۰۰ عنوان متفاوت)', new Set(LESSONS.map(l => l.title)).size === 400);
 t('همه درس‌ها: عنوان، خلاصه، متن، کد، خروجی/نکته/تمرین',
   LESSONS.every(l => l.title && l.summary && l.body.length > 80 && l.code.length > 20 && l.tip && l.ex));
 t('هیچ undefined بدون کوتیشن در lessons.js نیست', !/[:,]\s*undefined[,}\]]/.test(read('lessons.js')));
@@ -258,15 +258,15 @@ t('فونت: دیگر گزینه‌های رادیویی سایز نیست', !ht
 t('فونت: پنج پله در app.js تعریف شده', appSrc.includes("['xs', 'small', 'medium', 'large', 'xl']"));
 
 // عکس عنوان هر درس (۳۰۰ عکس لوکال، آفلاین)
-t('عکس عنوان: هر ۳۰۰ درس یک فایل لوکال دارد', (() => {
-  for (let i = 1; i <= 300; i++) {
+t('عکس عنوان: هر ۴۰۰ درس یک فایل لوکال دارد', (() => {
+  for (let i = 1; i <= 400; i++) {
     const p = path.join(ROOT, 'images', 'cover-' + String(i).padStart(2, '0') + '.jpg');
     if (!fs.existsSync(p)) return false;
   }
   return true;
 })());
 t('عکس عنوان: همه فایل‌ها JPEG معتبر با اندازه منطقی‌اند', (() => {
-  for (let i = 1; i <= 300; i++) {
+  for (let i = 1; i <= 400; i++) {
     const p = path.join(ROOT, 'images', 'cover-' + String(i).padStart(2, '0') + '.jpg');
     if (!fs.existsSync(p)) return false;
     const b = fs.readFileSync(p);
@@ -277,7 +277,7 @@ t('عکس عنوان: همه فایل‌ها JPEG معتبر با اندازه �
 })());
 t('عکس عنوان: همه در precache سرویس‌ورکر هستند', (() => {
   const sw = read('sw.js');
-  for (let i = 1; i <= 300; i++) {
+  for (let i = 1; i <= 400; i++) {
     if (!sw.includes('images/cover-' + String(i).padStart(2, '0') + '.jpg')) return false;
   }
   return sw.includes('images/gopher-official.png');
