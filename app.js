@@ -37,10 +37,12 @@
   function fa(n) { return String(n).replace(/\d/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'[+d]; }); }
 
   var $ = function (id) { return document.getElementById(id); };
-  var homeView = $('homeView'), lessonView = $('lessonView'), settingsView = $('settingsView');
+  var homeView = $('homeView'), lessonView = $('lessonView'), settingsView = $('settingsView'), chapterView = $('chapterView');
   var currentLesson = null;
   var lastLessonId = null; // درسی که کاربر تازه از آن به لیست برگشته (برای اسکرول + هایلایت)
-  var searchTerm = '', levelFilter = 'all';
+  var currentChapter = null, lastChapterId = null; // فصلی که باز است / تازه از آن برگشته‌ایم
+  var returnTo = null; // درس از کجا باز شده: {view:'home'} یا {view:'chapter', id} — «بازگشت» به همان‌جا می‌رود
+  var searchTerm = '';
   var settingsReturn = { view: 'home', lessonId: null }; // جایی که با «بازگشت» از تنظیمات برمی‌گردیم
 
   /* ---------- تم و سایز فونت (فقط در صفحه تنظیمات) ---------- */
@@ -142,7 +144,6 @@
   function filteredLessons(chId) {
     return LESSONS.filter(function (l) {
       if (l.ch !== chId) return false;
-      if (levelFilter !== 'all' && l.level !== levelFilter) return false;
       if (searchTerm) {
         var hay = (l.title + ' ' + l.body + ' ' + l.code).toLowerCase();
         if (hay.indexOf(searchTerm) === -1) return false;
@@ -150,9 +151,48 @@
       return true;
     });
   }
+  function makeLessonCard(l) {
+    var b = document.createElement('button');
+    b.className = 'lesson-card' + (done[l.id] ? ' done' : '');
+    b.setAttribute('data-lesson-id', l.id);
+    var cover = 'images/cover-' + String(l.id).padStart(2, '0') + '.jpg';
+    b.innerHTML = '<img class="lesson-card-cover" src="' + cover + '" alt="" loading="lazy">' +
+      '<span class="lesson-card-body"><span class="lesson-num">' + fa(l.id) + '</span>' +
+      '<span><h3>' + l.title + '</h3><p>' + l.summary + '</p>' +
+      '<span class="lvl">' + l.level + ' • ' + fa(l.min) + ' دقیقه</span></span>' +
+      (done[l.id] ? '<span class="check">✓</span>' : '') + '</span>';
+    b.addEventListener('click', function () { openLesson(l.id); });
+    return b;
+  }
+  /* صفحه اول فقط کارت فصل‌هاست (هر فصل پوستر مخصوص خودش را دارد)؛ با زدن
+     روی فصل، درس‌های همان فصل باز می‌شوند. جست‌وجو که فعال باشد، درس‌های
+     مطابق (در همه فصل‌ها) مثل قبل گروه‌بندی‌شده نشان داده می‌شوند. */
   function renderHome() {
     var box = $('chapters');
     box.innerHTML = '';
+    if (!searchTerm) {
+      var grid = document.createElement('div');
+      grid.className = 'chapter-grid';
+      CHAPTERS.forEach(function (ch) {
+        var chLessons = LESSONS.filter(function (l) { return l.ch === ch.id; });
+        var chDone = chLessons.filter(function (l) { return done[l.id]; }).length;
+        var pct = Math.round(chDone / chLessons.length * 100);
+        var card = document.createElement('button');
+        card.className = 'chapter-card';
+        card.setAttribute('data-chapter-id', ch.id);
+        card.innerHTML = '<img class="chapter-card-cover" src="images/chapter-' + String(ch.id).padStart(2, '0') + '.jpg" alt="" loading="lazy">' +
+          '<span class="chapter-card-body"><h3>فصل ' + fa(ch.id) + ' — ' + ch.title + '</h3>' +
+          '<p>' + ch.desc + '</p>' +
+          '<span class="chapter-meta">' + fa(chLessons.length) + ' درس • ' + fa(chDone) + ' کامل شده</span>' +
+          '<span class="chapter-progress"><span>' + fa(pct) + '٪</span><span class="bar"><i style="width:' + pct + '%"></i></span></span></span>';
+        card.addEventListener('click', function () { openChapter(ch.id); });
+        grid.appendChild(card);
+      });
+      box.appendChild(grid);
+      $('noResults').hidden = true;
+      updateProgress();
+      return;
+    }
     var anyVisible = false;
     CHAPTERS.forEach(function (ch) {
       var list = filteredLessons(ch.id);
@@ -169,24 +209,55 @@
         '<div class="bar"><i style="width:' + pct + '%"></i></div><span>' + fa(pct) + '٪</span></div></div>' +
         '<p class="chapter-desc">' + ch.about + '</p><div class="lesson-grid"></div>';
       var grid = sec.querySelector('.lesson-grid');
-      list.forEach(function (l) {
-        var b = document.createElement('button');
-        b.className = 'lesson-card' + (done[l.id] ? ' done' : '');
-        b.setAttribute('data-lesson-id', l.id);
-        var cover = 'images/cover-' + String(l.id).padStart(2, '0') + '.jpg';
-        b.innerHTML = '<img class="lesson-card-cover" src="' + cover + '" alt="" loading="lazy">' +
-          '<span class="lesson-card-body"><span class="lesson-num">' + fa(l.id) + '</span>' +
-          '<span><h3>' + l.title + '</h3><p>' + l.summary + '</p>' +
-          '<span class="lvl">' + l.level + ' • ' + fa(l.min) + ' دقیقه</span></span>' +
-          (done[l.id] ? '<span class="check">✓</span>' : '') + '</span>';
-        b.addEventListener('click', function () { openLesson(l.id); });
-        grid.appendChild(b);
-      });
+      list.forEach(function (l) { grid.appendChild(makeLessonCard(l)); });
       box.appendChild(sec);
     });
     $('noResults').hidden = anyVisible;
     updateProgress();
   }
+
+  /* ---------- نمای فصل ---------- */
+  function openChapter(id, opts) {
+    var ch = CHAPTERS.find(function (c) { return c.id === id; });
+    if (!ch) return;
+    currentChapter = ch;
+    lastChapterId = id;
+    var list = LESSONS.filter(function (l) { return l.ch === id; });
+    var chDone = list.filter(function (l) { return done[l.id]; }).length;
+    var pct = Math.round(chDone / list.length * 100);
+    $('chapterPoster').src = 'images/chapter-' + String(id).padStart(2, '0') + '.jpg';
+    $('chapterPoster').alt = 'پوستر فصل: ' + ch.title;
+    $('chapterTitle').textContent = 'فصل ' + fa(id) + ' — ' + ch.title;
+    $('chapterDesc').textContent = ch.about;
+    $('chapterCount').textContent = fa(chDone) + ' از ' + fa(list.length) + ' درس';
+    $('chapterBar').style.width = pct + '%';
+    $('chapterPct').textContent = fa(pct) + '٪';
+    var grid = $('chapterLessons');
+    grid.innerHTML = '';
+    list.forEach(function (l) { grid.appendChild(makeLessonCard(l)); });
+    homeView.hidden = true;
+    lessonView.hidden = true;
+    settingsView.hidden = true;
+    chapterView.hidden = false;
+    window.scrollTo(0, 0);
+    try {
+      if (opts && opts.push === false) history.replaceState({ view: 'chapter', id: id }, '', '#chapter-' + id);
+      else history.pushState({ view: 'chapter', id: id }, '', '#chapter-' + id);
+    } catch (e) {}
+  }
+  function highlightCard(card) {
+    if (!card) return;
+    try { card.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { card.scrollIntoView(); }
+    card.classList.add('just-visited');
+    setTimeout(function () { card.classList.remove('just-visited'); }, 2500);
+  }
+  function backToChapters() {
+    var hadChapterState = !!(window.history.state && window.history.state.view === 'chapter');
+    showHome();
+    highlightCard(document.querySelector('.chapter-card[data-chapter-id="' + lastChapterId + '"]'));
+    if (hadChapterState) { try { history.back(); } catch (e) {} }
+  }
+  $('chapterBackBtn').addEventListener('click', backToChapters);
 
   /* ---------- نمای درس ---------- */
   function openLesson(id, opts) {
@@ -194,6 +265,11 @@
     if (!l) return;
     currentLesson = l;
     lastLessonId = id;
+    /* درس از نمای فصل باز شده یا از صفحه اول؟ «بازگشت» به همان‌جا می‌رود */
+    returnTo = !chapterView.hidden && currentChapter ? { view: 'chapter', id: currentChapter.id } : { view: 'home' };
+    var backLabel = returnTo.view === 'chapter' ? 'بازگشت به فصل' : 'بازگشت به لیست آموزش‌ها';
+    $('backBtn').textContent = '→ ' + backLabel;
+    $('backToListBtn').textContent = backLabel + ' ←';
     var ch = CHAPTERS.find(function (c) { return c.id === l.ch; });
     $('lessonKicker').textContent = 'فصل ' + fa(l.ch) + ' — ' + (ch ? ch.title : '') + ' • درس ' + fa(l.id) + ' از ' + fa(LESSONS.length);
     $('lessonTitle').textContent = l.title;
@@ -214,12 +290,13 @@
     syncDoneBtn();
     homeView.hidden = true;
     settingsView.hidden = true;
+    chapterView.hidden = true;
     lessonView.hidden = false;
     window.scrollTo(0, 0);
     // هر باز کردن درس یک ورودی تاریخچه می‌سازد تا دکمه برگشت مرورگر/گوشی هم به لیست برگردد
     try {
-      if (opts && opts.push === false) history.replaceState({ view: 'lesson', id: id }, '', '#lesson-' + id);
-      else history.pushState({ view: 'lesson', id: id }, '', '#lesson-' + id);
+      if (opts && opts.push === false) history.replaceState({ view: 'lesson', id: id, from: returnTo }, '', '#lesson-' + id);
+      else history.pushState({ view: 'lesson', id: id, from: returnTo }, '', '#lesson-' + id);
     } catch (e) {}
   }
   /* ---------- کوییز مرحله‌ای (فقط برای یادگیری؛ در پیشرفت حساب نمی‌شود) ----------
@@ -321,25 +398,33 @@
   function showHome(scrollToId) {
     lessonView.hidden = true;
     settingsView.hidden = true;
+    chapterView.hidden = true;
     homeView.hidden = false;
     currentLesson = null;
+    currentChapter = null;
     renderHome();
     window.scrollTo(0, 0);
     var target = scrollToId || lastLessonId;
     if (target) {
       var card = document.querySelector('.lesson-card[data-lesson-id="' + target + '"]');
-      if (card) {
-        try { card.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { card.scrollIntoView(); }
-        card.classList.add('just-visited');
-        setTimeout(function () { card.classList.remove('just-visited'); }, 2500);
+      if (!card) {
+        var tl = lessonById(target);
+        if (tl) card = document.querySelector('.chapter-card[data-chapter-id="' + tl.ch + '"]');
       }
+      highlightCard(card);
     }
     try { history.replaceState(null, '', location.pathname); } catch (e) {}
   }
   function backToList() {
     if (currentLesson) lastLessonId = currentLesson.id;
     var hadLessonState = !!(window.history.state && window.history.state.view === 'lesson');
-    showHome(lastLessonId);
+    var from = returnTo || (window.history.state && window.history.state.from);
+    if (from && from.view === 'chapter') {
+      openChapter(from.id, { push: false });
+      highlightCard(document.querySelector('#chapterLessons .lesson-card[data-lesson-id="' + lastLessonId + '"]'));
+    } else {
+      showHome(lastLessonId);
+    }
     // ورودی تاریخچه‌ای که openLesson ساخته بود را مصرف کن تا انباشته نشود؛
     // popstate بعدش دوباره showHome را صدا می‌زند (بی‌ضرر است).
     if (hadLessonState) { try { history.back(); } catch (e) {} }
@@ -347,17 +432,21 @@
   // دکمه برگشت مرورگر/گوشی: از درس به لیست (با اسکرول + هایلایت)، از لیست کاری نمی‌کند
   window.addEventListener('popstate', function (e) {
     var st = e.state;
-    if (st && st.view === 'lesson' && lessonById(st.id)) { openLesson(st.id, { push: false }); return; }
-    if (!lessonView.hidden || !settingsView.hidden) showHome(lastLessonId);
+    if (st && st.view === 'chapter' && CHAPTERS.find(function (c) { return c.id === st.id; })) { openChapter(st.id, { push: false }); return; }
+    if (st && st.view === 'lesson' && lessonById(st.id)) { returnTo = st.from || null; openLesson(st.id, { push: false }); return; }
+    if (!lessonView.hidden || !settingsView.hidden || !chapterView.hidden) showHome(lastLessonId);
   });
 
   /* ---------- نمای تنظیمات ---------- */
   function showSettings() {
-    settingsReturn = !lessonView.hidden && currentLesson
-      ? { view: 'lesson', lessonId: currentLesson.id }
-      : { view: 'home', lessonId: null };
+    settingsReturn = !chapterView.hidden && currentChapter
+      ? { view: 'chapter', chapterId: currentChapter.id }
+      : (!lessonView.hidden && currentLesson
+        ? { view: 'lesson', lessonId: currentLesson.id }
+        : { view: 'home', lessonId: null });
     homeView.hidden = true;
     lessonView.hidden = true;
+    chapterView.hidden = true;
     settingsView.hidden = false;
     syncSettingOptions();
     syncRefreshUI();
@@ -367,7 +456,8 @@
   }
   function backFromSettings() {
     settingsView.hidden = true;
-    if (settingsReturn.view === 'lesson' && settingsReturn.lessonId) openLesson(settingsReturn.lessonId, { push: false });
+    if (settingsReturn.view === 'chapter' && settingsReturn.chapterId) openChapter(settingsReturn.chapterId, { push: false });
+    else if (settingsReturn.view === 'lesson' && settingsReturn.lessonId) openLesson(settingsReturn.lessonId, { push: false });
     else showHome();
   }
   $('settingsBtn').addEventListener('click', showSettings);
@@ -396,14 +486,6 @@
     openLesson(next ? next.id : 1);
   });
   $('searchInput').addEventListener('input', function (e) { searchTerm = e.target.value.trim().toLowerCase(); renderHome(); });
-  document.querySelectorAll('.chip').forEach(function (chip) {
-    chip.addEventListener('click', function () {
-      document.querySelectorAll('.chip').forEach(function (c) { c.classList.remove('active'); });
-      chip.classList.add('active');
-      levelFilter = chip.getAttribute('data-level');
-      renderHome();
-    });
-  });
 
   if (window.APP_VERSION) $('appVersion').textContent = window.APP_VERSION;
 
@@ -928,46 +1010,65 @@
       var st = $('updateStatus').textContent;
       t('بررسی به‌روزرسانی پیام فارسی نشان می‌دهد', st.length > 3 &&
         (st.indexOf('به‌روز') !== -1 || st.indexOf('آفلاین') !== -1 || st.indexOf('نسخه جدید') !== -1 || st.indexOf('اینترنت') !== -1));
-      t('بعد از بررسی، دکمه دوباره فعال است', !$('checkUpdateBtn').disabled);
+      t('بعد از بررسی، دکمه دوباره فعال است یا دانلود در جریان است (با نوار پیشرفت)', !$('checkUpdateBtn').disabled || (st.indexOf('در حال دانلود') !== -1 && !$('updateProgressWrap').hidden));
       $('settingsBackBtn').click();
       t('بازگشت از تنظیمات به صفحه قبل (درس ۱)', !$('lessonView').hidden && $('settingsView').hidden &&
         $('lessonTitle').textContent === LESSONS[0].title);
       $('backBtn').click();
       t('بازگشت از درس به خانه', !$('homeView').hidden && $('lessonView').hidden);
-      t('بعد از برگشت، کارت درس ۱ هایلایت می‌شود', (function () {
-        var c = document.querySelector('.lesson-card[data-lesson-id="1"]');
+      t('بعد از برگشت، کارت فصل ۱ هایلایت می‌شود', (function () {
+        var c = document.querySelector('.chapter-card[data-chapter-id="1"]');
         return !!(c && c.classList.contains('just-visited'));
       })());
-      t('همه کارت‌های صفحه اول عکس عنوان همان درس را دارند', (function () {
-        var cards = document.querySelectorAll('.lesson-card');
-        if (cards.length !== 480) return false;
-        for (var i = 0; i < cards.length; i++) {
-          var id = cards[i].getAttribute('data-lesson-id');
-          var img = cards[i].querySelector('img.lesson-card-cover');
-          if (!id || !img) return false;
-          if (img.getAttribute('src') !== 'images/cover-' + String(+id).padStart(2, '0') + '.jpg') return false;
+      t('همه کارت‌های درس عکس عنوان همان درس را دارند', (function () {
+        for (var ci = 1; ci <= 18; ci++) {
+          openChapter(ci, { push: false });
+          var cards = document.querySelectorAll('#chapterLessons .lesson-card');
+          var list = LESSONS.filter(function (l) { return l.ch === ci; });
+          if (cards.length !== list.length) return false;
+          for (var i = 0; i < cards.length; i++) {
+            var id = cards[i].getAttribute('data-lesson-id');
+            var img = cards[i].querySelector('img.lesson-card-cover');
+            if (!id || !img) return false;
+            if (img.getAttribute('src') !== 'images/cover-' + String(+id).padStart(2, '0') + '.jpg') return false;
+          }
         }
         return true;
       })());
       t('عکس کارت همان عکس نمای درس است', (function () {
-        var img = document.querySelector('.lesson-card[data-lesson-id="1"] img.lesson-card-cover');
+        openChapter(1, { push: false });
+        var img = document.querySelector('#chapterLessons .lesson-card[data-lesson-id="1"] img.lesson-card-cover');
         return img && img.getAttribute('src') === 'images/cover-01.jpg';
       })());
+      t('نمای فصل پوستر مخصوص فصل و همه درس‌هایش را دارد', (function () {
+        return !$('chapterView').hidden && $('chapterPoster').getAttribute('src') === 'images/chapter-01.jpg' &&
+          document.querySelectorAll('#chapterLessons .lesson-card').length === LESSONS.filter(function (l) { return l.ch === 1; }).length;
+      })());
+      $('chapterBackBtn').click();
+      t('بازگشت از فصل به خانه کارت فصل‌ها را نشان می‌دهد', !$('homeView').hidden && $('chapterView').hidden &&
+        document.querySelectorAll('.chapter-card').length === 18);
       $('searchInput').value = 'چنل';
       $('searchInput').dispatchEvent(new Event('input'));
       t('جست‌وجوی «چنل» نتیجه دارد', document.querySelectorAll('.lesson-card').length > 0);
       $('searchInput').value = '';
       $('searchInput').dispatchEvent(new Event('input'));
-      t('بازگشت به خانه همه فصل‌ها را نشان می‌دهد', document.querySelectorAll('.chapter').length === 18);
+      t('بازگشت به خانه همه فصل‌ها را نشان می‌دهد', document.querySelectorAll('.chapter-card').length === 18 &&
+        document.querySelectorAll('.chapter-card-cover').length === 18 &&
+        document.querySelector('.chapter-card[data-chapter-id="1"] img').getAttribute('src') === 'images/chapter-01.jpg');
       /* قانون ترتیب (از ۱٫۴٫۰): شماره درس = ترتیب آموزشی؛ کارت‌ها در کل اپ ۱ تا ۴۸۰ به ترتیب‌اند */
       t('ترتیب کارت‌ها در کل اپ ۱ تا ۴۸۰ به ترتیب است (درس ۴۸۰ آخرین است)', (function () {
-        var all = document.querySelectorAll('.lesson-card');
-        if (all.length !== 480) return false;
-        for (var j = 0; j < all.length; j++) {
-          if (+all[j].getAttribute('data-lesson-id') !== j + 1) return false;
+        var seen = 0;
+        for (var ci = 1; ci <= 18; ci++) {
+          openChapter(ci, { push: false });
+          var cards = document.querySelectorAll('#chapterLessons .lesson-card');
+          for (var j = 0; j < cards.length; j++) {
+            if (+cards[j].getAttribute('data-lesson-id') !== seen + 1) return false;
+            seen++;
+          }
         }
-        return true;
+        return seen === 480;
       })());
+      $('chapterBackBtn').click();
       t('مهاجرت پیشرفت: پروگرس قدیمی با نقشه شماره‌گذاری منتقل می‌شود', (function () {
         try {
           var map = window.RENUMBER_MAP;
@@ -1012,6 +1113,10 @@
   }
 
   renderHome();
+  if (location.hash.indexOf('#chapter-') === 0) {
+    var cn = parseInt(location.hash.replace('#chapter-', ''), 10);
+    if (cn >= 1 && cn <= CHAPTERS.length) openChapter(cn, { push: false });
+  }
   if (location.hash.indexOf('#lesson-') === 0) {
     var n = parseInt(location.hash.replace('#lesson-', ''), 10);
     if (n >= 1 && n <= LESSONS.length) openLesson(n, { push: false });
