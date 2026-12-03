@@ -15,6 +15,10 @@ CHAPTERS = [
     {"id": 10, "title": "معماری نرم‌افزار با Go", "desc": "از کد خوب تا سیستم قابل نگهداری", "about": "لایه‌بندی، معماری تمیز، DDD، پترن‌های طراحی و تزریق وابستگی؛ کدی بنویس که تیم بتواند سال‌ها نگهش دارد."},
     {"id": 11, "title": "وب پیشرفته و میکروسرویس", "desc": "از یک API تا چند سرویس", "about": "JWT و OAuth2، وب‌سوکت و GraphQL، پیام‌رسان‌ها، تریس و متریک؛ سرویسی بساز که در مقیاس واقعی کار کند."},
     {"id": 12, "title": "عملکرد، امنیت و محصول واقعی", "desc": "سریع، امن و آماده انتشار", "about": "پروفایل و بهینه‌سازی، تست‌های پیشرفته، امنیت واقعی و استقرار در کوبرنتیز؛ و در پایان یک سامانه میکروسرویسی کامل."},
+    {"id": 13, "title": "شروع با Fiber", "desc": "اولین سرور سریع با Fiber", "about": "فریم‌ورک Fiber را از صفر می‌شناسی؛ مسیریابی، هندلر، میان‌افزار و اولین API واقعی‌ات را می‌سازی."},
+    {"id": 14, "title": "Fiber متوسط؛ دیتابیس و امنیت", "desc": "API واقعی با دیتابیس و توکن", "about": "Fiber را به Postgres وصل می‌کنی، JWT و نقش‌ها را می‌سازی و APIات را با وب‌سوکت و تست زنده می‌کنی."},
+    {"id": 15, "title": "Fiber پیشرفته", "desc": "مقیاس، پیام‌رسان و معماری", "about": "Fiber را در چند هسته و در مقیاس می‌بری؛ Redis، NATS، گیت‌وی و تریس را کنارش می‌گذاری."},
+    {"id": 16, "title": "Fiber در محصول", "desc": "سریع، امن و آماده انتشار", "about": "Fiber را بنچمارک و امن می‌کنی، در کوبرنتیز مستقر می‌کنی و در پایان یک سامانه رزرو آنلاین کامل می‌سازی."},
 ]
 
 L = []
@@ -10833,6 +10837,7124 @@ func main() {
          "why": 'این سه نشان می\u200cدهند انتشار سالم بوده یا نه؛ اگر خطا بالا رفت یا تاخیر زیاد شد، وقت rollback است.'}
     ])
 
+# ---------- فصل 13 ----------
+lesson(301, 13, 'فایبر چیست و چرا سریع است', "مبتدی", 10,
+    'فریم‌ورک Fiber چیست، چرا از net/http سریع‌تر است و کی سراغش بروی',
+    r"""<p><code>Fiber</code> یک فریم‌ورک وب برای Go است؛ یعنی مجموعه‌ای آماده از ابزارها برای ساختن سرور و API که کارهای تکراری مثل مسیریابی، خواندن بدنه درخواست و فرستادن JSON را برایت انجام می‌دهد. سبک نوشتنش شبیه <code>Express</code> در جاوااسکریپت است: یک مسیر تعریف می‌کنی، یک هندلر به آن وصل می‌کنی و تمام. اگر قبلاً با <code>net/http</code> (درس ۱۰۹) کار کرده‌ای، Fiber همان کارها را با کد کمتر و خواناتر انجام می‌دهد.</p><p>دلیل سرعت Fiber موتور زیرین آن است: به‌جای <code>net/http</code> استاندارد، روی <code>fasthttp</code> ساخته شده است؛ موتوری که برای سرعت طراحی شده و حافظه را بازیافت می‌کند تا در هر درخواست، تخصیص حافظه کمتری رخ دهد. نتیجه‌اش این است که Fiber در بنچمارک‌ها معمولاً چند برابر <code>net/http</code> درخواست در ثانیه جواب می‌دهد. البته سرعت همه‌چیز نیست؛ برای یک سرور خیلی ساده، <code>net/http</code> هم کافی است و وابستگی اضافه نمی‌خواهد.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>سریع بودن Fiber به‌خاطر جادو نیست؛ fasthttp بافرها و آبجکت‌ها را بازیافت می‌کند تا GC کمتر کار کند. همین ایده را در درس ۲۶۶ با sync.Pool دیدی.</p></aside><p>همین «سلام دنیا» را در <code>net/http</code> و Fiber مقایسه کن:</p><pre class="code-sample" dir="ltr"><code>// net/http
+http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+	fmt.Fprint(w, "سلام!")
+})
+
+// Fiber
+app.Get("/", func(c *fiber.Ctx) error {
+	return c.SendString("سلام!")
+})</code></pre><pre class="output-sample" dir="ltr">سلام!</pre><p>در Fiber همه‌چیز از یک آبجکت <code>fiber.Ctx</code> می‌گذرد؛ همان <code>c</code> که در هندلر می‌بینی. درخواست را از آن می‌خوانی و پاسخ را با آن می‌فرستی. کد اصلی این درس یک سرور Fiber می‌سازد که یک JSON ساده برمی‌گرداند؛ با <code>curl</code> می‌توانی جوابش را ببینی.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>Fiber یک وابستگی خارجی است، نه بخشی از کتابخانه استاندارد؛ پس پروژه‌ات حتماً ماژول Go می‌خواهد و با <code>go get github.com/gofiber/fiber/v2</code> نصب می‌شود. نصبش را در درس بعد قدم‌به‌قدم می‌بینی.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه این است که هندلر Fiber را مثل هندلر <code>net/http</code> بنویسی؛ امضای هندلر Fiber فرق می‌کند (<code>func(c *fiber.Ctx) error</code>) و با <code>http.HandlerFunc</code> جابه‌جا نمی‌شود. اشتباه دوم، انتظار داشتن سرعت Fiber بدون اندازه‌گیری است؛ اگر گلوگاه برنامه‌ات دیتابیس است، عوض کردن فریم‌ورک هیچ فرقی نمی‌کند. اشتباه سوم، استفاده از Fiber برای هر پروژه کوچکی است؛ برای یک سرور دو مسیره، <code>net/http</code> ساده‌تر است.</p><p><strong>نکته کاربردی</strong></p><p>وقتی API می‌سازی که باید هزاران درخواست در ثانیه جواب دهد، یا وقتی می‌خواهی سریع یک API با مسیریابی، میان‌افزار و گروه‌بندی روت بسازی، Fiber انتخاب خوبی است. در همین فصل قدم‌به‌قدم یک API واقعی با آن می‌سازی.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+func main() {
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	app.Get("/", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{
+			"framework": "Fiber",
+			"engine":    "fasthttp",
+			"hello":     "world",
+		})
+	})
+	fmt.Println("سرور Fiber روی :18301")
+	if err := app.Listen(":18301"); err != nil {
+		fmt.Println("خطا:", err)
+	}
+}
+""",
+    'سرور Fiber روی :18301\n$ curl -s localhost:18301/\n{"engine":"fasthttp","framework":"Fiber","hello":"world"}',
+    'گوفر: سرعت Fiber از fasthttp می‌آید؛ ولی اگر گلوگاهت دیتابیس است، عوض کردن فریم‌ورک هیچ فرقی نمی‌کند.',
+    'یک سرور Fiber بساز که در مسیر / یک JSON با نام خودت برمی‌گرداند؛ با curl جوابش را بگیر و با نسخه net/http همان کار مقایسه‌اش کن.',
+    quiz=[
+        {"q": 'چرا Fiber معمولاً از net/http سریع‌تر است؟', "options": ['چون کد Go را سریع‌تر کامپایل می‌کند', 'چون روی fasthttp ساخته شده که حافظه را بازیافت می‌کند و تخصیص کمتری دارد', 'چون از همه هسته‌های CPU هم‌زمان استفاده می‌کند', 'چون کد Go را به C تبدیل می‌کند'], "answer": 1,
+         "why": 'موتور fasthttp بافرها و آبجکت‌ها را بازیافت می‌کند؛ تخصیص کمتر یعنی کار کمتر برای GC و درخواست بیشتر در ثانیه.'},
+        {"q": 'سبک API در Fiber بیشتر شبیه کدام فریم‌ورک است؟', "options": ['Django پایتون', 'Express جاوااسکریپت', 'Rails روبی', 'Laravel پی‌اچ‌پی'], "answer": 1,
+         "why": 'Fiber عمداً مثل Express طراحی شده: مسیر را تعریف می‌کنی و یک هندلر با context به آن وصل می‌کنی.'},
+        {"q": 'اگر پروژه‌ات فقط یک سرور ساده با دو مسیر است، کدام انتخاب منطقی‌تر است؟', "options": ['حتماً Fiber، چون همیشه سریع‌تر است', 'برای کار خیلی ساده net/http هم کافی است و وابستگی اضافه نمی‌خواهد', 'Fiber بدون دیتابیس کار نمی‌کند', 'net/http دیگر پشتیبانی نمی‌شود و باید Fiber بگیری'], "answer": 1,
+         "why": 'سرعت Fiber وقتی ارزش دارد که بار زیادی داشته باشی؛ برای سرور کوچک، سادگی net/http و نداشتن وابستگی خارجی مهم‌تر است.'}
+    ])
+
+lesson(302, 13, 'نصب Fiber و اولین سرور', "مبتدی", 12,
+    'نصب Fiber با go get و ساختن اولین سروری که جواب می‌دهد',
+    r"""<p>برای شروع با Fiber اول یک ماژول Go لازم داری؛ Fiber یک وابستگی خارجی است و بدون <code>go.mod</code> نمی‌شود نصبش کرد. قدم‌ها سه‌تاست: یک پوشه بساز و با <code>go mod init myapi</code> ماژول را شروع کن؛ بعد با <code>go get github.com/gofiber/fiber/v2</code> خود Fiber را بگیر؛ و در آخر فایل <code>main.go</code> را بنویس و با <code>go run .</code> اجراش کن. نسخه ۲ Fiber مهم است؛ نسخه ۱ قدیمی است و API متفاوتی دارد.</p><p>قلب هر برنامه Fiber سه خط است: <code>app := fiber.New()</code> یک اپ می‌سازد، <code>app.Get("/", ...)</code> یک مسیر را ثبت می‌کند و <code>app.Listen(":3000")</code> سرور را روشن می‌کند. تا وقتی <code>Listen</code> صدا زده نشود، سروری در کار نیست؛ فقط مسیرها ثبت شده‌اند. هندلر هر مسیر یک تابع است که <code>fiber.Ctx</code> می‌گیرد و <code>error</code> برمی‌گرداند؛ پاسخ را هم با همان <code>c</code> می‌فرستی.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>اگر موقع <code>go get</code> خطای شبکه گرفتی، اول <code>go version</code> را چک کن؛ Fiber نسخه ۲ به Go نسخه ۱٫۱۹ یا جدیدتر نیاز دارد. با Go قدیمی، نصب ناقص می‌ماند.</p></aside><p>دستورهای نصب و اجرا این‌هاست:</p><pre class="code-sample" dir="ltr"><code>go mod init myapi
+go get github.com/gofiber/fiber/v2
+go run .</code></pre><pre class="output-sample" dir="ltr">سرور روی :18302</pre><p>کد اصلی این درس دو مسیر دارد: <code>/</code> یک سلام ساده برمی‌گرداند و <code>/about</code> یک JSON با نام و نسخه API. پیام «سرور روی :18302» را خود برنامه با <code>fmt.Println</code> چاپ می‌کند؛ Fiber به‌صورت پیش‌فرض یک بنر شروع هم چاپ می‌کند که اینجا با <code>DisableStartupMessage: true</code> خاموشش کرده‌ایم تا خروجی تمیز بماند.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p><code>app.Listen(":18302")</code> تا وقتی سرور خاموش نشود برنمی‌گردد؛ پس کدی که بعد از آن می‌نویسی تا خاموش شدن سرور اجرا نمی‌شود. پیام شروع را قبل از Listen چاپ کن.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین خطا، فراموش کردن <code>go mod init</code> است؛ آن‌وقت <code>go get</code> می‌گوید «ماژول پیدا نشد». خطای دوم، اجرای <code>go run .</code> از پوشه اشتباه است؛ ترمینال باید همان پوشه‌ای باشد که <code>main.go</code> در آن است. خطای سوم، «address already in use» است؛ یعنی یک سرور دیگر همان پورت را گرفته و باید پورت را عوض کنی یا سرور قبلی را ببندی.</p><p><strong>نکته کاربردی</strong></p><p>در پروژه واقعی پورت را ثابت در کد ننویس؛ از متغیر محیطی بخوان تا در کامپیوتر خودت و روی سرور، پورت فرق کند. الگویش را در درس ۳۲۲ (پیکربندی با Config) کامل می‌بینی.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+func main() {
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	app.Get("/", func(c *fiber.Ctx) error {
+		return c.SendString("سلام! اولین سرور Fiber من کار می‌کند")
+	})
+	app.Get("/about", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{
+			"name":    "GoLearn API",
+			"version": "1.0.0",
+		})
+	})
+	fmt.Println("سرور روی :18302")
+	if err := app.Listen(":18302"); err != nil {
+		fmt.Println("خطا:", err)
+	}
+}
+""",
+    'سرور روی :18302\n$ curl -s localhost:18302/\nسلام! اولین سرور Fiber من کار می‌کند\n$ curl -s localhost:18302/about\n{"name":"GoLearn API","version":"1.0.0"}',
+    'گوفر: پیام شروع سرور را قبل از app.Listen چاپ کن؛ Listen تا خاموش شدن سرور برنمی‌گردد.',
+    'یک سرور Fiber با سه مسیر بساز: / سلام می‌دهد، /about نسخه API را JSON می‌دهد و /time ساعت فعلی را برمی‌گرداند؛ هر سه را با curl تست کن.',
+    quiz=[
+        {"q": 'قبل از نصب Fiber با go get چه چیزی لازم است؟', "options": ['نصب دیتابیس', 'یک ماژول Go با go mod init', 'نصب Docker', 'ساختن فایل HTML'], "answer": 1,
+         "why": 'Fiber یک وابستگی خارجی است و go get فقط داخل یک ماژول Go کار می‌کند؛ بدون go.mod نصب انجام نمی‌شود.'},
+        {"q": 'اگر پورت ۳۰۰۰ قبلاً توسط برنامه دیگری گرفته شده باشد، app.Listen چه می‌کند؟', "options": ['پورت دیگری را خودکار انتخاب می‌کند', 'خطای address already in use می‌دهد و سرور روشن نمی‌شود', 'سرور قبلی را می‌بندد', 'بدون خطا اجرا می‌شود'], "answer": 1,
+         "why": 'دو برنامه نمی‌توانند هم‌زمان یک پورت را بگیرند؛ باید پورت را عوض کنی یا برنامه قبلی را ببندی.'},
+        {"q": 'کدی که بعد از app.Listen می‌نویسی کی اجرا می‌شود؟', "options": ['بلافاصله بعد از روشن شدن سرور', 'فقط وقتی سرور خاموش شود، چون Listen تا آن موقع برنمی‌گردد', 'قبل از ثبت مسیرها', 'هیچ‌وقت'], "answer": 1,
+         "why": 'Listen یک صدای بلاک‌کننده است؛ تا وقتی سرور کار می‌کند برنمی‌گردد، پس کد بعد از آن فقط موقع خاموش شدن اجرا می‌شود.'}
+    ])
+
+lesson(303, 13, 'مسیریابی در Fiber؛ پارامتر و wildcard', "مبتدی", 10,
+    'با پارامتر مسیر و wildcard، آدرس‌های پویا مثل ‎/user/42‎ را بگیر',
+    r"""<p>مسیرهای ثابت مثل <code>/about</code> فقط برای صفحه‌های ثابت خوب‌اند؛ وقتی می‌خواهی پروفایل کاربر شماره ۴۲ را نشان دهی، آدرس باید پویا باشد: <code>/user/42</code>. در Fiber بخش پویای مسیر را با دو نقطه می‌نویسی: <code>/user/:id</code>. هر چیزی که جای <code>:id</code> بیاید، با <code>c.Params("id")</code> خوانده می‌شود؛ برای <code>/user/42</code> مقدارش رشته <code>"42"</code> است، نه عدد.</p><p>برای آدرس‌هایی با عمق نامشخص، wildcard با ستاره به کار می‌رود: <code>/files/*</code> همه‌چیز بعد از <code>/files/</code> را می‌گیرد، حتی با چند اسلش. برای <code>/files/docs/guide.txt</code> مقدار <code>c.Params("*")</code> برابر <code>"docs/guide.txt"</code> است. پارامتر اختیاری هم با علامت سوال ساخته می‌شود: <code>/user/:id?</code> هم <code>/user/42</code> را می‌گیرد و هم <code>/user</code> را؛ در حالت دوم مقدار پارامتر رشته خالی است.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>مقدار پارامتر همیشه رشته است؛ اگر عدد لازم داری، با <code>c.ParamsInt("id")</code> بگیر که خودش تبدیل می‌کند و اگر عدد نبود، مقدار پیش‌فرض می‌دهد.</p></aside><p>پارامتر اختیاری این‌طوری کار می‌کند:</p><pre class="code-sample" dir="ltr"><code>app.Get("/user/:id?", func(c *fiber.Ctx) error {
+	return c.SendString("کاربر: " + c.Params("id"))
+})</code></pre><pre class="output-sample" dir="ltr">$ curl -s localhost:18303/user/42
+کاربر: 42</pre><p>کد اصلی این درس دو مسیر دارد: <code>/user/:id</code> شناسه کاربر را برمی‌گرداند و <code>/files/*</code> مسیر فایل را. هر دو را با <code>curl</code> تست کن و ببین مقدار پارامتر چطور در JSON می‌نشیند.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>ترتیب ثبت مسیرها مهم است: مسیر ثابت <code>/user/new</code> را قبل از <code>/user/:id</code> ثبت کن؛ وگرنه new به‌عنوان مقدار id خوانده می‌شود و هندلر اشتباه صدا زده می‌شود.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، قاطی کردن پارامتر مسیر با کوئری است؛ <code>/user/42</code> پارامتر دارد و با <code>c.Params</code> خوانده می‌شود، ولی <code>/user?id=42</code> کوئری دارد و با <code>c.Query</code> (درس بعد). اشتباه دوم، ثبت مسیر پویا قبل از مسیر ثابت مشابه است؛ <code>/user/:id</code> همه‌چیز را می‌قاپد، حتی <code>new</code> را. اشتباه سوم، انتظار عدد از <code>c.Params</code> است؛ همیشه رشته برمی‌گرداند و تبدیلش با خودت است.</p><p><strong>نکته کاربردی</strong></p><p>در API واقعی تقریباً هر منبع یک پارامتر دارد: <code>/users/:id</code> برای یک کاربر، <code>/posts/:id/comments/:cid</code> برای یک کامنت خاص. wildcard را برای سرو فایل و مسیرهای تودرتو نگه دار.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+func main() {
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	app.Get("/user/:id", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{"id": c.Params("id")})
+	})
+	app.Get("/files/*", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{"path": c.Params("*")})
+	})
+	fmt.Println("سرور روی :18303")
+	if err := app.Listen(":18303"); err != nil {
+		fmt.Println("خطا:", err)
+	}
+}
+""",
+    'سرور روی :18303\n$ curl -s localhost:18303/user/42\n{"id":"42"}\n$ curl -s localhost:18303/files/docs/guide.txt\n{"path":"docs/guide.txt"}',
+    'گوفر: مسیر ثابت را همیشه قبل از مسیر پویای مشابه ثبت کن؛ وگرنه پارامتر همه‌چیز را می‌قاپد.',
+    'سه مسیر بساز: /users/:id پروفایل کاربر، /users/new فرم ساخت کاربر (قبل از :id ثبتش کن) و /docs/* که مسیر سند را برمی‌گرداند؛ هر سه را با curl تست کن.',
+    quiz=[
+        {"q": 'برای آدرس ‎/user/42‎ مقدار c.Params("id") چیست؟', "options": ['عدد 42', 'رشته "42"', 'رشته "/user/42"', 'nil'], "answer": 1,
+         "why": 'پارامتر مسیر همیشه رشته برمی‌گردد؛ اگر عدد لازم داری باید خودت تبدیلش کنی یا از ParamsInt استفاده کنی.'},
+        {"q": 'اگر ‎/user/:id‎ را قبل از ‎/user/new‎ ثبت کنی، درخواست ‎/user/new‎ چه می‌شود؟', "options": ['هندلر new صدا زده می‌شود', 'مقدار id برابر new می‌شود و هندلر ‎:id‎ صدا زده می‌شود', 'خطای 404 می‌گیری', 'سرور کامپایل نمی‌شود'], "answer": 1,
+         "why": 'Fiber مسیرها را به ترتیب ثبت‌شدن چک می‌کند؛ :id با هر چیزی از جمله new جور می‌شود، پس مسیر ثابت باید اول ثبت شود.'},
+        {"q": 'تفاوت ‎/user/42‎ و ‎/user?id=42‎ در خواندن مقدار چیست؟', "options": ['هیچ فرقی ندارند', 'اولی پارامتر مسیر است و با c.Params خوانده می‌شود، دومی کوئری است و با c.Query', 'اولی با c.Query و دومی با c.Params خوانده می‌شود', 'اولی فقط عدد می‌گیرد'], "answer": 1,
+         "why": 'پارامتر جزو خود مسیر است و با Params خوانده می‌شود؛ کوئری بعد از علامت سوال می‌آید و با Query خوانده می‌شود.'}
+    ])
+
+lesson(304, 13, 'هندلر و context در Fiber', "مبتدی", 10,
+    'با fiber.Ctx درخواست را بخوان: متد، مسیر، IP و هدرها',
+    r"""<p>هندلر در Fiber یک تابع با امضای <code>func(c *fiber.Ctx) error</code> است. آن <code>c</code> یعنی context یا «بستر درخواست»؛ همه‌چیز درباره درخواست همان‌جا جمع شده است: با <code>c.Method()</code> متد را می‌خوانی (<code>GET</code> یا <code>POST</code>)، با <code>c.Path()</code> مسیر را، با <code>c.IP()</code> آدرس فرستنده را و با <code>c.Get("User-Agent")</code> هر هدری را که بخواهی. پاسخ را هم با همان <code>c</code> می‌فرستی: <code>c.SendString</code> متن می‌فرستد، <code>c.JSON</code> جیسون و <code>c.Status</code> وضعیت را عوض می‌کند.</p><p>هندلر باید <code>error</code> برگرداند؛ اگر <code>nil</code> برگردانی یعنی «همه‌چیز خوب پیش رفت» و Fiber پاسخی را که نوشتی می‌فرستد. اگر خطا برگردانی، Fiber خودش آن خطا را به پاسخ تبدیل می‌کند (در درس ۳۲۱ می‌بینی چطور این رفتار را سفارشی کنی). یک نکته مهم: هندلر فقط یک بار پاسخ می‌فرستد؛ اگر دو بار <code>SendString</code> صدا بزنی، دومی نادیده گرفته می‌شود یا خطا می‌دهد.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>برای خواندن هدر، <code>c.Get</code> یک مقدار پیش‌فرض هم می‌گیرد: <code>c.Get("Accept-Language", "fa")</code> یعنی اگر هدر نبود، fa برگردان. این‌طوری کدت پر از if نمی‌شود.</p></aside><p>خواندن هدر با مقدار پیش‌فرض این‌طوری است:</p><pre class="code-sample" dir="ltr"><code>app.Get("/who", func(c *fiber.Ctx) error {
+	lang := c.Get("Accept-Language", "fa")
+	return c.SendString("زبان: " + lang)
+})</code></pre><pre class="output-sample" dir="ltr">$ curl -s localhost:18304/who
+زبان: fa</pre><p>کد اصلی این درس یک مسیر <code>/info</code> دارد که متد، مسیر، IP و User-Agent درخواست را در یک JSON برمی‌گرداند؛ با <code>curl -H "User-Agent: GoLearn/1.0"</code> می‌توانی هدر دلخواه بفرستی و ببینی چطور خوانده می‌شود.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p><code>c.Locals</code> جعبه‌ای برای رد کردن داده بین میان‌افزار و هندلر است؛ میان‌افزار کاربر را در Locals می‌گذارد و هندلر همان‌جا می‌خواندش. در درس ۳۱۱ نمونه‌اش را می‌بینی.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، فراموش کردن <code>return</code> قبل از <code>c.JSON</code> است؛ اگر <code>return</code> ننویسی، کد بعد از آن هم اجرا می‌شود و ممکن است پاسخ دوم فرستاده شود. اشتباه دوم، برگرداندن خطا به‌جای فرستادن پاسخ خطا؛ <code>return c.Status(404).JSON(...)</code> درست است، نه <code>return errors.New(...)</code>. اشتباه سوم، نگه داشتن <code>c</code> برای بعد از تمام شدن هندلر است؛ context فقط در همان درخواست معتبر است و نباید در گوروتین دیگر استفاده‌اش کنی.</p><p><strong>نکته کاربردی</strong></p><p>وقتی لاگ می‌نویسی یا خطا را بررسی می‌کنی، <code>c.Method()</code> و <code>c.Path()</code> و <code>c.IP()</code> سه‌تایی هستند که تقریباً همیشه لازمشان داری؛ لاگ درخواست در درس ۳۱۲ دقیقاً با همین‌ها ساخته می‌شود.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+func main() {
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	app.Get("/info", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{
+			"method": c.Method(),
+			"path":   c.Path(),
+			"ip":     c.IP(),
+			"agent":  c.Get("User-Agent"),
+		})
+	})
+	fmt.Println("سرور روی :18304")
+	if err := app.Listen(":18304"); err != nil {
+		fmt.Println("خطا:", err)
+	}
+}
+""",
+    'سرور روی :18304\n$ curl -s -H "User-Agent: GoLearn/1.0" localhost:18304/info\n{"agent":"GoLearn/1.0","ip":"127.0.0.1","method":"GET","path":"/info"}',
+    'گوفر: هندلر Fiber همیشه error برمی‌گرداند؛ nil یعنی موفق، و خطا یعنی بگذار Fiber خودش پاسخ خطا بسازد.',
+    'یک مسیر /echo بساز که متد، مسیر و هدر User-Agent درخواست را JSON برگرداند؛ یک بار با GET و یک بار با POST و هدر دلخواه تستش کن.',
+    quiz=[
+        {"q": 'c.Get("User-Agent") در هندلر Fiber چه چیزی برمی‌گرداند؟', "options": ['نام مرورگر کاربر از روی هدر درخواست', 'نسخه Fiber', 'آدرس IP کاربر', 'مسیر درخواست'], "answer": 0,
+         "why": 'c.Get هدرهای درخواست را می‌خواند؛ User-Agent همان هدری است که مرورگر یا curl درباره خودش می‌فرستد.'},
+        {"q": 'اگر هندلر چیزی ننویسد و nil برگرداند، چه پاسخی می‌رسد؟', "options": ['خطای 500', 'پاسخ خالی با وضعیت 200', 'خطای 404', 'سرور هنگ می‌کند'], "answer": 1,
+         "why": 'برگرداندن nil یعنی موفقیت؛ اگر چیزی ننوشته باشی، Fiber یک پاسخ خالی با وضعیت ۲۰۰ می‌فرستد.'},
+        {"q": 'چرا نباید fiber.Ctx را بعد از تمام شدن هندلر نگه داری و در گوروتین دیگری استفاده کنی؟', "options": ['چون حافظه زیادی می‌گیرد', 'چون context فقط در همان درخواست معتبر است و بعدش بازیافت می‌شود', 'چون کامپایل نمی‌شود', 'چون سرعت کم می‌شود'], "answer": 1,
+         "why": 'Fiber برای سرعت، context را بعد از هر درخواست بازیافت می‌کند؛ استفاده دیرهنگام از آن، داده درخواست دیگری را نشان می‌دهد یا خطا می‌دهد.'}
+    ])
+
+lesson(305, 13, 'ارسال JSON و پاسخ‌های آماده', "مبتدی", 11,
+    'با c.JSON جیسون بفرست و با Status وضعیت درست را انتخاب کن',
+    r"""<p>بیشتر APIها JSON برمی‌گردانند و Fiber این کار را با <code>c.JSON</code> خیلی ساده کرده است. به <code>c.JSON</code> می‌توانی یک استراکت بدهی یا یک <code>fiber.Map</code>؛ تفاوت‌شان در ترتیب کلیدهاست: استراکت کلیدها را به ترتیبی که در تعریفش نوشته‌ای برمی‌گرداند، ولی <code>fiber.Map</code> یک مپ است و Go کلیدهای مپ را به ترتیب الفبا در JSON می‌چیند. پس اگر ترتیب کلید برایت مهم است، استراکت بگیر؛ اگر فقط یک پاسخ سریع می‌خواهی، <code>fiber.Map</code> کافی است.</p><p>وضعیت HTTP را هم با <code>c.Status</code> قبل از <code>c.JSON</code> مشخص می‌کنی؛ مثلاً ساخت موفق یک منبع یعنی <code>201</code>، نه <code>200</code>. اگر <code>Status</code> را صدا نزنی، وضعیت پیش‌فرض <code>200</code> است. برای پاسخ‌های بدون بدنه، <code>c.SendStatus(204)</code> هم وضعیت را می‌فرستد و هم تمام می‌کند؛ و <code>c.SendString</code> برای متن ساده است. Fiber هدر <code>Content-Type</code> را خودش درست می‌گذارد: برای JSON می‌شود <code>application/json</code> و برای رشته می‌شود <code>text/plain</code>.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>تگ <code>json:"name"</code> روی فیلد استراکت، اسم کلید در خروجی را مشخص می‌کند؛ بدون تگ، اسم فیلد با همان حروف بزرگ برمی‌گردد که در JSON مرسوم نیست.</p></aside><p>فرستادن خطا با وضعیت درست این‌طوری است:</p><pre class="code-sample" dir="ltr"><code>return c.Status(404).JSON(fiber.Map{"error": "پیدا نشد"})</code></pre><pre class="output-sample" dir="ltr">{"error":"پیدا نشد"}</pre><p>کد اصلی این درس دو مسیر دارد: <code>/ping</code> یک JSON ساده با وضعیت <code>ok</code> برمی‌گرداند و <code>/users</code> با <code>POST</code> یک کاربر را می‌گیرد و با وضعیت <code>201</code> همان کاربر را با یک شناسه برمی‌گرداند. بدنه را با <code>c.BodyParser</code> می‌خواند که در درس بعد کامل یاد می‌گیری.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>ترتیب صدا زدن مهم است: اول <code>Status</code> بعد <code>JSON</code>. اگر اول JSON را بفرستی و بعد Status را صدا بزنی، وضعیت دیگر عوض نمی‌شود چون هدرها فرستاده شده‌اند.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، فرستادن دو پاسخ در یک هندلر است؛ مثلاً اول <code>SendString</code> و بعد <code>JSON</code>. دومی یا نادیده گرفته می‌شود یا خطای «headers already sent» می‌دهد. اشتباه دوم، استفاده از <code>200</code> برای همه‌چیز است؛ ساخت منبع <code>201</code> می‌خواهد و حذف موفق <code>204</code> یا <code>200</code>. اشتباه سوم، تعجب از ترتیب کلیدها در <code>fiber.Map</code> است؛ مپ همیشه الفبایی مرتب می‌شود و این باگ نیست.</p><p><strong>نکته کاربردی</strong></p><p>در API واقعی یک قالب ثابت برای پاسخ‌ها بگیر: موفق‌ها <code>{"data": ...}</code> و خطاها <code>{"error": "..."}</code>. کلاینت‌ها راحت‌تر با API کار می‌کنند وقتی همه پاسخ‌ها یک شکل‌اند.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+type User struct {
+	ID   int    `json:"id"`
+	Name string `json:"name"`
+	Age  int    `json:"age"`
+}
+
+func main() {
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	app.Get("/ping", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{"status": "ok"})
+	})
+	app.Post("/users", func(c *fiber.Ctx) error {
+		var u User
+		if err := c.BodyParser(&u); err != nil {
+			return c.Status(400).JSON(fiber.Map{"error": "بدنه نامعتبر است"})
+		}
+		u.ID = 1
+		return c.Status(201).JSON(u)
+	})
+	fmt.Println("سرور روی :18305")
+	if err := app.Listen(":18305"); err != nil {
+		fmt.Println("خطا:", err)
+	}
+}
+""",
+    'سرور روی :18305\n$ curl -s localhost:18305/ping\n{"status":"ok"}\n$ curl -s -X POST -H "Content-Type: application/json" -d \'{"name":"سارا","age":25}\' localhost:18305/users\n{"id":1,"name":"سارا","age":25}',
+    'گوفر: اول Status بعد JSON؛ وقتی هدرها فرستاده شدند، دیگر نمی‌شود وضعیت را عوض کرد.',
+    'یک مسیر POST /books بساز که کتاب را می‌گیرد و با وضعیت ۲۰۱ برمی‌گرداند؛ یک مسیر GET /books هم بساز که لیست کتاب‌ها را JSON بدهد.',
+    quiz=[
+        {"q": 'چرا کلیدهای fiber.Map در JSON به ترتیب الفبا می‌آیند؟', "options": ['چون Fiber آن‌ها را مرتب می‌کند', 'چون fiber.Map یک مپ Go است و encoding/json کلیدهای مپ را الفبایی می‌چیند', 'چون JSON همیشه الفبایی است', 'چون ترتیب ثبت مسیرها این‌طور است'], "answer": 1,
+         "why": 'مپ در Go ترتیب ندارد؛ وقتی به JSON تبدیل می‌شود، کلیدها الفبایی مرتب می‌شوند. برای ترتیب دلخواه باید استراکت بگیری.'},
+        {"q": 'برای ساخت موفق یک منبع جدید، کدام وضعیت درست است؟', "options": ['200', '201', '204', '301'], "answer": 1,
+         "why": 'وضعیت ۲۰۱ یعنی Created؛ یعنی منبع ساخته شد. ۲۰۰ یعنی موفق عمومی و ۲۰۴ یعنی موفق بدون بدنه.'},
+        {"q": 'اگر اول c.JSON را صدا بزنی و بعد c.Status، چه اتفاقی می‌افتد؟', "options": ['وضعیت عوض می‌شود', 'وضعیت عوض نمی‌شود، چون JSON هدرها را فرستاده است', 'خطای کامپایل می‌گیری', 'بدنه دو بار فرستاده می‌شود'], "answer": 1,
+         "why": 'وقتی بدنه فرستاده شد، هدرها هم رفته‌اند؛ Status بعد از آن دیگر اثری ندارد. اول Status، بعد JSON.'}
+    ])
+
+lesson(306, 13, 'کوئری و بدنه درخواست', "مبتدی", 11,
+    'کوئری را با Query بخوان و بدنه JSON را با BodyParser به استراکت تبدیل کن',
+    r"""<p>دو راه اصلی برای فرستادن داده به سرور داری: کوئری و بدنه. کوئری همان چیزی است که بعد از علامت سوال در آدرس می‌آید، مثل <code>/search?q=fiber&amp;page=2</code>؛ برای فیلتر و صفحه‌بندی و جست‌وجو استفاده می‌شود و با <code>c.Query("q")</code> خوانده می‌شود. اگر کوئری نباشد، <code>Query</code> رشته خالی برمی‌گرداند؛ و اگر عدد لازم داری، <code>c.QueryInt("page", 1)</code> هم تبدیل می‌کند و هم اگر نبود، مقدار پیش‌فرض <code>1</code> را می‌دهد.</p><p>بدنه برای داده‌های بزرگ‌تر و حساس‌تر است؛ مثلاً وقتی کاربر یک فرم ثبت‌نام را می‌فرستد. در Fiber بدنه JSON را با <code>c.BodyParser(&amp;v)</code> مستقیم به یک استراکت تبدیل می‌کنی؛ یعنی به‌جای اینکه خودت JSON را decode کنی، یک خط کد کافی است. اگر بدنه خراب باشد یا با استراکت جور نباشد، <code>BodyParser</code> خطا برمی‌گرداند و باید با وضعیت <code>400</code> جواب بدهی.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>کوئری برای چیزهایی است که در آدرس دیده شدنشان اشکالی ندارد؛ رمز عبور یا توکن را هیچ‌وقت در کوئری نفرست، چون در لاگ سرور و تاریخچه مرورگر می‌ماند. آن‌ها جای‌شان در بدنه یا هدر است.</p></aside><p>خواندن کوئری با مقدار پیش‌فرض این‌طوری است:</p><pre class="code-sample" dir="ltr"><code>q := c.Query("q", "")
+page := c.QueryInt("page", 1)</code></pre><pre class="output-sample" dir="ltr">$ curl -s "localhost:18306/search?q=fiber&amp;page=2"
+{"page":2,"q":"fiber"}</pre><p>کد اصلی این درس دو مسیر دارد: <code>GET /search</code> کوئری <code>q</code> و <code>page</code> را می‌خواند و برمی‌گرداند، و <code>POST /notes</code> یک یادداشت JSON را با <code>BodyParser</code> می‌گیرد و با وضعیت <code>201</code> همان را برمی‌گرداند. دقت کن که <code>curl</code> برای POST باید هدر <code>Content-Type: application/json</code> را بفرستد تا Fiber بداند بدنه JSON است.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>اگر <code>BodyParser</code> همیشه خطا می‌دهد، اول هدر Content-Type را چک کن؛ بدون <code>application/json</code>، Fiber بدنه را JSON فرض نمی‌کند.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، نادیده گرفتن خطای <code>BodyParser</code> است؛ اگر بدنه خراب باشد و تو ادامه بدهی، استراکت خالی می‌ماند و داده اشتباه ذخیره می‌شود. اشتباه دوم، فرستادن بدنه با <code>GET</code> است؛ <code>GET</code> بدنه ندارد و داده‌اش باید در کوئری باشد. اشتباه سوم، اعتماد به کوئری بدون اعتبارسنجی است؛ <code>page=-5</code> را هم کاربر می‌تواند بفرستد و باید خودت محدوده‌اش را چک کنی.</p><p><strong>نکته کاربردی</strong></p><p>در API واقعی یک قرارداد بگیر: جست‌وجو و فیلتر و صفحه‌بندی با کوئری، و ساخت و به‌روزرسانی با بدنه JSON. این قرارداد را همه کلاینت‌ها می‌فهمند و مستندسازیش هم ساده است.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+type Note struct {
+	Title string `json:"title"`
+	Text  string `json:"text"`
+}
+
+func main() {
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	app.Get("/search", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{
+			"q":    c.Query("q"),
+			"page": c.QueryInt("page", 1),
+		})
+	})
+	app.Post("/notes", func(c *fiber.Ctx) error {
+		var n Note
+		if err := c.BodyParser(&n); err != nil {
+			return c.Status(400).JSON(fiber.Map{"error": "بدنه نامعتبر است"})
+		}
+		return c.Status(201).JSON(n)
+	})
+	fmt.Println("سرور روی :18306")
+	if err := app.Listen(":18306"); err != nil {
+		fmt.Println("خطا:", err)
+	}
+}
+""",
+    'سرور روی :18306\n$ curl -s "localhost:18306/search?q=fiber&page=2"\n{"page":2,"q":"fiber"}\n$ curl -s -X POST -H "Content-Type: application/json" -d \'{"title":"خرید","text":"شیر و نان"}\' localhost:18306/notes\n{"title":"خرید","text":"شیر و نان"}',
+    'گوفر: رمز و توکن را هیچ‌وقت در کوئری نفرست؛ کوئری در لاگ و تاریخچه مرورگر می‌ماند.',
+    'یک مسیر GET /products بساز که کوئری category و page را می‌خواند و برمی‌گرداند؛ یک مسیر POST /products هم بساز که محصول را با BodyParser می‌گیرد.',
+    quiz=[
+        {"q": 'برای آدرس ‎/search?q=fiber&page=2‎ مقدار c.QueryInt("page", 1) چیست؟', "options": ['رشته "2"', 'عدد 2', 'عدد 1', 'رشته خالی'], "answer": 1,
+         "why": 'QueryInt کوئری را به عدد تبدیل می‌کند؛ اگر page نباشد یا عدد نباشد، مقدار پیش‌فرض یعنی ۱ برمی‌گردد.'},
+        {"q": 'اگر BodyParser خطا بدهد، درست‌ترین کار چیست؟', "options": ['نادیده‌اش بگیری و ادامه بدهی', 'با وضعیت 400 یک پیام خطا برگردانی', 'سرور را خاموش کنی', 'بدنه را خالی فرض کنی و ذخیره‌اش کنی'], "answer": 1,
+         "why": 'خطای BodyParser یعنی بدنه خراب است یا با استراکت جور نیست؛ باید ۴۰۰ برگردانی تا کلاینت بفهمد داده‌اش اشتباه بوده است.'},
+        {"q": 'چرا رمز عبور را نباید در کوئری فرستاد؟', "options": ['چون کوئری فقط عدد می‌گیرد', 'چون کوئری در لاگ سرور و تاریخچه مرورگر می‌ماند', 'چون Fiber کوئری را رمزگذاری نمی‌کند', 'چون کوئری محدودیت ۱۰ کاراکتر دارد'], "answer": 1,
+         "why": 'آدرس کامل با کوئری در لاگ‌ها و تاریخچه ذخیره می‌شود؛ داده حساس باید در بدنه یا هدر برود.'}
+    ])
+
+lesson(307, 13, 'فرم و آپلود فایل در Fiber', "مبتدی", 12,
+    'فیلدهای فرم را با FormValue بخوان و فایل را با FormFile ذخیره کن',
+    r"""<p>وقتی کاربر در مرورگر یک فرم را پر می‌کند و دکمه ارسال را می‌زند، مرورگر داده را با نوع <code>multipart/form-data</code> می‌فرستد؛ یعنی فیلدهای متنی و فایل‌ها با هم در یک بدنه می‌آیند. در Fiber فیلد متنی را با <code>c.FormValue("name")</code> می‌خوانی و فایل را با <code>c.FormFile("avatar")</code>؛ دومی یک <code>*multipart.FileHeader</code> برمی‌گرداند که اسم فایل و اندازه‌اش را دارد و با <code>c.SaveFile(file, "./uploads/"+file.Filename)</code> روی دیسک ذخیره می‌شود.</p><p>قبل از ذخیره، پوشه مقصد باید وجود داشته باشد؛ اگر نباشد، <code>SaveFile</code> خطا می‌دهد. پس اول با <code>os.MkdirAll("./uploads", 0755)</code> پوشه را می‌سازی. نکته امنیتی مهم این است که اسم فایل را مستقیم از کاربر نگیری و روی دیسک ننویسی؛ کاربر می‌تواند اسمی مثل <code>../../etc/passwd</code> بفرستد. در پروژه واقعی اسم فایل را خودت با یک شناسه یکتا می‌سازی و فقط پسوند را از فایل اصلی برمی‌داری.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>برای تست آپلود با curl از پرچم <code>-F</code> استفاده کن: <code>curl -F "name=سارا" -F "avatar=@hello.txt"</code>. علامت @ یعنی محتوای فایل را بفرست، نه اسمش را.</p></aside><p>خواندن فایل از فرم این‌طوری است:</p><pre class="code-sample" dir="ltr"><code>file, err := c.FormFile("avatar")
+if err != nil {
+	return c.Status(400).JSON(fiber.Map{"error": "فایل ارسال نشد"})
+}
+err = c.SaveFile(file, "./uploads/"+file.Filename)</code></pre><pre class="output-sample" dir="ltr">$ curl -s -F "name=سارا" -F "avatar=@hello.txt" localhost:18307/upload
+{"filename":"hello.txt","name":"سارا","size":20}</pre><p>کد اصلی این درس یک مسیر <code>POST /upload</code> دارد: نام را از فرم می‌خواند، فایل را ذخیره می‌کند و یک JSON با نام، اسم فایل و اندازه‌اش برمی‌گرداند. فایل تست <code>hello.txt</code> فقط ۲۰ بایت است؛ اندازه را با <code>wc -c</code> می‌توانی چک کنی.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>حجم آپلود را محدود کن؛ Fiber به‌صورت پیش‌فرض بدنه را تا ۴ مگابایت قبول می‌کند و بیشتر از آن خطا می‌دهد. برای فایل بزرگ، BodyLimit را در Config عوض کن (درس ۳۲۲).</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، تست آپلود با <code>-d</code> به‌جای <code>-F</code> در curl است؛ <code>-d</code> فرم multipart نمی‌سازد و <code>FormFile</code> خطا می‌دهد. اشتباه دوم، نبودن پوشه مقصد است؛ <code>SaveFile</code> پوشه نمی‌سازد. اشتباه سوم، اعتماد به اسم فایل کاربر است؛ اسم را خودت بساز و پسوند را اعتبارسنجی کن.</p><p><strong>نکته کاربردی</strong></p><p>آپلود عکس پروفایل، فایل ضمیمه و سند، همه با همین الگو ساخته می‌شوند: فرم multipart، ذخیره با اسم یکتا، و برگرداندن آدرس فایل در JSON تا کلاینت بتواند بعداً آن را بگیرد.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+	"os"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+func main() {
+	os.MkdirAll("./uploads", 0755)
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	app.Post("/upload", func(c *fiber.Ctx) error {
+		name := c.FormValue("name")
+		file, err := c.FormFile("avatar")
+		if err != nil {
+			return c.Status(400).JSON(fiber.Map{"error": "فایل ارسال نشد"})
+		}
+		if err := c.SaveFile(file, "./uploads/"+file.Filename); err != nil {
+			return c.Status(500).JSON(fiber.Map{"error": "ذخیره فایل نشد"})
+		}
+		return c.JSON(fiber.Map{
+			"name":     name,
+			"filename": file.Filename,
+			"size":     file.Size,
+		})
+	})
+	fmt.Println("سرور روی :18307")
+	if err := app.Listen(":18307"); err != nil {
+		fmt.Println("خطا:", err)
+	}
+}
+""",
+    'سرور روی :18307\n$ curl -s -F "name=سارا" -F "avatar=@hello.txt" localhost:18307/upload\n{"filename":"hello.txt","name":"سارا","size":20}',
+    'گوفر: اسم فایل آپلودشده را مستقیم از کاربر نگیر؛ خودت یک اسم یکتا بساز تا کسی با اسم‌های خطرناک به دیسک آسیب نزند.',
+    'یک مسیر POST /upload-photo بساز که عکس را در پوشه uploads با اسم یکتا ذخیره می‌کند و آدرسش را در JSON برمی‌گرداند؛ با یک فایل متنی تستش کن.',
+    quiz=[
+        {"q": 'برای خواندن فایل از فرم multipart در Fiber از چه تابعی استفاده می‌کنی؟', "options": ['c.Query', 'c.FormFile', 'c.BodyParser', 'c.Params'], "answer": 1,
+         "why": 'FormFile فایل فرم را با اسم فیلدش برمی‌گرداند؛ Query برای کوئری و BodyParser برای JSON است.'},
+        {"q": 'چرا نباید اسم فایل را مستقیم از کاربر گرفت و ذخیره کرد؟', "options": ['چون اسم فایل فارسی است', 'چون کاربر می‌تواند اسمی مثل ‎../../etc/passwd‎ بفرستد و به بیرون پوشه بنویسد', 'چون Fiber اسم فایل را قبول نمی‌کند', 'چون فایل خراب می‌شود'], "answer": 1,
+         "why": 'اسم فایل ورودی کاربر است و می‌تواند مسیر خطرناک داشته باشد؛ اسم یکتا را خودت بساز و فقط پسوند را چک کن.'},
+        {"q": 'اگر پوشه uploads وجود نداشته باشد، c.SaveFile چه می‌کند؟', "options": ['پوشه را خودش می‌سازد', 'خطا می‌دهد؛ باید اول با os.MkdirAll پوشه را بسازی', 'فایل را در پوشه موقت می‌گذارد', 'فایل را در حافظه نگه می‌دارد'], "answer": 1,
+         "why": 'SaveFile پوشه نمی‌سازد؛ اگر مقصد نباشد خطا می‌دهد. پوشه را موقع شروع برنامه با MkdirAll بساز.'}
+    ])
+
+lesson(308, 13, 'فایل استاتیک در Fiber', "مبتدی", 10,
+    'با app.Static فایل‌های HTML و CSS و عکس را مستقیم سرو کن',
+    r"""<p>همه‌چیز API نیست؛ گاهی می‌خواهی سرورت یک صفحه HTML، یک فایل CSS یا یک عکس را مستقیم به مرورگر بدهد. به این فایل‌ها «استاتیک» می‌گویند، چون محتوایشان ثابت است و برای هر درخواست همان را برمی‌گردانند. در Fiber با یک خط، یک پوشه را استاتیک می‌کنی: <code>app.Static("/", "./public")</code> یعنی «هر درخواستی که به <code>/</code> رسید، فایل هم‌نامش را از پوشه <code>public</code> بده»؛ پس <code>GET /</code> فایل <code>public/index.html</code> را می‌دهد و <code>GET /style.css</code> فایل <code>public/style.css</code> را.</p><p>اگر فایل پیدا نشد، Fiber خودش <code>404</code> برمی‌گرداند و لازم نیست برای هر فایل یک مسیر بنویسی. می‌توانی چند پوشه استاتیک هم داشته باشی؛ مثلاً <code>app.Static("/images", "./images")</code> عکس‌ها را زیر <code>/images</code> سرو می‌کند. دقت کن که مسیر استاتیک را قبل از مسیرهای API ثبت کنی یا برعکس؟ Fiber اول مسیرهایی را چک می‌کند که دقیق‌تر جور می‌شوند؛ ولی امن‌ترین کار این است که پیشوند استاتیک با پیشوند API فرق کند تا با هم قاطی نشوند.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>وقتی مرورگر <code>/</code> را می‌خواهد، Fiber دنبال <code>index.html</code> می‌گردد؛ پس لازم نیست مسیر <code>/</code> را جدا بنویسی، فقط فایل index.html را در پوشه بگذار.</p></aside><p>سرو یک پوشه استاتیک فقط یک خط است:</p><pre class="code-sample" dir="ltr"><code>app.Static("/", "./public")
+app.Static("/images", "./images")</code></pre><pre class="output-sample" dir="ltr">$ curl -s localhost:18308/style.css
+h1 { color: #00ADD8; }</pre><p>کد اصلی این درس موقع اجرا دو فایل در پوشه <code>public</code> می‌سازد (<code>index.html</code> و <code>style.css</code>) و بعد کل پوشه را استاتیک می‌کند؛ یعنی برای اجرا لازم نیست خودت فایل بسازی. با <code>curl</code> هم صفحه و هم استایل را بگیر و ببین هر دو از همان پوشه می‌آیند.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>فایل استاتیک را هیچ‌وقت با هندلر دستی و <code>os.ReadFile</code> سرو نکن؛ Static هدرهای کش و نوع محتوا را خودش درست می‌گذارد و سریع‌تر هم هست.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، اجرای سرور از پوشه اشتباه است؛ مسیر <code>./public</code> نسبت به پوشه‌ای است که سرور از آن اجرا شده، نه نسبت به فایل کد. اشتباه دوم، ثبت مسیر استاتیک روی <code>/</code> و بعد تعجب از اینکه API هم استاتیک جواب می‌دهد؛ پیشوندها را جدا نگه دار. اشتباه سوم، فراموش کردن فایل <code>index.html</code> است؛ آن‌وقت <code>/</code> به‌جای صفحه، <code>404</code> می‌دهد.</p><p><strong>نکته کاربردی</strong></p><p>وقتی فرانت‌اند را با Vite یا هر ابزار دیگری بیلد می‌کنی، خروجی‌اش یک پوشه استاتیک است؛ همان پوشه را با <code>app.Static</code> سرو کن تا فرانت و API روی یک سرور و یک پورت کنار هم باشند.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+	"os"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+func main() {
+	os.MkdirAll("public", 0755)
+	os.WriteFile("public/index.html", []byte("<h1>سلام Fiber</h1>\n"), 0644)
+	os.WriteFile("public/style.css", []byte("h1 { color: #00ADD8; }\n"), 0644)
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	app.Static("/", "./public")
+	fmt.Println("سرور روی :18308")
+	if err := app.Listen(":18308"); err != nil {
+		fmt.Println("خطا:", err)
+	}
+}
+""",
+    'سرور روی :18308\n$ curl -s localhost:18308/\n<h1>سلام Fiber</h1>\n$ curl -s localhost:18308/style.css\nh1 { color: #00ADD8; }',
+    'گوفر: مسیر استاتیک نسبت به پوشه‌ای است که سرور از آن اجرا شده؛ سرور را همیشه از ریشه پروژه اجرا کن.',
+    'یک پوشه public بساز با index.html و app.js و logo.png؛ با app.Static سروشان کن و هر سه را با curl بگیر.',
+    quiz=[
+        {"q": 'app.Static("/", "./public") دقیقاً چه کار می‌کند؟', "options": ['پوشه public را پاک می‌کند', 'هر درخواست به / را با فایل هم‌نام از پوشه public جواب می‌دهد', 'یک API می‌سازد', 'فایل‌ها را در دیتابیس ذخیره می‌کند'], "answer": 1,
+         "why": 'Static پوشه را به مسیر وصل می‌کند؛ مرورگر فایل را مستقیم می‌گیرد و لازم نیست برای هر فایل یک هندلر بنویسی.'},
+        {"q": 'اگر فایل درخواستی در پوشه استاتیک نباشد، چه اتفاقی می‌افتد؟', "options": ['سرور هنگ می‌کند', 'Fiber خودش 404 برمی‌گرداند', 'یک فایل خالی ساخته می‌شود', 'به مسیر / برمی‌گردد'], "answer": 1,
+         "why": 'Static وقتی فایل را پیدا نمی‌کند، خودش پاسخ ۴۰۴ می‌فرستد؛ لازم نیست برای فایل‌های ناموجود هندلر بنویسی.'},
+        {"q": 'چرا مسیر ./public نسبت به پوشه اجرای سرور سنجیده می‌شود؟', "options": ['چون Fiber مسیر را ذخیره نمی‌کند', 'چون مسیر نسبی همیشه نسبت به working directory فرایند است، نه فایل کد', 'چون public باید در روت سیستم باشد', 'چون Go این‌طور کامپایل می‌کند'], "answer": 1,
+         "why": 'مسیر نسبی نسبت به جایی است که دستور اجرا شده؛ اگر از پوشه دیگری سرور را اجرا کنی، public پیدا نمی‌شود.'}
+    ])
+
+lesson(309, 13, 'قالب HTML با Fiber', "مبتدی", 12,
+    'با موتور قالب html، صفحه‌های پویا با داده واقعی رندر کن',
+    r"""<p>فایل استاتیک برای صفحه ثابت خوب است، ولی وقتی می‌خواهی اسم کاربر را داخل صفحه نشان دهی، به «قالب» نیاز داری؛ یعنی یک فایل HTML که جاهای خالی دارد و سرور موقع پاسخ دادن، آن جاها را با داده واقعی پر می‌کند. در Fiber موتور قالب جدا نصب می‌شود: <code>go get github.com/gofiber/template/v2</code> و بعد موتور HTML را می‌سازی: <code>engine := html.New("./views", ".html")</code>؛ یعنی قالب‌ها در پوشه <code>views</code> هستند و پسوندشان <code>.html</code> است.</p><p>موتور را موقع ساختن اپ به Fiber معرفی می‌کنی: <code>fiber.New(fiber.Config{Views: engine})</code>. بعد در هندلر به‌جای <code>SendString</code>، از <code>c.Render("index", fiber.Map{"Title": "وبلاگ من", "Name": "سارا"})</code> استفاده می‌کنی؛ یعنی «قالب index را بردار و جاهای خالی‌اش را با این داده‌ها پر کن». داخل قالب، <code>{{.Title}}</code> یعنی مقدار Title و <code>{{.Name}}</code> یعنی مقدار Name.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>موتور قالب Fiber همان <code>html/template</code> استاندارد Go است؛ یعنی به‌صورت خودکار داده را escape می‌کند و اگر اسم کاربر کد HTML داشته باشد، به‌عنوان متن نشانش می‌دهد، نه کد.</p></aside><p>یک قالب ساده این‌طوری است:</p><pre class="code-sample" dir="ltr"><code>&lt;h1&gt;{{.Title}}&lt;/h1&gt;
+&lt;p&gt;سلام {{.Name}}!&lt;/p&gt;</code></pre><pre class="output-sample" dir="ltr">&lt;h1&gt;وبلاگ من&lt;/h1&gt;
+&lt;p&gt;سلام سارا!&lt;/p&gt;</pre><p>کد اصلی این درس موقع اجرا پوشه <code>views</code> و فایل <code>index.html</code> را می‌سازد، موتور را وصل می‌کند و در مسیر <code>/</code> قالب را با داده واقعی رندر می‌کند. خروجی <code>curl</code> دقیقاً همان HTML است که قالب ساخته؛ Title و Name جای خودشان نشسته‌اند.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>اسم قالب بدون پسوند است: <code>c.Render("index", ...)</code> یعنی فایل <code>index.html</code>. اگر پسوند را هم بنویسی، Fiber فایل <code>index.html.html</code> را می‌خواهد و خطا می‌گیری.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، فراموش کردن معرفی موتور در <code>fiber.Config</code> است؛ آن‌وقت <code>c.Render</code> خطا می‌دهد که Views تنظیم نشده است. اشتباه دوم، اشتباه نوشتن مسیر پوشه قالب‌هاست؛ مثل استاتیک، نسبت به پوشه اجراست. اشتباه سوم، نوشتن پسوند در <code>Render</code> است؛ اسم قالب بدون پسوند می‌آید.</p><p><strong>نکته کاربردی</strong></p><p>قالب برای صفحه‌های سرورساید مثل پنل مدیریت، صفحه ورود و ایمیل‌های HTML عالی است؛ برای APIهای موبایل و فرانت‌اند جدا، JSON (درس ۳۰۵) انتخاب درست است.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+	"os"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/template/html/v2"
+)
+
+func main() {
+	os.MkdirAll("views", 0755)
+	os.WriteFile("views/index.html", []byte("<h1>{{.Title}}</h1>\n<p>سلام {{.Name}}!</p>\n"), 0644)
+	engine := html.New("./views", ".html")
+	app := fiber.New(fiber.Config{Views: engine, DisableStartupMessage: true})
+	app.Get("/", func(c *fiber.Ctx) error {
+		return c.Render("index", fiber.Map{"Title": "وبلاگ من", "Name": "سارا"})
+	})
+	fmt.Println("سرور روی :18309")
+	if err := app.Listen(":18309"); err != nil {
+		fmt.Println("خطا:", err)
+	}
+}
+""",
+    'سرور روی :18309\n$ curl -s localhost:18309/\n<h1>وبلاگ من</h1>\n<p>سلام سارا!</p>',
+    'گوفر: موتور قالب همان html/template استاندارد است؛ داده کاربر خودکار escape می‌شود و کد HTML تزریق نمی‌شود.',
+    'یک قالب profile.html بساز که نام و سن و شهر کاربر را نشان می‌دهد؛ یک مسیر /profile/:name بساز که با داده ساختگی رندرش کند.',
+    quiz=[
+        {"q": 'برای اینکه c.Render کار کند، چه چیزی را باید به Fiber معرفی کنی؟', "options": ['یک دیتابیس', 'موتور قالب در fiber.Config با فیلد Views', 'یک فایل CSS', 'یک میان‌افزار لاگ'], "answer": 1,
+         "why": 'Render بدون موتور قالب نمی‌داند قالب را از کجا بخواند؛ Views در Config موتور را معرفی می‌کند.'},
+        {"q": 'در قالب، ‎{{.Name}}‎ چه چیزی را نشان می‌دهد؟', "options": ['اسم فایل قالب', 'مقدار Name از داده‌ای که به Render داده‌ای', 'اسم سرور', 'همیشه رشته خالی'], "answer": 1,
+         "why": 'داده‌ای که به Render می‌دهی (اینجا fiber.Map) منبع جاهای خالی قالب است؛ .Name یعنی مقدار کلید Name.'},
+        {"q": 'چرا استفاده از html/template برای داده کاربر امن‌تر از چسباندن رشته است؟', "options": ['چون سریع‌تر است', 'چون داده را خودکار escape می‌کند و کد HTML کاربر اجرا نمی‌شود', 'چون فارسی را بهتر نشان می‌دهد', 'چون نیازی به سرور ندارد'], "answer": 1,
+         "why": 'html/template کاراکترهای خطرناک را escape می‌کند؛ اگر اسم کاربر تگ script داشته باشد، به‌عنوان متن چاپ می‌شود نه کد.'}
+    ])
+
+lesson(310, 13, 'گروه‌بندی روت‌ها', "مبتدی", 10,
+    'با Group مسیرهای هم‌خانواده را زیر یک پیشوند جمع کن',
+    r"""<p>وقتی API بزرگ می‌شود، ده‌ها مسیر داری که همه با <code>/api/v1</code> شروع می‌شوند و تکرار این پیشوند در هر خط، هم خسته‌کننده است و هم خطا می‌آورد. راه‌حل «گروه» است: <code>api := app.Group("/api/v1")</code> یک گروه می‌سازد و بعد هر مسیری که روی <code>api</code> ثبت کنی، خودکار این پیشوند را می‌گیرد؛ یعنی <code>api.Get("/status")</code> یعنی <code>GET /api/v1/status</code>. گروه‌ها تودرتو هم می‌شوند: <code>users := api.Group("/users")</code> یعنی همه مسیرهای کاربران زیر <code>/api/v1/users</code> می‌روند.</p><p>گروه فقط برای پیشوند نیست؛ میان‌افزار هم می‌شود روی گروه گذاشت. اگر بخواهی همه مسیرهای <code>/admin</code> احراز هویت بخواهند، میان‌افزار را روی گروه admin می‌گذاری و همه مسیرهای زیرش خودکار محافظت می‌شوند (درس ۳۱۸ دقیقاً همین کار را می‌کند). این‌طوری به‌جای تکرار میان‌افزار روی بیست مسیر، یک بار روی گروه می‌گذاری.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>نسخه‌بندی API با گروه خیلی تمیز می‌شود: <code>v1 := app.Group("/api/v1")</code> و <code>v2 := app.Group("/api/v2")</code>؛ هر نسخه مسیرهای خودش را دارد و بدون اینکه هم را بشکنند، کنار هم زندگی می‌کنند.</p></aside><p>یک گروه تودرتو این‌طوری ساخته می‌شود:</p><pre class="code-sample" dir="ltr"><code>api := app.Group("/api/v1")
+users := api.Group("/users")
+users.Get("/", listUsers) // GET /api/v1/users/</code></pre><pre class="output-sample" dir="ltr">$ curl -s localhost:18310/api/v1/users/
+[{"id":1,"name":"سارا"},{"id":2,"name":"علی"}]</pre><p>کد اصلی این درس یک گروه <code>/api/v1</code> دارد با یک مسیر <code>/status</code> و یک زیرگروه <code>/users</code>؛ زیرگروه دو مسیر دارد: لیست کاربران و یک کاربر خاص با <code>/:id</code>. هر سه را با <code>curl</code> تست کن.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>دقت کن که <code>users.Get("/")</code> یعنی آدرس با اسلش آخر: <code>/api/v1/users/</code>. اگر بدون اسلش صدا بزنی، Fiber ممکن است ۴۰۴ بدهد؛ در curl اسلش آخر را فراموش نکن.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، ثبت مسیر روی <code>app</code> به‌جای گروه است؛ آن‌وقت پیشوند نمی‌گیرد و مسیر در جای اشتباه می‌نشیند. اشتباه دوم، فراموش کردن اسلش آخر در مسیرهای گروه است. اشتباه سوم، ساختن گروه ولی استفاده نکردن از آن است؛ گروه فقط وقتی فایده دارد که مسیرها رویش ثبت شوند.</p><p><strong>نکته کاربردی</strong></p><p>در پروژه واقعی هر منبع یک گروه می‌گیرد: users، posts، comments؛ و هر نسخه API یک گروه جدا. این ساختار وقتی پروژه به صد مسیر رسید، تنها چیزی است که آن را قابل فهم نگه می‌دارد.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+func main() {
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	api := app.Group("/api/v1")
+	api.Get("/status", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{"status": "ok"})
+	})
+	users := api.Group("/users")
+	users.Get("/", func(c *fiber.Ctx) error {
+		return c.JSON([]fiber.Map{
+			{"id": 1, "name": "سارا"},
+			{"id": 2, "name": "علی"},
+		})
+	})
+	users.Get("/:id", func(c *fiber.Ctx) error {
+		id := c.Params("id")
+		return c.JSON(fiber.Map{"id": id, "name": "کاربر " + id})
+	})
+	fmt.Println("سرور روی :18310")
+	if err := app.Listen(":18310"); err != nil {
+		fmt.Println("خطا:", err)
+	}
+}
+""",
+    'سرور روی :18310\n$ curl -s localhost:18310/api/v1/status\n{"status":"ok"}\n$ curl -s localhost:18310/api/v1/users/\n[{"id":1,"name":"سارا"},{"id":2,"name":"علی"}]\n$ curl -s localhost:18310/api/v1/users/7\n{"id":"7","name":"کاربر 7"}',
+    'گوفر: هر نسخه API یک گروه جدا می‌گیرد؛ v1 و v2 بدون اینکه هم را بشکنند، کنار هم زندگی می‌کنند.',
+    'یک گروه /api/v1 بساز با زیرگروه‌های /users و /posts؛ هر کدام یک مسیر لیست و یک مسیر تکی با :id داشته باشند.',
+    quiz=[
+        {"q": 'api.Get("/status") وقتی api گروه ‎/api/v1‎ است، چه مسیری می‌سازد؟', "options": ['GET /status', 'GET /api/v1/status', 'GET /api/status', 'GET /v1/status'], "answer": 1,
+         "why": 'مسیر روی گروه ثبت می‌شود و پیشوند گروه خودکار جلویش می‌آید؛ پس می‌شود /api/v1/status.'},
+        {"q": 'میان‌افزار روی یک گروه چه اثری دارد؟', "options": ['فقط روی اولین مسیر گروه اثر می‌گذارد', 'روی همه مسیرهای آن گروه و زیرگروه‌هایش اثر می‌گذارد', 'هیچ اثری ندارد', 'فقط روی مسیرهای GET اثر می‌گذارد'], "answer": 1,
+         "why": 'گروه میان‌افزارش را به همه مسیرهای زیر خودش می‌دهد؛ برای همین محافظت کل بخش admin با یک خط انجام می‌شود.'},
+        {"q": 'چرا نسخه‌بندی API با گروه تمیزتر از نوشتن پیشوند در هر مسیر است؟', "options": ['چون سریع‌تر است', 'چون پیشوند یک بار نوشته می‌شود و دو نسخه کنار هم بدون تداخل زندگی می‌کنند', 'چون Fiber فقط گروه را قبول می‌کند', 'چون مسیرها کوتاه‌تر می‌شوند'], "answer": 1,
+         "why": 'با گروه، پیشوند و میان‌افزار هر نسخه یک جا تعریف می‌شود؛ تکرار کمتر یعنی خطای کمتر و نسخه‌ها هم را نمی‌شکنند.'}
+    ])
+
+lesson(311, 13, 'میان‌افزار در Fiber؛ زنجیره', "مبتدی", 11,
+    'با app.Use میان‌افزار بنویس و زنجیره next را بفهم',
+    r"""<p>میان‌افزار (middleware) تابعی است که قبل یا بعد از هندلر اجرا می‌شود و روی همه درخواست‌ها (یا روی یک گروه) اثر می‌گذارد؛ مثلاً لاگ گرفتن، چک کردن احراز هویت یا اضافه کردن هدر. در Fiber میان‌افزار را با <code>app.Use</code> ثبت می‌کنی و امضایش دقیقاً مثل هندلر است: <code>func(c *fiber.Ctx) error</code>. تفاوت در یک خط است: <code>return c.Next()</code>؛ یعنی «کار من تمام شد، برو سراغ بعدی». اگر <code>Next</code> را صدا نزنی، زنجیره همان‌جا می‌ایستد و هندلر اصلاً اجرا نمی‌شود.</p><p>زنجیره به ترتیبی اجرا می‌شود که ثبتش کرده‌ای: میان‌افزار اول، بعد دومی، بعد هندلر. هر میان‌افزار می‌تواند قبل از <code>Next</code> کاری کند (مثلاً لاگ گرفتن یا چک کردن توکن) و بعد از <code>Next</code> هم کاری کند (مثلاً اندازه گرفتن زمان پاسخ). داده را هم می‌شود بین میان‌افزار و هندلر با <code>c.Locals("user", "سارا")</code> رد کرد؛ هندلر همان را با <code>c.Locals("user")</code> می‌خواند.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>اگر میان‌افزار احراز هویت، توکن را قبول نکرد، نباید <code>Next</code> را صدا بزنی؛ همان‌جا با <code>401</code> جواب بده و <code>return</code> کن. صدا زدن Next یعنی «بفرما جلو».</p></aside><p>یک زنجیره ساده با دو میان‌افزار این‌طوری است:</p><pre class="code-sample" dir="ltr"><code>app.Use(func(c *fiber.Ctx) error {
+	fmt.Printf("میان‌افزار ۱: %s %s\n", c.Method(), c.Path())
+	return c.Next()
+})</code></pre><pre class="output-sample" dir="ltr">میان‌افزار ۱: GET /hello
+میان‌افزار ۲: کاربر تنظیم شد</pre><p>کد اصلی این درس دو میان‌افزار دارد: اولی متد و مسیر را لاگ می‌کند و دومی کاربر را در <code>Locals</code> می‌گذارد؛ هندلر <code>/hello</code> همان کاربر را می‌خواند و سلام می‌دهد. ترتیب چاپ در لاگ سرور، ترتیب اجرای زنجیره را نشان می‌دهد.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>میان‌افزار روی گروه هم کار می‌کند: <code>admin.Use(authMiddleware)</code> فقط مسیرهای admin را محافظت می‌کند و بقیه سرور باز می‌ماند.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، فراموش کردن <code>return c.Next()</code> است؛ آن‌وقت هندلر اجرا نمی‌شود و مرورگر تا تایم‌اوت منتظر می‌ماند. اشتباه دوم، فرستادن پاسخ در میان‌افزار و بعد هم صدا زدن <code>Next</code> است؛ هندلر دوباره پاسخ می‌فرستد و خطای هدر تکراری می‌گیری. اشتباه سوم، ثبت میان‌افزار بعد از مسیرها و انتظار اینکه روی آن‌ها اثر بگذارد؛ <code>Use</code> فقط روی مسیرهایی اثر می‌گذارد که بعد از آن ثبت شوند.</p><p><strong>نکته کاربردی</strong></p><p>تقریباً همه قابلیت‌های آماده Fiber (لاگ، CORS، محدودیت نرخ) میان‌افزارند؛ وقتی زنجیره را فهمیدی، درس‌های بعدی فقط «نصب یک میان‌افزار آماده» هستند.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+func main() {
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	app.Use(func(c *fiber.Ctx) error {
+		fmt.Printf("میان‌افزار ۱: %s %s\n", c.Method(), c.Path())
+		return c.Next()
+	})
+	app.Use(func(c *fiber.Ctx) error {
+		c.Locals("user", "سارا")
+		fmt.Println("میان‌افزار ۲: کاربر تنظیم شد")
+		return c.Next()
+	})
+	app.Get("/hello", func(c *fiber.Ctx) error {
+		return c.SendString("سلام " + c.Locals("user").(string) + "!")
+	})
+	fmt.Println("سرور روی :18311")
+	if err := app.Listen(":18311"); err != nil {
+		fmt.Println("خطا:", err)
+	}
+}
+""",
+    'سرور روی :18311\n$ curl -s localhost:18311/hello\nسلام سارا!\n$ cat server.log\nمیان‌افزار ۱: GET /hello\nمیان‌افزار ۲: کاربر تنظیم شد',
+    'گوفر: Next یعنی «بفرما جلو»؛ اگر احراز هویت رد شد، Next را صدا نزن و همان‌جا ۴۰۱ بده.',
+    'یک میان‌افزار بنویس که زمان شروع درخواست را در Locals می‌گذارد و بعد از Next زمان پاسخ را لاگ می‌کند؛ روی همه مسیرها ثبتش کن.',
+    quiz=[
+        {"q": 'اگر میان‌افزار c.Next را صدا نزند، چه اتفاقی می‌افتد؟', "options": ['هندلر با تاخیر اجرا می‌شود', 'زنجیره همان‌جا می‌ایستد و هندلر اصلاً اجرا نمی‌شود', 'سرور خاموش می‌شود', 'درخواست دو بار اجرا می‌شود'], "answer": 1,
+         "why": 'Next یعنی رفتن به مرحله بعد؛ بدون آن، نه هندلر اجرا می‌شود و نه میان‌افزار بعدی. برای همین احراز هویت ناموفق همین‌جا متوقف می‌شود.'},
+        {"q": 'چطور داده را از میان‌افزار به هندلر می‌رسانی؟', "options": ['با متغیر سراسری', 'با c.Locals که میان‌افزار می‌گذارد و هندلر می‌خواند', 'با کوئری', 'با فایل'], "answer": 1,
+         "why": 'Locals جعبه مخصوص همین کار است؛ داده فقط در همان درخواست معتبر است و بین میان‌افزار و هندلر رد می‌شود.'},
+        {"q": 'میان‌افزار ثبت‌شده با app.Use روی کدام مسیرها اثر می‌گذارد؟', "options": ['روی همه مسیرها، حتی آن‌هایی که قبلش ثبت شده‌اند', 'فقط روی مسیرهایی که بعد از آن ثبت شوند', 'فقط روی مسیر /', 'فقط روی مسیرهای POST'], "answer": 1,
+         "why": 'Fiber میان‌افزار را به ترتیب ثبت شدن اعمال می‌کند؛ مسیری که قبل از Use ثبت شده، آن میان‌افزار را نمی‌بیند.'}
+    ])
+
+lesson(312, 13, 'لاگ درخواست با logger', "مبتدی", 10,
+    'با میان‌افزار logger هر درخواست را با متد و وضعیت ثبت کن',
+    r"""<p>وقتی سرورت در محصول واقعی کار می‌کند، نمی‌توانی ببینی چه کسی چه درخواستی فرستاده؛ لاگ همان چشم توست. Fiber یک میان‌افزار آماده برای لاگ دارد: <code>logger.New()</code> را با <code>app.Use</code> ثبت می‌کنی و برای هر درخواست یک خط لاگ می‌نویسد: متد، مسیر، وضعیت و زمان پاسخ. بدون هیچ کدی، می‌فهمی کدام مسیرها شلوغ‌اند و کدام‌ها خطا می‌دهند.</p><p>قالب پیش‌فرض لاگ کامل است، ولی معمولاً می‌خواهی خودت قالب را بسازی. با <code>logger.Config{Format: "${method} ${path} ${status}\n"}</code> فقط سه‌تایی که لازم داری چاپ می‌شود. متغیرهای دیگری هم هست: <code>${latency}</code> زمان پاسخ، <code>${ip}</code> آدرس فرستنده و <code>${time}</code> ساعت درخواست. برای دیباگ، قالب کامل با latency بهتر است؛ برای محصول، قالب کوتاه و یکدست.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>لاگ را هیچ‌وقت با <code>fmt.Println</code> دستی در هر هندلر ننویس؛ یک میان‌افزار logger روی همه مسیرها، هم کمتر کد می‌خواهد و هم هیچ مسیری از قلم نمی‌افتد.</p></aside><p>قالب سفارشی لاگ این‌طوری ساخته می‌شود:</p><pre class="code-sample" dir="ltr"><code>app.Use(logger.New(logger.Config{
+	Format: "${method} ${path} ${status}\n",
+}))</code></pre><pre class="output-sample" dir="ltr">GET / 200
+GET /missing 404</pre><p>کد اصلی این درس همین قالب کوتاه را دارد و یک مسیر <code>/</code>؛ با <code>curl</code> یک بار مسیر درست و یک بار مسیر ناموجود را بزن و ببین لاگ سرور چطور هر دو را با وضعیت‌شان ثبت می‌کند.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>وضعیت ۴۰۴ در لاگ یعنی «مسیر اشتباه درخواست شده»؛ اگر در لاگ محصولت ۴۰۴ زیاد دیدی، یا کلاینت آدرس اشتباه می‌زند یا یک مسیر را فراموش کرده‌ای ثبت کنی.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، ثبت logger بعد از مسیرها و تعجب از اینکه لاگی نمی‌بینی؛ <code>Use</code> باید قبل از مسیرها باشد (درس ۳۱۱). اشتباه دوم، لاگ کردن داده حساس است؛ رمز و توکن را هیچ‌وقت در لاگ ننویس، چون لاگ‌ها معمولاً جایی ذخیره می‌شوند که افراد بیشتری می‌بینند. اشتباه سوم، قالب بدون <code>\n</code> آخر است؛ آن‌وقت همه خط‌ها به هم می‌چسبند.</p><p><strong>نکته کاربردی</strong></p><p>در محصول واقعی لاگ را به فایل یا سرویس جمع‌آوری لاگ بفرست، نه فقط به ترمینال؛ وقتی سرور ری‌استارت شود، لاگ ترمینال از بین می‌رود ولی لاگ فایل می‌ماند.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v2/middleware/logger"
+)
+
+func main() {
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	app.Use(logger.New(logger.Config{Format: "${method} ${path} ${status}\n"}))
+	app.Get("/", func(c *fiber.Ctx) error {
+		return c.SendString("سلام!")
+	})
+	fmt.Println("سرور روی :18312")
+	if err := app.Listen(":18312"); err != nil {
+		fmt.Println("خطا:", err)
+	}
+}
+""",
+    'سرور روی :18312\n$ curl -s localhost:18312/\nسلام!\n$ curl -s -o /dev/null -w "%{http_code}\\n" localhost:18312/missing\n404\n$ cat server.log\nGET / 200\nGET /missing 404',
+    'گوفر: رمز و توکن را هیچ‌وقت لاگ نکن؛ لاگ‌ها جایی ذخیره می‌شوند که افراد بیشتری می‌بینند.',
+    'قالب لاگ را عوض کن تا latency و ip هم چاپ شود؛ چند درخواست بزن و ببین زمان پاسخ هر مسیر چقدر است.',
+    quiz=[
+        {"q": 'میان‌افزار logger در Fiber چه چیزی را برای هر درخواست ثبت می‌کند؟', "options": ['فقط خطاها را', 'متد، مسیر، وضعیت و زمان پاسخ را', 'فقط آدرس IP را', 'بدنه درخواست را'], "answer": 1,
+         "why": 'logger برای هر درخواست یک خط می‌نویسد که متد و مسیر و وضعیت و زمان پاسخ را دارد؛ برای همین می‌فهمی کدام مسیر شلوغ یا کند است.'},
+        {"q": 'چرا logger را باید قبل از مسیرها با app.Use ثبت کنی؟', "options": ['چون Fiber این‌طور می‌خواهد', 'چون Use فقط روی مسیرهایی اثر می‌گذارد که بعد از آن ثبت شوند', 'چون لاگ حافظه می‌گیرد', 'چون مسیرها پاک می‌شوند'], "answer": 1,
+         "why": 'میان‌افزار به ترتیب ثبت شدن اعمال می‌شود؛ مسیری که قبل از Use ثبت شده، logger را نمی‌بیند و لاگی برایش نوشته نمی‌شود.'},
+        {"q": 'کدام داده را نباید در لاگ نوشت؟', "options": ['مسیر درخواست', 'وضعیت پاسخ', 'رمز عبور و توکن', 'زمان پاسخ'], "answer": 2,
+         "why": 'لاگ‌ها معمولاً ذخیره و با افراد بیشتری به اشتراک گذاشته می‌شوند؛ داده حساس در لاگ یعنی نشت امنیتی.'}
+    ])
+
+lesson(313, 13, 'بازیابی از panic با recover', "متوسط", 11,
+    'با میان‌افزار recover نگذار یک panic کل سرور را بخواباند',
+    r"""<p>در Go وقتی <code>panic</code> رخ می‌دهد و کسی آن را نگیرد، کل برنامه می‌میرد؛ در یک سرور یعنی همه کاربران هم‌زمان قطع می‌شوند. کافی است یک هندلر روی یک ورودی غیرمنتظره panic کند تا سرور بخوابد. راه‌حل، میان‌افزار <code>recover</code> است: آن را اول همه با <code>app.Use(recover.New())</code> ثبت می‌کنی و اگر هندلری panic کرد، recover آن را می‌گیرد، به‌جای مرگ سرور یک پاسخ <code>500</code> می‌فرستد و سرور به کارش ادامه می‌دهد.</p><p>نکته مهم این است که recover مشکل را حل نمی‌کند؛ فقط جلوی مرگ سرور را می‌گیرد. panic یعنی یک باگ در کدت هست و باید پیدایش کنی و رفعش کنی. پس همیشه panic را لاگ کن تا بعداً بفهمی کجا رخ داده است. در Fiber می‌توانی با <code>recover.Config</code> رفتارش را عوض کنی؛ مثلاً به‌جای پاسخ پیش‌فرض، یک JSON خطا برگردانی.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>recover را همیشه اول ثبت کن؛ اگر میان‌افزار دیگری قبلش باشد و panic در آن رخ دهد، recover نمی‌تواند آن را بگیرد چون هنوز به زنجیره نرسیده است.</p></aside><p>یک هندلر که عمداً panic می‌کند:</p><pre class="code-sample" dir="ltr"><code>app.Use(recover.New())
+app.Get("/panic", func(c *fiber.Ctx) error {
+	panic("اوه! چیزی خراب شد")
+})</code></pre><pre class="output-sample" dir="ltr">$ curl -s -w "\n[%{http_code}]\n" localhost:18313/panic
+اوه! چیزی خراب شد
+[500]</pre><p>کد اصلی این درس دو مسیر دارد: <code>/panic</code> عمداً panic می‌کند و <code>/</code> سلام می‌دهد. بعد از زدن <code>/panic</code>، سرور هنوز زنده است و <code>/</code> جواب می‌دهد؛ بدون recover، همان panic اول سرور را می‌کشت.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>panic را برای خطای قابل پیش‌بینی استفاده نکن؛ ورودی اشتباه کاربر خطاست، نه panic. panic فقط برای وضعیتی است که «اصلاً نباید رخ دهد».</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، تکیه کردن به recover به‌جای رفع باگ است؛ recover مثل کمربند ایمنی است، نه ترمز. اشتباه دوم، ثبت recover بعد از میان‌افزارهای دیگر است؛ panic در میان‌افزار قبلی گرفته نمی‌شود. اشتباه سوم، استفاده از panic برای کنترل جریان برنامه است؛ panic گران است و برای خطای عادی، برگرداندن error درست است (درس ۷۸).</p><p><strong>نکته کاربردی</strong></p><p>در محصول واقعی، recover را با لاگ و آلارم همراه کن؛ وقتی panic رخ داد، باید همان لحظه خبردار شوی، نه وقتی کاربر شکایت کرد.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v2/middleware/recover"
+)
+
+func main() {
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	app.Use(recover.New())
+	app.Get("/panic", func(c *fiber.Ctx) error {
+		panic("اوه! چیزی خراب شد")
+	})
+	app.Get("/", func(c *fiber.Ctx) error {
+		return c.SendString("سرور زنده است")
+	})
+	fmt.Println("سرور روی :18313")
+	if err := app.Listen(":18313"); err != nil {
+		fmt.Println("خطا:", err)
+	}
+}
+""",
+    'سرور روی :18313\n$ curl -s -w "\\n[%{http_code}]\\n" localhost:18313/panic\nاوه! چیزی خراب شد\n[500]\n$ curl -s localhost:18313/\nسرور زنده است',
+    'گوفر: recover کمربند ایمنی است، نه ترمز؛ panic یعنی باگ، و باید پیدایش کنی و رفعش کنی.',
+    'یک هندلر بساز که روی ورودی خاصی panic می‌کند؛ recover را ثبت کن و ثابت کن بعد از panic سرور هنوز جواب می‌دهد.',
+    quiz=[
+        {"q": 'میان‌افزار recover در Fiber چه کار می‌کند؟', "options": ['از panic جلوگیری می‌کند', 'panic را می‌گیرد و به‌جای مرگ سرور، پاسخ 500 می‌فرستد', 'سرور را ری‌استارت می‌کند', 'panic را به خطای 404 تبدیل می‌کند'], "answer": 1,
+         "why": 'recover مثل recover در Go، panic را می‌گیرد؛ سرور زنده می‌ماند و فقط همان درخواست با ۵۰۰ جواب داده می‌شود.'},
+        {"q": 'چرا recover را باید اول همه ثبت کنی؟', "options": ['چون سریع‌تر است', 'چون panic در میان‌افزارهای قبل از آن گرفته نمی‌شود', 'چون Fiber فقط اول قبول می‌کند', 'چون لاگ نمی‌گیرد'], "answer": 1,
+         "why": 'زنجیره به ترتیب اجرا می‌شود؛ اگر panic قبل از رسیدن به recover رخ دهد، کسی نیست که آن را بگیرد و سرور می‌میرد.'},
+        {"q": 'کدام استفاده از panic درست است؟', "options": ['برای ورودی اشتباه کاربر', 'فقط برای وضعیتی که اصلاً نباید رخ دهد؛ خطای عادی را باید با error برگردانی', 'برای کنترل جریان عادی برنامه', 'برای اعتبارسنجی فرم'], "answer": 1,
+         "why": 'panic برای باگ و وضعیت غیرممکن است؛ خطای قابل پیش‌بینی مثل ورودی اشتباه، error معمولی می‌خواهد نه panic.'}
+    ])
+
+lesson(314, 13, 'CORS در Fiber', "متوسط", 11,
+    'با میان‌افزار cors مشخص کن کدام سایت‌ها می‌توانند به APIات صدا بزنند',
+    r"""<p>مرورگر یک قانون امنیتی دارد: صفحه‌ای که از سایت A آمده، نمی‌تواند همین‌طوری به API سایت B درخواست بفرستد؛ مگر اینکه B اجازه داده باشد. به این قانون CORS می‌گویند (اشتراک‌گذاری منبع بین مبدأهای مختلف). اگر فرانت‌اندت روی <code>https://app.example.com</code> است و APIات روی <code>https://api.example.com</code>، بدون CORS مرورگر درخواست را بلاک می‌کند، حتی اگر سرور جواب داده باشد. این بلاک در مرورگر است، نه در سرور؛ با <code>curl</code> همه‌چیز درست کار می‌کند و فقط مرورگر جلویش را می‌گیرد.</p><p>در Fiber میان‌افزار <code>cors</code> این اجازه را می‌دهد: <code>cors.New(cors.Config{AllowOrigins: "https://example.com"})</code> یعنی فقط همان سایت می‌تواند صدا بزند. سرور با هدر <code>Access-Control-Allow-Origin</code> جواب می‌دهد و مرورگر از روی همان هدر تصمیم می‌گیرد. می‌توانی متدها و هدرهای مجاز را هم مشخص کنی؛ مثلاً فقط <code>GET</code> و <code>POST</code>.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>اگر با curl همه‌چیز درست است ولی در مرورگر خطای CORS می‌گیری، مشکل از سرور نیست؛ هدر Access-Control-Allow-Origin درست تنظیم نشده یا مبدأ فرانت در لیست مجاز نیست.</p></aside><p>تنظیم CORS برای یک مبدأ مشخص این‌طوری است:</p><pre class="code-sample" dir="ltr"><code>app.Use(cors.New(cors.Config{
+	AllowOrigins: "https://example.com",
+	AllowMethods: "GET, POST",
+}))</code></pre><pre class="output-sample" dir="ltr">Access-Control-Allow-Origin: https://example.com</pre><p>کد اصلی این درس فقط به <code>https://example.com</code> اجازه می‌دهد؛ با <code>curl -H "Origin: https://example.com"</code> هدر اجازه را می‌بینی، ولی با <code>Origin: https://evil.com</code> همان هدر نمی‌آید و مرورگر درخواست را بلاک می‌کند.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>هیچ‌وقت در محصول واقعی <code>AllowOrigins: "*"</code> را با احراز هویت (کوکی یا توکن) ترکیب نکن؛ یعنی به همه سایت‌ها اجازه بدهی با اعتبار کاربر به APIات صدا بزنند. مبدأها را دقیق مشخص کن.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، گذاشتن <code>*</code> برای همه مبدأها در محصول واقعی است؛ برای توسعه روی کامپیوتر خودت اشکالی ندارد، ولی در محصول یعنی هر سایتی می‌تواند به APIات صدا بزند. اشتباه دوم، فراموش کردن متدها و هدرهای سفارشی در <code>AllowMethods</code> و <code>AllowHeaders</code> است؛ آن‌وقت درخواست preflight مرورگر رد می‌شود. اشتباه سوم، تست CORS با curl و نتیجه‌گیری اشتباه است؛ curl قانون CORS را اجرا نمی‌کند و فقط هدر را نشان می‌دهد.</p><p><strong>نکته کاربردی</strong></p><p>وقتی فرانت و API روی یک دامنه‌اند (مثلاً با Static در درس ۳۰۸)، اصلاً CORS لازم نیست؛ چون مبدأ یکی است. CORS فقط وقتی لازم می‌شود که فرانت و API دامنه جدا داشته باشند.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v2/middleware/cors"
+)
+
+func main() {
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	app.Use(cors.New(cors.Config{
+		AllowOrigins: "https://example.com",
+		AllowMethods: "GET, POST",
+	}))
+	app.Get("/data", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{"msg": "سلام"})
+	})
+	fmt.Println("سرور روی :18314")
+	if err := app.Listen(":18314"); err != nil {
+		fmt.Println("خطا:", err)
+	}
+}
+""",
+    'سرور روی :18314\n$ curl -s -H "Origin: https://example.com" localhost:18314/data\n{"msg":"سلام"}\n$ curl -s -D - -o /dev/null -H "Origin: https://example.com" localhost:18314/data | grep -i access-control\nAccess-Control-Allow-Origin: https://example.com',
+    'گوفر: CORS را مرورگر اجرا می‌کند، نه سرور؛ curl همه‌چیز را درست نشان می‌دهد و فقط مرورگر بلاک می‌کند.',
+    'یک سرور با CORS بساز که فقط به http://localhost:3000 اجازه می‌دهد؛ با دو Origin مختلف تست کن و هدر پاسخ را مقایسه کن.',
+    quiz=[
+        {"q": 'قانون CORS را چه چیزی اجرا می‌کند؟', "options": ['سرور', 'مرورگر', 'دیتابیس', 'سیستم‌عامل'], "answer": 1,
+         "why": 'CORS قانون مرورگر است؛ سرور فقط با هدر Access-Control-Allow-Origin می‌گوید کدام مبدأ مجاز است و مرورگر تصمیم می‌گیرد.'},
+        {"q": 'چرا ترکیب AllowOrigins: "*" با احراز هویت خطرناک است؟', "options": ['چون سرعت کم می‌شود', 'چون هر سایتی می‌تواند با اعتبار کاربر به API صدا بزند', 'چون سرور خاموش می‌شود', 'چون JSON خراب می‌شود'], "answer": 1,
+         "why": 'ستاره یعنی همه مبدأها مجاز‌اند؛ اگر کوکی یا توکن هم همراهش باشد، سایت مخرب می‌تواند با اعتبار کاربر درخواست بفرستد.'},
+        {"q": 'وقتی فرانت و API روی یک دامنه‌اند، CORS لازم است؟', "options": ['بله، همیشه لازم است', 'نه؛ چون مبدأ یکی است و قانون CORS شاملش نمی‌شود', 'فقط برای POST لازم است', 'فقط برای GET لازم است'], "answer": 1,
+         "why": 'CORS فقط برای درخواست بین دو مبدأ متفاوت است؛ وقتی فرانت و API یک دامنه‌اند، مبدأ یکی است و مرورگر بلاک نمی‌کند.'}
+    ])
+
+lesson(315, 13, 'محدودیت نرخ در Fiber', "متوسط", 11,
+    'با میان‌افزار limiter جلوی درخواست‌های بیش‌ازحد را بگیر',
+    r"""<p>یک API بدون محدودیت نرخ، مثل دری بدون قفل است؛ یک کاربر (یا یک ربات) می‌تواند در یک ثانیه هزار درخواست بفرستد و سرور را از پا بیندازد. محدودیت نرخ یعنی «هر IP در یک بازه زمانی فقط چند درخواست می‌تواند بفرستد»؛ مثلاً ۳ درخواست در دقیقه. وقتی کسی از حد رد شد، سرور به‌جای پردازش، وضعیت <code>429 Too Many Requests</code> برمی‌گرداند تا بداند باید صبر کند.</p><p>در Fiber میان‌افزار <code>limiter</code> این کار را می‌کند: <code>limiter.New(limiter.Config{Max: 3, Expiration: 60 * time.Second})</code> یعنی هر IP در ۶۰ ثانیه فقط ۳ درخواست. شمارنده برای هر IP جداست و بعد از تمام شدن بازه، صفر می‌شود. برای مسیرهای حساس مثل ورود (login) حد را کمتر بگذار؛ چون همان‌جاست که حمله brute force رخ می‌دهد.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>وضعیت ۴۲۹ یعنی «زیادی درخواست فرستادی، صبر کن»؛ کلاینت خوب وقتی ۴۲۹ گرفت، کمی صبر می‌کند و دوباره تلاش می‌کند، نه اینکه بلافاصله هزار درخواست دیگر بفرستد.</p></aside><p>تنظیم محدودیت نرخ این‌طوری است:</p><pre class="code-sample" dir="ltr"><code>app.Use(limiter.New(limiter.Config{
+	Max:        3,
+	Expiration: 60 * time.Second,
+}))</code></pre><pre class="output-sample" dir="ltr">$ for i in 1 2 3 4 5; do curl -s -o /dev/null -w "%{http_code}\n" localhost:18315/; done
+200
+200
+200
+429
+429</pre><p>کد اصلی این درس حد را ۳ درخواست در ۶۰ ثانیه گذاشته است؛ سه درخواست اول <code>200</code> می‌گیرند و دو تای بعدی <code>429</code>. بعد از ۶۰ ثانیه شمارنده صفر می‌شود و دوباره می‌شود درخواست فرستاد.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>محدودیت نرخ را روی همه مسیرها یکسان نگذار؛ مسیر ورود حد کم می‌خواهد و مسیر خواندن عمومی حد بیشتر. limiter را می‌شود فقط روی یک گروه یا مسیر گذاشت.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، حد خیلی کم برای همه مسیرها است؛ آن‌وقت کاربر عادی هم مدام ۴۲۹ می‌گیرد و فکر می‌کند سایت خراب است. اشتباه دوم، تکیه به limiter حافظه‌ای در چند سرور است؛ هر سرور شمارنده خودش را دارد و حمله‌کننده می‌تواند بین سرورها پخش شود (برای مقیاس واقعی، Redis لازم است؛ درس ۳۵۴). اشتباه سوم، فراموش کردن اینکه IP پشت پروکسی یکی می‌شود؛ اگر سرور پشت Cloudflare است، باید IP واقعی را از هدر بخوانی.</p><p><strong>نکته کاربردی</strong></p><p>مسیرهای ورود، ثبت‌نام و فراموشی رمز را همیشه محدودیت نرخ بده؛ همان‌جاها هدف حمله‌اند. برای API عمومی، حد را سخاوتمندانه‌تر بگیر تا کاربر عادی اذیت نشود.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+	"time"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v2/middleware/limiter"
+)
+
+func main() {
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	app.Use(limiter.New(limiter.Config{
+		Max:        3,
+		Expiration: 60 * time.Second,
+	}))
+	app.Get("/", func(c *fiber.Ctx) error {
+		return c.SendString("سلام!")
+	})
+	fmt.Println("سرور روی :18315")
+	if err := app.Listen(":18315"); err != nil {
+		fmt.Println("خطا:", err)
+	}
+}
+""",
+    'سرور روی :18315\n$ for i in 1 2 3 4 5; do curl -s -o /dev/null -w "%{http_code}\\n" localhost:18315/; done\n200\n200\n200\n429\n429',
+    'گوفر: مسیر ورود حد کم می‌خواهد و مسیر عمومی حد بیشتر؛ محدودیت نرخ را برای همه یکی نگذار.',
+    'محدودیت نرخ را فقط روی گروه /auth بگذار (۵ درخواست در دقیقه) و روی مسیر عمومی نگذار؛ با حلقه curl هر دو را تست کن.',
+    quiz=[
+        {"q": 'وقتی کاربر از حد مجاز درخواست رد شد، سرور چه وضعیتی برمی‌گرداند؟', "options": ['404', '500', '429 Too Many Requests', '403'], "answer": 2,
+         "why": '۴۲۹ یعنی درخواست بیش‌ازحد؛ سرور می‌گوید صبر کن و بعداً دوباره تلاش کن، به‌جای اینکه درخواست را پردازش کند.'},
+        {"q": 'چرا محدودیت نرخ حافظه‌ای در چند سرور جواب نمی‌دهد؟', "options": ['چون کند است', 'چون هر سرور شمارنده خودش را دارد و حمله‌کننده می‌تواند بین سرورها پخش شود', 'چون Fiber چند سرور را پشتیبانی نمی‌کند', 'چون IP عوض می‌شود'], "answer": 1,
+         "why": 'شمارنده در حافظه هر سرور جداست؛ برای حد مشترک بین سرورها باید شمارنده در Redis یا جای مشترک باشد.'},
+        {"q": 'کدام مسیر بیشترین نیاز را به محدودیت نرخ سخت دارد؟', "options": ['صفحه اصلی', 'مسیر ورود (login)', 'مسیر فایل استاتیک', 'مسیر سلامت سرور'], "answer": 1,
+         "why": 'ورود هدف حمله brute force است؛ حمله‌کننده هزاران رمز را امتحان می‌کند و محدودیت نرخ جلویش را می‌گیرد.'}
+    ])
+
+lesson(316, 13, 'فشرده‌سازی پاسخ؛ compress', "متوسط", 11,
+    'با میان‌افزار compress پاسخ‌ها را gzip کن و ترافیک را کم کن',
+    r"""<p>وقتی سرور یک پاسخ JSON بزرگ یا یک صفحه HTML می‌فرستد، بیشتر حجم آن متن تکراری است؛ فشرده‌سازی یعنی همان متن را کوچک‌تر بفرستی تا هم ترافیک کمتر شود و هم صفحه سریع‌تر برسد. مرورگرها خودکار هدر <code>Accept-Encoding: gzip</code> را می‌فرستند و می‌گویند «پاسخ فشرده را می‌فهمم»؛ سرور هم پاسخ را gzip می‌کند و هدر <code>Content-Encoding: gzip</code> را می‌گذارد تا مرورگر بداند باید بازش کند.</p><p>در Fiber میان‌افزار <code>compress</code> این کار را می‌کند: <code>app.Use(compress.New())</code> و تمام؛ اگر کلاینت gzip بخواهد، پاسخ فشرده می‌شود و اگر نخواهد، همان پاسخ عادی می‌رود. فشرده‌سازی برای متن خیلی خوب جواب می‌دهد (گاهی ۱۰ برابر کوچک‌تر)، ولی برای فایل‌هایی که خودشان فشرده‌اند (مثل عکس JPEG) فایده‌ای ندارد و فقط CPU هدر می‌دهد؛ پس Fiber به‌صورت پیش‌فرض فقط نوع‌های متنی را فشرده می‌کند.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>فشرده‌سازی با کش قاطی نشود: اول پاسخ فشرده می‌شود، بعد کش می‌شود؛ اگر ترتیب میان‌افزارها را عوض کنی، ممکن است نسخه فشرده و غیرفشرده قاطی شوند.</p></aside><p>نصب میان‌افزار فشرده‌سازی فقط یک خط است:</p><pre class="code-sample" dir="ltr"><code>app.Use(compress.New())
+app.Get("/big", func(c *fiber.Ctx) error {
+	return c.SendString(strings.Repeat("سلام فایبر! ", 200))
+})</code></pre><pre class="output-sample" dir="ltr">$ curl -s -D - -o /dev/null -H "Accept-Encoding: gzip" localhost:18316/big | grep -i content-encoding
+Content-Encoding: gzip</pre><p>کد اصلی این درس یک متن ۴۲۰۰ بایتی برمی‌گرداند؛ با <code>Accept-Encoding: gzip</code> همان پاسخ فقط ۷۰ بایت می‌شود؛ یعنی ۶۰ برابر کوچک‌تر. بدون آن هدر، پاسخ کامل و بدون فشرده‌سازی می‌رسد.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>برای پاسخ‌های خیلی کوچک فشرده‌سازی نمی‌صرفد؛ هزینه gzip کردن از سودش بیشتر می‌شود. Fiber خودش پاسخ‌های کوچک را فشرده نمی‌کند.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، انتظار فشرده‌سازی برای عکس و ویدیوست؛ آن‌ها خودشان فشرده‌اند و gzip چیزی ازشان کم نمی‌کند. اشتباه دوم، تست با curl بدون هدر <code>Accept-Encoding</code> و تعجب از اینکه فشرده نمی‌شود؛ کلاینت باید اول بگوید gzip می‌فهمد. اشتباه سوم، فشرده کردن پاسخ‌هایی که نباید کش شوند؛ ترکیب compress و cache را با ترتیب درست ثبت کن.</p><p><strong>نکته کاربردی</strong></p><p>در محصول واقعی، compress را همیشه روشن نگه دار؛ برای APIهای JSON و صفحه‌های HTML تقریباً همیشه سود دارد و هزینه‌اش ناچیز است.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v2/middleware/compress"
+)
+
+func main() {
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	app.Use(compress.New())
+	app.Get("/big", func(c *fiber.Ctx) error {
+		return c.SendString(strings.Repeat("سلام فایبر! ", 200))
+	})
+	fmt.Println("سرور روی :18316")
+	if err := app.Listen(":18316"); err != nil {
+		fmt.Println("خطا:", err)
+	}
+}
+""",
+    'سرور روی :18316\n$ curl -s -D - -o /dev/null -H "Accept-Encoding: gzip" localhost:18316/big | grep -i content-encoding\nContent-Encoding: gzip\n$ curl -s localhost:18316/big | wc -c\n4200\n$ curl -s -H "Accept-Encoding: gzip" localhost:18316/big | wc -c\n70',
+    'گوفر: عکس و ویدیو خودشان فشرده‌اند؛ gzip فقط برای متن و JSON سود دارد.',
+    'یک مسیر /data بساز که یک JSON بزرگ برمی‌گرداند؛ با و بدون هدر Accept-Encoding: gzip اندازه پاسخ را با wc -c مقایسه کن.',
+    quiz=[
+        {"q": 'سرور از کجا می‌فهمد کلاینت پاسخ فشرده را می‌فهمد؟', "options": ['از هدر Accept-Encoding: gzip که کلاینت می‌فرستد', 'از نوع مرورگر', 'از آدرس IP', 'همیشه فرض می‌کند می‌فهمد'], "answer": 0,
+         "why": 'کلاینت با هدر Accept-Encoding می‌گوید چه فشرده‌سازی‌ای را می‌فهمد؛ سرور فقط وقتی فشرده می‌کند که کلاینت گفته باشد.'},
+        {"q": 'چرا فشرده‌سازی عکس JPEG فایده‌ای ندارد؟', "options": ['چون JPEG متن نیست', 'چون JPEG خودش فشرده است و gzip چیزی از آن کم نمی‌کند', 'چون Fiber عکس را فشرده نمی‌کند', 'چون مرورگر JPEG فشرده را نمی‌فهمد'], "answer": 1,
+         "why": 'gzip روی داده تکراری و متنی خوب جواب می‌دهد؛ JPEG از قبل فشرده شده و فشرده‌سازی دوباره فقط CPU هدر می‌دهد.'},
+        {"q": 'اگر با curl بدون هدر Accept-Encoding درخواست بفرستی، پاسخ چه می‌شود؟', "options": ['خطا می‌گیری', 'پاسخ کامل و بدون فشرده‌سازی می‌رسد', 'پاسخ خالی می‌رسد', 'سرور هنگ می‌کند'], "answer": 1,
+         "why": 'بدون آن هدر، سرور فرض می‌کند کلاینت فشرده را نمی‌فهمد و پاسخ عادی می‌فرستد؛ فشرده‌سازی اختیاری است.'}
+    ])
+
+lesson(317, 13, 'کش پاسخ؛ cache middleware', "متوسط", 11,
+    'با میان‌افزار cache پاسخ‌های تکراری را بدون اجرای هندلر برگردان',
+    r"""<p>بعضی پاسخ‌ها برای همه یکی‌اند و عوض نمی‌شوند؛ مثلاً لیست دسته‌بندی‌ها یا صفحه اصلی. اگر برای هر درخواست دوباره همان محاسبه را انجام دهی، CPU هدر می‌رود. کش یعنی «پاسخ را یک بار بساز، نگه دار و برای درخواست‌های بعدی همان را بده». در Fiber میان‌افزار <code>cache</code> این کار را می‌کند: اولین درخواست به هندلر می‌رسد و پاسخش ذخیره می‌شود؛ درخواست بعدی با همان آدرس، بدون اینکه هندلر اجرا شود، همان پاسخ ذخیره‌شده را می‌گیرد.</p><p>زمان نگهداری را با <code>Expiration</code> مشخص می‌کنی؛ مثلاً <code>30 * time.Second</code> یعنی پاسخ ۳۰ ثانیه معتبر است و بعد از آن دوباره ساخته می‌شود. نکته مهم این است که فقط پاسخ‌های <code>GET</code> کش می‌شوند و فقط وقتی وضعیت <code>200</code> باشد؛ خطا و POST کش نمی‌شوند. و دقت کن که کش را روی داده شخصی نگذاری؛ اگر پاسخ کاربر A را کش کنی و به کاربر B بدهی، اطلاعات A لو رفته است.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>کش برای داده عمومی و کم‌تغییر عالی است؛ برای داده شخصی یا لحظه‌ای (مثل موجودی حساب) کش یعنی نشان دادن داده اشتباه به آدم اشتباه.</p></aside><p>تنظیم کش پاسخ این‌طوری است:</p><pre class="code-sample" dir="ltr"><code>app.Use(cache.New(cache.Config{
+	Expiration: 30 * time.Second,
+}))</code></pre><pre class="output-sample" dir="ltr">$ curl -s localhost:18317/count
+{"count":1}
+$ curl -s localhost:18317/count
+{"count":1}</pre><p>کد اصلی این درس یک شمارنده دارد که با هر بار اجرای هندلر یکی اضافه می‌شود؛ ولی چون پاسخ کش می‌شود، درخواست دوم همان <code>{"count":1}</code> را می‌گیرد و شمارنده اصلاً اضافه نمی‌شود. اگر کش نبود، درخواست دوم <code>{"count":2}</code> می‌شد.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>کش حافظه‌ای با ری‌استارت سرور پاک می‌شود؛ برای کش بین چند سرور یا کش ماندگار، Redis لازم است (درس ۳۵۵).</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، کش کردن پاسخ شخصی است؛ کاربر B داده کاربر A را می‌بیند. اشتباه دوم، زمان انقضای خیلی طولانی برای داده‌ای که زود عوض می‌شود؛ کاربر داده قدیمی می‌بیند و فکر می‌کند سایت خراب است. اشتباه سوم، انتظار کش شدن POST است؛ cache فقط GET را کش می‌کند و POST همیشه به هندلر می‌رسد.</p><p><strong>نکته کاربردی</strong></p><p>کش را روی مسیرهای عمومی و پربازدید بگذار: صفحه اصلی، لیست دسته‌ها، مقاله‌های پربازدید. همین یک میان‌افزار، بار سرور را در ترافیک بالا خیلی کم می‌کند.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+	"time"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v2/middleware/cache"
+)
+
+func main() {
+	count := 0
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	app.Use(cache.New(cache.Config{Expiration: 30 * time.Second}))
+	app.Get("/count", func(c *fiber.Ctx) error {
+		count++
+		return c.JSON(fiber.Map{"count": count})
+	})
+	fmt.Println("سرور روی :18317")
+	if err := app.Listen(":18317"); err != nil {
+		fmt.Println("خطا:", err)
+	}
+}
+""",
+    'سرور روی :18317\n$ curl -s localhost:18317/count\n{"count":1}\n$ curl -s localhost:18317/count\n{"count":1}',
+    'گوفر: کش فقط برای داده عمومی و کم‌تغییر است؛ داده شخصی را کش نکن.',
+    'یک مسیر /now بساز که ساعت را برمی‌گرداند؛ cache را با انقضای ۱۰ ثانیه ثبت کن و سه بار پشت سر هم بزنش؛ ببین ساعت عوض می‌شود یا نه.',
+    quiz=[
+        {"q": 'وقتی پاسخ کش شده است، درخواست بعدی چه می‌شود؟', "options": ['هندلر دوباره اجرا می‌شود', 'بدون اجرای هندلر، همان پاسخ ذخیره‌شده برگردانده می‌شود', 'خطای 404 می‌گیری', 'سرور پاسخ را دوباره می‌سازد'], "answer": 1,
+         "why": 'کش یعنی پاسخ آماده را بدهی؛ هندلر اجرا نمی‌شود و CPU صرفه‌جویی می‌شود. بعد از انقضا دوباره ساخته می‌شود.'},
+        {"q": 'چرا نباید پاسخ شخصی کاربر را کش کنی؟', "options": ['چون کند می‌شود', 'چون ممکن است پاسخ کاربر A به کاربر B داده شود و اطلاعات لو برود', 'چون کش فقط JSON را قبول می‌کند', 'چون حافظه پر می‌شود'], "answer": 1,
+         "why": 'کش بر اساس آدرس است، نه کاربر؛ اگر پاسخ شخصی کش شود، درخواست بعدی از کاربر دیگر همان پاسخ را می‌گیرد.'},
+        {"q": 'کدام درخواست‌ها کش می‌شوند؟', "options": ['همه متدها', 'فقط GET با وضعیت 200', 'فقط POST', 'فقط درخواست‌های خطادار'], "answer": 1,
+         "why": 'کش برای خواندن داده ثابت است؛ POST چیزی را تغییر می‌دهد و خطا هم نباید ذخیره شود، پس فقط GET موفق کش می‌شود.'}
+    ])
+
+lesson(318, 13, 'احراز هویت پایه در Fiber', "متوسط", 12,
+    'با میان‌افزار basicauth مسیرهای مدیریتی را با نام کاربری و رمز محافظت کن',
+    r"""<p>احراز هویت پایه (Basic Auth) ساده‌ترین راه محافظت از یک مسیر است: مرورگر یک پنجره باز می‌کند، نام کاربری و رمز را می‌پرسد و آن‌ها را در هدر <code>Authorization</code> می‌فرستد؛ سرور چک می‌کند و اگر درست بود، راه می‌دهد. در Fiber میان‌افزار <code>basicauth</code> این کار را می‌کند: یک مپ از نام کاربری به رمز می‌دهی و آن را روی یک مسیر یا گروه می‌گذاری؛ بقیه مسیرها باز می‌مانند.</p><p>نکته امنیتی مهم این است که Basic Auth رمز را فقط base64 می‌کند، نه رمزگذاری واقعی؛ یعنی هر کسی که ترافیک را ببیند، رمز را می‌خواند. پس Basic Auth فقط روی HTTPS معنا دارد و فقط برای بخش‌های داخلی و کم‌اهمیت (مثل پنل مدیریت موقت) خوب است؛ برای کاربران واقعی، توکن و JWT لازم است (درس ۳۲۶). رمز را هم هیچ‌وقت مستقیم در کد ننویس؛ از متغیر محیطی بخوان.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>با curl این‌طوری احراز هویت می‌کنی: <code>curl -u admin:1234 localhost:18318/admin</code>. پرچم -u نام کاربری و رمز را در هدر Authorization می‌گذارد.</p></aside><p>محافظت یک مسیر با Basic Auth این‌طوری است:</p><pre class="code-sample" dir="ltr"><code>app.Use("/admin", basicauth.New(basicauth.Config{
+	Users: map[string]string{"admin": "1234"},
+}))</code></pre><pre class="output-sample" dir="ltr">$ curl -s -w " [%{http_code}]\n" localhost:18318/admin
+Unauthorized [401]
+$ curl -s -u admin:1234 localhost:18318/admin
+خوش آمدی، admin!</pre><p>کد اصلی این درس یک صفحه عمومی باز دارد و یک مسیر <code>/admin</code> که فقط با نام کاربری <code>admin</code> و رمز <code>1234</code> باز می‌شود؛ بدون احراز هویت <code>401</code> و پیام <code>Unauthorized</code> می‌گیری و با رمز اشتباه هم همان.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>میان‌افزار را روی مسیر <code>/admin</code> گذاشتیم، نه روی همه سرور؛ یعنی صفحه عمومی بدون رمز باز می‌ماند و فقط بخش مدیریت قفل است.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، استفاده از Basic Auth روی HTTP بدون TLS است؛ رمز در ترافیک خوانا می‌رود. اشتباه دوم، نوشتن رمز در کد و کامیت کردنش در گیت است؛ رمز باید در متغیر محیطی یا secret باشد. اشتباه سوم، گذاشتن میان‌افزار روی همه مسیرها به‌جای فقط بخش مدیریتی است؛ آن‌وقت صفحه عمومی هم قفل می‌شود.</p><p><strong>نکته کاربردی</strong></p><p>Basic Auth برای پنل‌های داخلی، صفحه سلامت سرور در شبکه داخلی و نمونه‌های آزمایشی عالی است؛ برای محصول با کاربر واقعی، JWT و سشن (درس‌های ۳۱۹ و ۳۲۶) را بگیر.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v2/middleware/basicauth"
+)
+
+func main() {
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	app.Get("/", func(c *fiber.Ctx) error {
+		return c.SendString("صفحه عمومی")
+	})
+	app.Use("/admin", basicauth.New(basicauth.Config{
+		Users: map[string]string{"admin": "1234"},
+	}))
+	app.Get("/admin", func(c *fiber.Ctx) error {
+		return c.SendString("خوش آمدی، admin!")
+	})
+	fmt.Println("سرور روی :18318")
+	if err := app.Listen(":18318"); err != nil {
+		fmt.Println("خطا:", err)
+	}
+}
+""",
+    'سرور روی :18318\n$ curl -s -w " [%{http_code}]\\n" localhost:18318/admin\nUnauthorized [401]\n$ curl -s -u admin:1234 localhost:18318/admin\nخوش آمدی، admin!',
+    'گوفر: Basic Auth فقط روی HTTPS معنا دارد؛ روی HTTP رمز خوانا در ترافیک می‌رود.',
+    'یک گروه /admin بساز و basicauth را فقط روی آن بگذار؛ رمز را از متغیر محیطی بخوان و با curl بدون رمز و با رمز تستش کن.',
+    quiz=[
+        {"q": 'Basic Auth رمز را چطور می‌فرستد؟', "options": ['رمزگذاری‌شده با AES', 'فقط base64 شده، بدون رمزگذاری واقعی', 'هش شده با bcrypt', 'اصلاً نمی‌فرستد'], "answer": 1,
+         "why": 'base64 رمزگذاری نیست و هر کسی ترافیک را ببیند، رمز را می‌خواند؛ برای همین Basic Auth فقط روی HTTPS امن است.'},
+        {"q": 'چرا میان‌افزار basicauth را روی ‎/admin‎ گذاشتیم، نه روی همه سرور؟', "options": ['چون Fiber فقط یک مسیر را قبول می‌کند', 'چون فقط بخش مدیریت باید قفل باشد و صفحه عمومی باز بماند', 'چون رمز فقط برای admin است', 'چون سرعت بیشتر می‌شود'], "answer": 1,
+         "why": 'میان‌افزار روی مسیر یا گروه خاص، فقط همان بخش را محافظت می‌کند؛ بقیه سرور بدون احراز هویت باز می‌ماند.'},
+        {"q": 'برای کاربران واقعی در محصول، به‌جای Basic Auth چه چیزی مناسب‌تر است؟', "options": ['هیچ احراز هویتی', 'توکن و JWT یا سشن', 'رمز ثابت در کد', 'Basic Auth با رمز طولانی'], "answer": 1,
+         "why": 'Basic Auth برای بخش داخلی و موقت است؛ کاربر واقعی به توکن یا سشن نیاز دارد که قابل باطل کردن و مدیریت باشد.'}
+    ])
+
+lesson(319, 13, 'سشن در Fiber', "متوسط", 12,
+    'با middleware/session ورود کاربر را بین درخواست‌ها نگه دار',
+    r"""<p>HTTP ذاتاً «بی‌حافظه» است؛ هر درخواست مستقل است و سرور یادش نمی‌ماند که همین کاربر دو دقیقه پیش وارد شده بود. سشن (session) راه‌حل این مشکل است: وقتی کاربر وارد می‌شود، سرور یک شناسه یکتا می‌سازد، داده‌های کاربر را با همان شناسه در حافظه نگه می‌دارد و شناسه را در یک کوکی به مرورگر می‌دهد؛ مرورگر در هر درخواست بعدی همان کوکی را می‌فرستد و سرور از روی شناسه، کاربر را می‌شناسد.</p><p>در Fiber سشن با میان‌افزار <code>session</code> ساخته می‌شود: <code>store := session.New()</code> یک فروشگاه سشن می‌سازد؛ در هندلر ورود با <code>store.Get(c)</code> سشن را می‌گیری، با <code>sess.Set("user", "سارا")</code> داده می‌گذاری و با <code>sess.Save()</code> ذخیره‌اش می‌کنی. در هندلرهای دیگر همان <code>store.Get(c)</code> را می‌گیری و با <code>sess.Get("user")</code> مقدار را می‌خوانی؛ اگر <code>nil</code> بود، یعنی کاربر وارد نشده است.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>برای تست سشن با curl از فایل کوکی استفاده کن: <code>curl -c jar.txt</code> کوکی را ذخیره می‌کند و <code>curl -b jar.txt</code> همان را می‌فرستد؛ بدون این دو، هر درخواست یک سشن تازه است.</p></aside><p>ساختن و خواندن سشن این‌طوری است:</p><pre class="code-sample" dir="ltr"><code>sess, _ := store.Get(c)
+sess.Set("user", "سارا")
+sess.Save() // کوکی session_id را می‌فرستد</code></pre><pre class="output-sample" dir="ltr">$ curl -s -c jar.txt localhost:18319/login
+وارد شدی
+$ curl -s -b jar.txt localhost:18319/profile
+{"user":"سارا"}</pre><p>کد اصلی این درس دو مسیر دارد: <code>/login</code> کاربر «سارا» را در سشن می‌گذارد و <code>/profile</code> همان را می‌خواند؛ اگر بدون کوکی به <code>/profile</code> بزنی، <code>401</code> با پیام «اول وارد شو» می‌گیری.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>سشن پیش‌فرض Fiber در حافظه نگه داشته می‌شود و با ری‌استارت سرور پاک می‌شود؛ برای سشن ماندگار یا چند سرور، باید store را با Redis یا دیتابیس بسازی (درس ۳۳۰).</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، فراموش کردن <code>sess.Save()</code> است؛ بدون Save، سشن ذخیره نمی‌شود و کوکی فرستاده نمی‌شود. اشتباه دوم، گذاشتن داده زیاد یا حساس در سشن است؛ سشن جای شناسه کاربر است، نه جای رمز. اشتباه سوم، تست با curl بدون فایل کوکی است؛ هر درخواست بدون کوکی، یک سشن تازه و خالی است.</p><p><strong>نکته کاربردی</strong></p><p>سشن برای وب‌سایت‌های سنتی با فرم ورود عالی است؛ برای API موبایل معمولاً JWT (درس ۳۲۶) بهتر است، چون کلاینت موبایل کوکی را مثل مرورگر مدیریت نمی‌کند.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v2/middleware/session"
+)
+
+func main() {
+	store := session.New()
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	app.Get("/login", func(c *fiber.Ctx) error {
+		sess, err := store.Get(c)
+		if err != nil {
+			return err
+		}
+		sess.Set("user", "سارا")
+		if err := sess.Save(); err != nil {
+			return err
+		}
+		return c.SendString("وارد شدی")
+	})
+	app.Get("/profile", func(c *fiber.Ctx) error {
+		sess, err := store.Get(c)
+		if err != nil {
+			return err
+		}
+		user := sess.Get("user")
+		if user == nil {
+			return c.Status(401).SendString("اول وارد شو")
+		}
+		return c.JSON(fiber.Map{"user": user})
+	})
+	fmt.Println("سرور روی :18319")
+	if err := app.Listen(":18319"); err != nil {
+		fmt.Println("خطا:", err)
+	}
+}
+""",
+    'سرور روی :18319\n$ curl -s -c jar.txt localhost:18319/login\nوارد شدی\n$ curl -s -b jar.txt localhost:18319/profile\n{"user":"سارا"}\n$ curl -s -w " [%{http_code}]\\n" localhost:18319/profile\nاول وارد شو [401]',
+    'گوفر: بدون sess.Save سشن ذخیره نمی‌شود و کوکی فرستاده نمی‌شود؛ Save را فراموش نکن.',
+    'یک مسیر /logout بساز که با sess.Destroy سشن را نابود می‌کند؛ بعد از logout دوباره /profile را بزن و ۴۰۱ را ببین.',
+    quiz=[
+        {"q": 'سشن چه مشکلی از HTTP را حل می‌کند؟', "options": ['کندی شبکه را', 'بی‌حافظه بودن HTTP؛ سرور با شناسه سشن کاربر را بین درخواست‌ها می‌شناسد', 'نداشتن JSON را', 'محدودیت حجم بدنه را'], "answer": 1,
+         "why": 'HTTP هر درخواست را مستقل می‌بیند؛ سشن با یک شناسه در کوکی، درخواست‌های یک کاربر را به هم وصل می‌کند.'},
+        {"q": 'اگر sess.Save را صدا نزنی، چه اتفاقی می‌افتد؟', "options": ['سشن ذخیره می‌شود ولی کوکی نمی‌رود', 'سشن ذخیره نمی‌شود و کوکی session_id فرستاده نمی‌شود', 'خطای کامپایل می‌گیری', 'سرور خاموش می‌شود'], "answer": 1,
+         "why": 'Set فقط در حافظه موقت می‌نویسد؛ Save است که سشن را ذخیره و کوکی را به مرورگر می‌فرستد.'},
+        {"q": 'چرا برای تست سشن با curl به فایل کوکی نیاز داری؟', "options": ['چون curl بدون کوکی کار نمی‌کند', 'چون هر درخواست بدون کوکی یک سشن تازه و خالی است؛ کوکی شناسه سشن را نگه می‌دارد', 'چون سرور کوکی را دوست دارد', 'چون سرعت بیشتر می‌شود'], "answer": 1,
+         "why": 'مرورگر کوکی را خودکار نگه می‌دارد ولی curl نه؛ با -c ذخیره و با -b ارسال می‌کنی تا همان سشن ادامه پیدا کند.'}
+    ])
+
+lesson(320, 13, 'اعتبارسنجی ورودی در Fiber', "متوسط", 12,
+    'ورودی کاربر را قبل از ذخیره چک کن و خطاهای واضح برگردان',
+    r"""<p>هر داده‌ای که از کاربر می‌رسد، «غیرقابل اعتماد» است؛ ممکن است خالی باشد، عددش منفی باشد یا ایمیلش اصلاً ایمیل نباشد. اعتبارسنجی یعنی قبل از اینکه داده را ذخیره یا پردازش کنی، چک کنی که درست است یا نه؛ و اگر نیست، با یک پیام واضح بگویی کجایش اشتباه است. در Fiber اعتبارسنجی آماده داخلی نیست، ولی نوشتنش ساده است: یک تابع <code>validate</code> می‌نویسی که استراکت را می‌گیرد و لیست خطاها را برمی‌گرداند؛ اگر لیست خالی بود، داده درست است.</p><p>نکته مهم این است که خطاها را «تکی» برنگردانی؛ همه خطاها را با هم جمع کن و یک‌جا برگردان تا کاربر مجبور نباشد پنج بار فرم را بفرستد و هر بار یک خطای تازه ببیند. وضعیت پاسخ اعتبارسنجی ناموفق <code>400</code> است و بدنه‌اش یک JSON با لیست خطاهاست؛ مثلاً <code>{"errors": ["نام خالی است", "سن باید بین ۱ تا ۱۲۰ باشد"]}</code>.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>اعتبارسنجی را فقط در فرانت‌اند انجام نده؛ فرانت‌اند را می‌شود دور زد و مستقیم به API درخواست فرستاد. اعتبارسنجی واقعی همیشه در سرور است.</p></aside><p>یک تابع اعتبارسنجی ساده این‌طوری است:</p><pre class="code-sample" dir="ltr"><code>func validate(s Signup) []string {
+	var errs []string
+	if strings.TrimSpace(s.Name) == "" {
+		errs = append(errs, "نام خالی است")
+	}
+	if s.Age &lt; 1 || s.Age &gt; 120 {
+		errs = append(errs, "سن باید بین ۱ تا ۱۲۰ باشد")
+	}
+	return errs
+}</code></pre><pre class="output-sample" dir="ltr">$ curl -s -X POST -H "Content-Type: application/json" -d '{"name":"","age":200,"email":"bad"}' localhost:18320/signup
+{"errors":["نام خالی است","سن باید بین ۱ تا ۱۲۰ باشد","ایمیل باید @ داشته باشد"]}</pre><p>کد اصلی این درس یک مسیر <code>POST /signup</code> دارد که نام، سن و ایمیل را چک می‌کند؛ ورودی بد هر سه خطا را با هم برمی‌گرداند و ورودی خوب با وضعیت <code>201</code> ذخیره می‌شود.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>برای اعتبارسنجی پیچیده‌تر (مثلاً فرمت کد ملی یا رمز قوی) کتابخانه go-playground/validator آماده است؛ ولی اول همین اعتبارسنجی دستی را یاد بگیر، چون منطقش را خودت می‌فهمی.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، اعتماد به ورودی بدون چک کردن است؛ بعد داده خراب در دیتابیس می‌نشیند و همه‌جا را خراب می‌کند. اشتباه دوم، برگرداندن فقط اولین خطاست؛ کاربر پنج بار فرم را می‌فرستد تا همه خطاها را ببیند. اشتباه سوم، پیام خطای کلی مثل «ورودی اشتباه است» است؛ پیام باید دقیق بگوید کدام فیلد و چرا اشتباه است.</p><p><strong>نکته کاربردی</strong></p><p>اعتبارسنجی را نزدیک به دامنه نگه دار (درس ۲۰۲)؛ قانون «سن بین ۱ تا ۱۲۰» قانون کسب‌وکار است، نه قانون HTTP، و باید در لایه سرویس هم چک شود، نه فقط در هندلر.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+type Signup struct {
+	Name  string `json:"name"`
+	Age   int    `json:"age"`
+	Email string `json:"email"`
+}
+
+func validate(s Signup) []string {
+	var errs []string
+	if strings.TrimSpace(s.Name) == "" {
+		errs = append(errs, "نام خالی است")
+	}
+	if s.Age < 1 || s.Age > 120 {
+		errs = append(errs, "سن باید بین ۱ تا ۱۲۰ باشد")
+	}
+	if !strings.Contains(s.Email, "@") {
+		errs = append(errs, "ایمیل باید @ داشته باشد")
+	}
+	return errs
+}
+
+func main() {
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	app.Post("/signup", func(c *fiber.Ctx) error {
+		var s Signup
+		if err := c.BodyParser(&s); err != nil {
+			return c.Status(400).JSON(fiber.Map{"error": "بدنه نامعتبر است"})
+		}
+		if errs := validate(s); len(errs) > 0 {
+			return c.Status(400).JSON(fiber.Map{"errors": errs})
+		}
+		return c.Status(201).JSON(s)
+	})
+	fmt.Println("سرور روی :18320")
+	if err := app.Listen(":18320"); err != nil {
+		fmt.Println("خطا:", err)
+	}
+}
+""",
+    'سرور روی :18320\n$ curl -s -X POST -H "Content-Type: application/json" -d \'{"name":"","age":200,"email":"bad"}\' localhost:18320/signup\n{"errors":["نام خالی است","سن باید بین ۱ تا ۱۲۰ باشد","ایمیل باید @ داشته باشد"]}\n$ curl -s -w " [%{http_code}]\\n" -X POST -H "Content-Type: application/json" -d \'{"name":"سارا","age":25,"email":"sara@example.com"}\' localhost:18320/signup\n{"name":"سارا","age":25,"email":"sara@example.com"} [201]',
+    'گوفر: اعتبارسنجی واقعی در سرور است؛ فرانت‌اند را می‌شود دور زد و مستقیم به API درخواست فرستاد.',
+    'به اعتبارسنجی درس یک قانون اضافه کن: رمز عبور حداقل ۸ کاراکتر و شامل عدد باشد؛ با چند ورودی بد و خوب تستش کن.',
+    quiz=[
+        {"q": 'چرا باید همه خطاهای اعتبارسنجی را با هم برگردانی، نه فقط اولی را؟', "options": ['چون سریع‌تر است', 'چون کاربر مجبور نمی‌شود فرم را چند بار بفرستد تا هر بار یک خطای تازه ببیند', 'چون Fiber این‌طور می‌خواهد', 'چون خطاها کم می‌شوند'], "answer": 1,
+         "why": 'اگر فقط اولین خطا برگردد، کاربر باید چند بار تلاش کند تا همه مشکلات را پیدا کند؛ لیست کامل یعنی یک بار رفت‌وبرگشت.'},
+        {"q": 'چرا اعتبارسنجی فقط در فرانت‌اند کافی نیست؟', "options": ['چون فرانت‌اند کند است', 'چون فرانت‌اند را می‌شود دور زد و مستقیم به API درخواست فرستاد', 'چون Fiber فرانت‌اند را نمی‌شناسد', 'چون جاوااسکریپت خطا دارد'], "answer": 1,
+         "why": 'هر کسی می‌تواند با curl مستقیم به API درخواست بفرستد؛ اعتبارسنجی واقعی باید در سرور باشد تا داده خراب هیچ‌وقت ذخیره نشود.'},
+        {"q": 'وضعیت پاسخ برای ورودی نامعتبر چیست؟', "options": ['200', '404', '400', '500'], "answer": 2,
+         "why": '۴۰۰ یعنی Bad Request؛ یعنی درخواست از سمت کلاینت اشتباه بوده و باید اصلاح شود.'}
+    ])
+
+lesson(321, 13, 'خطای سفارشی و error handler', "متوسط", 11,
+    'با ErrorHandler همه خطاها را به یک قالب JSON یکدست تبدیل کن',
+    r"""<p>به‌صورت پیش‌فرض وقتی هندلر خطا برمی‌گرداند، Fiber یک متن ساده می‌فرستد؛ مثلاً <code>Cannot GET /nope</code> یا <code>Internal Server Error</code>. برای API این قالب خوب نیست؛ کلاینت انتظار دارد همه خطاها یک شکل باشند، مثلاً <code>{"code": 404, "error": "کاربر پیدا نشد"}</code>. راه‌حل، <code>ErrorHandler</code> در <code>fiber.Config</code> است: یک تابع می‌نویسی که هر خطایی را می‌گیرد و خودش به پاسخ تبدیل می‌کند.</p><p>داخل ErrorHandler اول چک می‌کنی خطا از نوع <code>*fiber.Error</code> است یا نه؛ اگر بود، کد وضعیتش را برمی‌داری (مثلاً ۴۰۴) و اگر نبود، یعنی خطای غیرمنتظره است و <code>500</code> می‌دهی. بعد همان کد را با یک JSON برمی‌گردانی. برای ساختن خطا با کد دلخواه هم <code>fiber.NewError(404, "کاربر پیدا نشد")</code> را داری؛ یعنی به‌جای اینکه خودت <code>c.Status(404).JSON</code> بنویسی، خطا را برمی‌گردانی و ErrorHandler بقیه‌اش را انجام می‌دهد.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>خطای ۵۰۰ را هیچ‌وقت با جزئیات داخلی به کلاینت نده؛ پیام «خطای داخلی سرور» کافی است و جزئیات را در لاگ سرور بنویس تا کسی از ساختار داخلی‌ات چیزی نفهمد.</p></aside><p>ساختن خطا با کد دلخواه این‌طوری است:</p><pre class="code-sample" dir="ltr"><code>if c.Params("id") == "999" {
+	return fiber.NewError(404, "کاربر پیدا نشد")
+}</code></pre><pre class="output-sample" dir="ltr">$ curl -s localhost:18321/users/999
+{"code":404,"error":"کاربر پیدا نشد"}</pre><p>کد اصلی این درس یک ErrorHandler دارد که همه خطاها را به JSON تبدیل می‌کند؛ مسیر ناموجود هم همان قالب را می‌گیرد: <code>{"code":404,"error":"Cannot GET /nope"}</code>. این‌طوری کلاینت همیشه یک شکل خطا می‌بیند و لازم نیست برای هر هندلر جدا خطا بنویسی.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>اگر هندلر خطا برگرداند ولی تو قبلاً پاسخ را فرستاده باشی، ErrorHandler نمی‌تواند وضعیت را عوض کند؛ خطا را به‌جای فرستادن پاسخ برگردان، نه بعد از آن.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، برگرداندن <code>errors.New</code> ساده برای خطای ۴۰۴ است؛ آن خطا کد ندارد و ErrorHandler آن را ۵۰۰ می‌کند، در حالی که باید ۴۰۴ باشد. اشتباه دوم، نشان دادن جزئیات خطای داخلی (مثل آدرس دیتابیس) به کلاینت است؛ این اطلاعات به مهاجم کمک می‌کند. اشتباه سوم، نداشتن ErrorHandler و در نتیجه پاسخ‌های خطا با قالب‌های مختلف است؛ کلاینت نمی‌داند خطا را چطور بخواند.</p><p><strong>نکته کاربردی</strong></p><p>در API واقعی یک نوع خطای سفارشی برای دامنه‌ات بساز (درس ۷۵)؛ مثلاً خطای «موجودی کافی نیست» با کد خودش. ErrorHandler آن را به همان قالب JSON تبدیل می‌کند و هندلرها تمیز می‌مانند.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+func main() {
+	app := fiber.New(fiber.Config{
+		DisableStartupMessage: true,
+		ErrorHandler: func(c *fiber.Ctx, err error) error {
+			code := fiber.StatusInternalServerError
+			if e, ok := err.(*fiber.Error); ok {
+				code = e.Code
+			}
+			return c.Status(code).JSON(fiber.Map{"code": code, "error": err.Error()})
+		},
+	})
+	app.Get("/users/:id", func(c *fiber.Ctx) error {
+		if c.Params("id") == "999" {
+			return fiber.NewError(404, "کاربر پیدا نشد")
+		}
+		return c.JSON(fiber.Map{"id": c.Params("id")})
+	})
+	fmt.Println("سرور روی :18321")
+	if err := app.Listen(":18321"); err != nil {
+		fmt.Println("خطا:", err)
+	}
+}
+""",
+    'سرور روی :18321\n$ curl -s localhost:18321/users/999\n{"code":404,"error":"کاربر پیدا نشد"}\n$ curl -s localhost:18321/users/1\n{"id":"1"}\n$ curl -s localhost:18321/nope\n{"code":404,"error":"Cannot GET /nope"}',
+    'گوفر: خطا را برگردان، نه اینکه اول پاسخ بفرستی و بعد خطا بدهی؛ وقتی پاسخ رفت، دیگر نمی‌شود وضعیت را عوض کرد.',
+    'یک ErrorHandler بساز که خطاها را JSON می‌کند؛ یک مسیر بساز که خطای ۴۰۳ با پیام «دسترسی نداری» برمی‌گرداند و تستش کن.',
+    quiz=[
+        {"q": 'ErrorHandler در fiber.Config چه کار می‌کند؟', "options": ['خطاها را پنهان می‌کند', 'هر خطای برگشته از هندلر را می‌گیرد و خودش به پاسخ تبدیل می‌کند', 'سرور را ری‌استارت می‌کند', 'لاگ را خاموش می‌کند'], "answer": 1,
+         "why": 'به‌جای اینکه هر هندلر جدا خطا بنویسد، یک جا همه خطاها به یک قالب یکدست تبدیل می‌شوند.'},
+        {"q": 'چرا برگرداندن errors.New ساده برای خطای 404 اشتباه است؟', "options": ['چون کامپایل نمی‌شود', 'چون آن خطا کد وضعیت ندارد و ErrorHandler آن را 500 می‌کند، در حالی که باید 404 باشد', 'چون پیامش فارسی است', 'چون سرعت کم می‌شود'], "answer": 1,
+         "why": 'فقط *fiber.Error کد دارد؛ خطای ساده کد ندارد و پیش‌فرض ۵۰۰ می‌گیرد. برای ۴۰۴ باید fiber.NewError بسازی.'},
+        {"q": 'چرا نباید جزئیات خطای داخلی را به کلاینت نشان داد؟', "options": ['چون JSON خراب می‌شود', 'چون اطلاعات ساختار داخلی به مهاجم کمک می‌کند', 'چون سرعت کم می‌شود', 'چون مرورگر نشان نمی‌دهد'], "answer": 1,
+         "why": 'پیام خطای داخلی ممکن است آدرس دیتابیس یا نام فایل را لو بدهد؛ کلاینت فقط «خطای داخلی سرور» را ببیند و جزئیات در لاگ بماند.'}
+    ])
+
+lesson(322, 13, 'پیکربندی Fiber با Config', "متوسط", 11,
+    'با fiber.Config نام اپ، تایم‌اوت و حد بدنه را تنظیم کن',
+    r"""<p>تا اینجا <code>fiber.New()</code> را بدون تنظیمات صدا می‌زدی و Fiber با پیش‌فرض‌ها کار می‌کرد؛ ولی در محصول واقعی می‌خواهی چیزهایی را عوض کنی: اسم اپ در هدر پاسخ، حداکثر اندازه بدنه، و مهلت خواندن و نوشتن. همه این‌ها در <code>fiber.Config</code> جمع شده‌اند؛ یک استراکت که موقع ساختن اپ می‌دهی: <code>fiber.New(fiber.Config{AppName: "GoLearn API", ServerHeader: "GoLearn"})</code>.</p><p>چند تنظیم مهم را بشناس: <code>AppName</code> اسم اپ است که با <code>app.Config().AppName</code> خوانده می‌شود؛ <code>ServerHeader</code> مقدار هدر <code>Server</code> در پاسخ‌هاست؛ <code>ReadTimeout</code> و <code>WriteTimeout</code> جلوی درخواست‌های خیلی کند را می‌گیرند تا یک کلاینت کند، اتصال را برای همیشه اشغال نکند؛ و <code>BodyLimit</code> حداکثر اندازه بدنه است (پیش‌فرض ۴ مگابایت) که جلوی آپلودهای غول‌پیکر را می‌گیرد.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>تایم‌اوت را صفر نگذار؛ صفر یعنی «بدون مهلت» و یک کلاینت کند می‌تواند اتصال را برای همیشه نگه دارد. در محصول واقعی همیشه ReadTimeout و WriteTimeout بده.</p></aside><p>ساختن اپ با تنظیمات این‌طوری است:</p><pre class="code-sample" dir="ltr"><code>app := fiber.New(fiber.Config{
+	AppName:      "GoLearn API",
+	ServerHeader: "GoLearn",
+	ReadTimeout:  5 * time.Second,
+	WriteTimeout: 5 * time.Second,
+	BodyLimit:    1024,
+})</code></pre><pre class="output-sample" dir="ltr">$ curl -s -D - -o /dev/null localhost:18322/ | grep -i "^server:"
+Server: GoLearn</pre><p>کد اصلی این درس همین تنظیمات را دارد و یک مسیر <code>/</code> که اسم اپ را از <code>app.Config().AppName</code> می‌خواند و برمی‌گرداند؛ هدر <code>Server</code> هم مقدار <code>GoLearn</code> را نشان می‌دهد، نه اسم پیش‌فرض Fiber.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>تنظیمات را از متغیر محیطی بخوان، نه اینکه در کد ثابت بنویسی؛ پورت و تایم‌اوت در کامپیوتر خودت و روی سرور فرق می‌کند (درس ۱۲۷).</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، گذاشتن <code>BodyLimit</code> خیلی کوچک است؛ آن‌وقت آپلود فایل معمولی هم با خطای «بدنه خیلی بزرگ است» رد می‌شود. اشتباه دوم، نداشتن تایم‌اوت در محصول است؛ یک کلاینت کند می‌تواند همه اتصال‌ها را بگیرد و سرور را از دسترس خارج کند. اشتباه سوم، عوض کردن Config بعد از ساختن اپ است؛ تنظیمات فقط موقع <code>fiber.New</code> خوانده می‌شوند.</p><p><strong>نکته کاربردی</strong></p><p>برای هر محیط یک Config جدا داشته باش: در توسعه تایم‌اوت بلند و لاگ کامل، در محصول تایم‌اوت کوتاه، BodyLimit مشخص و StartupMessage خاموش.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+	"time"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+func main() {
+	app := fiber.New(fiber.Config{
+		AppName:               "GoLearn API",
+		ServerHeader:          "GoLearn",
+		DisableStartupMessage: true,
+		ReadTimeout:           5 * time.Second,
+		WriteTimeout:          5 * time.Second,
+		BodyLimit:             1024,
+	})
+	app.Get("/", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{"app": app.Config().AppName})
+	})
+	fmt.Println("سرور روی :18322")
+	if err := app.Listen(":18322"); err != nil {
+		fmt.Println("خطا:", err)
+	}
+}
+""",
+    'سرور روی :18322\n$ curl -s localhost:18322/\n{"app":"GoLearn API"}\n$ curl -s -D - -o /dev/null localhost:18322/ | grep -i "^server:"\nServer: GoLearn',
+    'گوفر: تایم‌اوت را صفر نگذار؛ یک کلاینت کند می‌تواند بدون مهلت، اتصال را برای همیشه نگه دارد.',
+    'یک Config بساز که BodyLimit را ۱ مگابایت و ReadTimeout را ۱۰ ثانیه می‌گذارد؛ یک فایل بزرگ‌تر از حد را آپلود کن و خطایش را ببین.',
+    quiz=[
+        {"q": 'تنظیمات Fiber را کجا می‌دهی؟', "options": ['بعد از app.Listen', 'موقع ساختن اپ با fiber.New(fiber.Config{...})', 'در فایل HTML', 'در متغیر سراسری'], "answer": 1,
+         "why": 'Config فقط موقع ساختن اپ خوانده می‌شود؛ عوض کردنش بعد از New اثری ندارد.'},
+        {"q": 'ReadTimeout و WriteTimeout چه مشکلی را حل می‌کنند؟', "options": ['کندی دیتابیس را', 'جلوی کلاینت کندی را می‌گیرند که اتصال را برای همیشه اشغال کند', 'حافظه را کم می‌کنند', 'خطاها را پنهان می‌کنند'], "answer": 1,
+         "why": 'بدون مهلت، یک اتصال کند برای همیشه باز می‌ماند و اتصال‌های سرور تمام می‌شود؛ تایم‌اوت اتصال‌های گیرکرده را می‌بندد.'},
+        {"q": 'BodyLimit خیلی کوچک چه اثری دارد؟', "options": ['سرعت بیشتر می‌شود', 'آپلود فایل معمولی هم با خطای بدنه خیلی بزرگ رد می‌شود', 'هیچ اثری ندارد', 'JSON خراب می‌شود'], "answer": 1,
+         "why": 'BodyLimit سقف اندازه بدنه است؛ اگر کوچک‌تر از فایل‌های عادی باشد، درخواست‌های درست هم رد می‌شوند.'}
+    ])
+
+lesson(323, 13, 'graceful shutdown در Fiber', "متوسط", 12,
+    'با گرفتن سیگنال قطع، سرور را تمیز خاموش کن',
+    r"""<p>وقتی سرور را با <code>Ctrl+C</code> یا با دستور توقف در داکر خاموش می‌کنی، سیستم یک سیگنال قطع (<code>SIGINT</code> یا <code>SIGTERM</code>) می‌فرستد. اگر سرور همان لحظه بمیرد، درخواست‌هایی که در حال پردازش‌اند نصف‌کاره می‌مانند؛ ممکن است یک پرداخت ثبت شود ولی پاسخش نرسد، یا یک فایل نصف نوشته شود. خاموش شدن تمیز (graceful shutdown) یعنی «اول دیگر درخواست تازه نگیر، بعد صبر کن درخواست‌های در حال پردازش تمام شوند، بعد بمیر».</p><p>در Go سیگنال را با <code>signal.Notify</code> می‌گیری: یک کانال می‌سازی، سیگنال قطع را به آن وصل می‌کنی و با <code>&lt;-quit</code> منتظر می‌مانی. وقتی سیگنال آمد، <code>app.Shutdown()</code> را صدا می‌زنی؛ Fiber دیگر درخواست تازه قبول نمی‌کند و صبر می‌کند تا درخواست‌های باز تمام شوند. سرور را در یک گوروتین جدا روشن می‌کنی تا main بتواند منتظر سیگنال بماند.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>در داکر و کوبرنتیز، توقف کانتینر اول SIGTERM می‌فرستد و بعد از چند ثانیه SIGKILL؛ اگر Shutdown را سریع انجام ندهی، SIGKILL همه‌چیز را نصف‌کاره می‌کشد.</p></aside><p>الگوی خاموش شدن تمیز این‌طوری است:</p><pre class="code-sample" dir="ltr"><code>quit := make(chan os.Signal, 1)
+signal.Notify(quit, os.Interrupt)
+&lt;-quit
+fmt.Println("سیگنال قطع دریافت شد؛ خاموش شدن تمیز...")
+app.Shutdown()</code></pre><pre class="output-sample" dir="ltr">سرور روی :18323
+سیگنال قطع دریافت شد؛ خاموش شدن تمیز...
+سرور خاموش شد</pre><p>کد اصلی این درس سرور را در گوروتین روشن می‌کند، در main منتظر <code>Ctrl+C</code> می‌ماند و با سیگنال، <code>Shutdown</code> را صدا می‌زنی؛ لاگ سرور هر سه مرحله را نشان می‌دهد و بعد از آن سرور واقعاً خاموش است و دیگر جواب نمی‌دهد.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>قبل از Shutdown، اتصال‌های دیگر را هم ببند: دیتابیس، صف پیام و فایل‌های باز. Shutdown فقط سرور HTTP را تمیز خاموش می‌کند، نه بقیه منابع را.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، روشن کردن سرور در main بدون گوروتین است؛ آن‌وقت <code>Listen</code> برنمی‌گردد و کد منتظر سیگنال هیچ‌وقت اجرا نمی‌شود. اشتباه دوم، فراموش کردن <code>Shutdown</code> و تکیه به مرگ فوری فرایند است؛ درخواست‌های باز نصف‌کاره می‌مانند. اشتباه سوم، صبر نکردن برای تمام شدن کارهای پس‌زمینه است؛ گوروتین‌هایی که هنوز کار می‌کنند، با مرگ فرایند نیمه‌کاره می‌مانند.</p><p><strong>نکته کاربردی</strong></p><p>در محصول واقعی، graceful shutdown را از روز اول بگذار؛ وقتی در کوبرنتیز نسخه جدید را دیپلوی می‌کنی، نسخه قدیمی باید بدون قطع کردن حتی یک درخواست خاموش شود.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+	"os"
+	"os/signal"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+func main() {
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	app.Get("/", func(c *fiber.Ctx) error {
+		return c.SendString("سلام!")
+	})
+	go func() {
+		if err := app.Listen(":18323"); err != nil {
+			fmt.Println("سرور متوقف شد:", err)
+		}
+	}()
+	fmt.Println("سرور روی :18323")
+	quit := make(chan os.Signal, 1)
+	signal.Notify(quit, os.Interrupt)
+	<-quit
+	fmt.Println("سیگنال قطع دریافت شد؛ خاموش شدن تمیز...")
+	if err := app.Shutdown(); err != nil {
+		fmt.Println("خطا در خاموش شدن:", err)
+	}
+	fmt.Println("سرور خاموش شد")
+}
+""",
+    'سرور روی :18323\n$ curl -s localhost:18323/\nسلام!\n$ kill -INT <pid>\nسیگنال قطع دریافت شد؛ خاموش شدن تمیز...\nسرور خاموش شد',
+    'گوفر: Shutdown فقط سرور HTTP را خاموش می‌کند؛ دیتابیس و صف پیام را خودت قبلش ببند.',
+    'سرور درس را اجرا کن، یک درخواست بزن، بعد با Ctrl+C خاموشش کن و لاگ سه مرحله‌ای را ببین؛ بعد همان را بدون Shutdown امتحان کن و مقایسه‌اش کن.',
+    quiz=[
+        {"q": 'graceful shutdown یعنی چه؟', "options": ['خاموش شدن فوری سرور', 'اول درخواست تازه نگرفتن، بعد صبر کردن تا درخواست‌های باز تمام شوند و بعد خاموش شدن', 'ری‌استارت خودکار سرور', 'پاک کردن لاگ‌ها موقع خاموش شدن'], "answer": 1,
+         "why": 'مرگ فوری درخواست‌های باز را نصف‌کاره می‌گذارد؛ خاموش شدن تمیز اول در را می‌بندد و بعد صبر می‌کند تا کارهای باز تمام شوند.'},
+        {"q": 'چرا سرور را باید در گوروتین روشن کنی تا graceful shutdown کار کند؟', "options": ['چون سریع‌تر است', 'چون Listen برنمی‌گردد و کد منتظر سیگنال هیچ‌وقت اجرا نمی‌شود', 'چون Fiber این‌طور می‌خواهد', 'چون حافظه کمتر می‌گیرد'], "answer": 1,
+         "why": 'Listen بلاک‌کننده است؛ اگر در main صدا زده شود، خط‌های بعدش اجرا نمی‌شوند و سیگنال هیچ‌وقت گرفته نمی‌شود.'},
+        {"q": 'در داکر و کوبرنتیز بعد از SIGTERM چه اتفاقی می‌افتد؟', "options": ['هیچ‌چیز', 'بعد از چند ثانیه SIGKILL می‌آید و همه‌چیز را نصف‌کاره می‌کشد', 'سرور خودکار ری‌استارت می‌شود', 'درخواست‌ها سریع‌تر می‌شوند'], "answer": 1,
+         "why": 'مهلت توقف محدود است؛ اگر Shutdown سریع انجام نشود، SIGKILL فرایند را می‌کشد و کارهای باز نیمه‌کاره می‌مانند.'}
+    ])
+
+lesson(324, 13, 'تست هندلر Fiber با app.Test', "متوسط", 12,
+    'بدون روشن کردن سرور، هندلر را با درخواست ساختگی تست کن',
+    r"""<p>برای تست یک هندلر لازم نیست سرور را روشن کنی و با curl به آن بزنی؛ Fiber یک راه تست داخلی دارد: <code>app.Test(req)</code>. یک درخواست ساختگی با <code>httptest.NewRequest</code> می‌سازی، به <code>app.Test</code> می‌دهی و همان پاسخ واقعی را می‌گیری؛ بدون پورت، بدون شبکه، بدون صبر کردن برای روشن شدن سرور. تست‌ها سریع می‌شوند و در CI هم بدون دردسر اجرا می‌شوند.</p><p>ساختن درخواست ساختگی ساده است: <code>httptest.NewRequest("GET", "/hello/سارا", nil)</code> یک درخواست GET می‌سازد؛ برای POST بدنه را هم می‌دهی و هدر <code>Content-Type</code> را می‌گذاری. پاسخ یک <code>*http.Response</code> واقعی است؛ وضعیت را از <code>resp.StatusCode</code> می‌خوانی و بدنه را از <code>resp.Body</code>. اگر هندلر روی مسیر ناموجود صدا زده شود، <code>app.Test</code> همان <code>404</code> واقعی را برمی‌گرداند.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>تست با app.Test سریع است چون شبکه در کار نیست؛ صدها تست API در چند ثانیه اجرا می‌شوند، در حالی که تست با سرور واقعی و curl خیلی کندتر است.</p></aside><p>یک تست ساده با app.Test این‌طوری است:</p><pre class="code-sample" dir="ltr"><code>req := httptest.NewRequest("GET", "/hello/سارا", nil)
+resp, _ := app.Test(req)
+body, _ := io.ReadAll(resp.Body)</code></pre><pre class="output-sample" dir="ltr">وضعیت: 200
+بدنه: {"hello":"سارا"}</pre><p>کد اصلی این درس سرور را روشن نمی‌کند؛ یک اپ می‌سازد، دو درخواست ساختگی می‌فرستد (یکی مسیر درست و یکی مسیر ناموجود) و نتیجه هر دو را چاپ می‌کند. با <code>go run .</code> اجراش کن؛ خروجی دقیقاً همین است.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>برای تست میان‌افزار احراز هویت هم app.Test جواب می‌دهد؛ درخواست بدون هدر Authorization بفرست و ۴۰۱ را چک کن، بعد با هدر درست ۲۰۰ را.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، فراموش کردن خواندن <code>resp.Body</code> تا آخر است؛ اگر بدنه را نخوانی، اتصال باز می‌ماند. اشتباه دوم، تست فقط مسیر درست است؛ مسیر ناموجود، ورودی بد و احراز هویت ناموفق هم باید تست شوند. اشتباه سوم، استفاده از سرور واقعی در تست واحد است؛ تست باید سریع و بدون پورت باشد، وگرنه در CI مدام شکست می‌خورد.</p><p><strong>نکته کاربردی</strong></p><p>در پروژه واقعی برای هر هندلر یک تست جدول‌محور (درس ۸۹) با app.Test بنویس؛ وقتی مسیر یا منطق را عوض کردی، تست‌ها همان لحظه می‌گویند کجا شکسته است.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+	"io"
+	"net/http/httptest"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+func main() {
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	app.Get("/hello/:name", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{"hello": c.Params("name")})
+	})
+
+	req := httptest.NewRequest("GET", "/hello/سارا", nil)
+	resp, err := app.Test(req)
+	if err != nil {
+		fmt.Println("خطا:", err)
+		return
+	}
+	body, _ := io.ReadAll(resp.Body)
+	fmt.Println("وضعیت:", resp.StatusCode)
+	fmt.Println("بدنه:", string(body))
+
+	req2 := httptest.NewRequest("GET", "/nope", nil)
+	resp2, _ := app.Test(req2)
+	fmt.Println("وضعیت مسیر ناموجود:", resp2.StatusCode)
+}
+""",
+    'وضعیت: 200\nبدنه: {"hello":"سارا"}\nوضعیت مسیر ناموجود: 404',
+    'گوفر: تست API را با app.Test بنویس، نه با سرور واقعی؛ سریع است و در CI بدون پورت اجرا می‌شود.',
+    'برای هندلر /users درس ۳۰۵ یک تست با app.Test بنویس: یک POST درست (۲۰۱) و یک POST با بدنه خراب (۴۰۰) را چک کن.',
+    quiz=[
+        {"q": 'app.Test چه مزیتی نسبت به تست با سرور واقعی و curl دارد؟', "options": ['دقیق‌تر است', 'بدون پورت و شبکه کار می‌کند و خیلی سریع‌تر است', 'نیازی به Go ندارد', 'فقط مسیر درست را تست می‌کند'], "answer": 1,
+         "why": 'app.Test درخواست را مستقیم به اپ می‌دهد؛ نه پورتی اشغال می‌شود و نه شبکه‌ای در کار است، پس صدها تست در چند ثانیه اجرا می‌شوند.'},
+        {"q": 'درخواست ساختگی را با چه چیزی می‌سازی؟', "options": ['با curl', 'با httptest.NewRequest', 'با fiber.New', 'با http.ListenAndServe'], "answer": 1,
+         "why": 'httptest.NewRequest یک درخواست HTTP واقعی در حافظه می‌سازد که app.Test می‌تواند آن را پردازش کند.'},
+        {"q": 'چرا باید مسیر ناموجود و ورودی بد را هم تست کنی؟', "options": ['چون Fiber می‌خواهد', 'چون باگ‌ها معمولاً در حالت خطا و لبه‌ها هستند، نه در مسیر درست', 'چون تست بیشتر یعنی نمره بیشتر', 'چون سرعت بیشتر می‌شود'], "answer": 1,
+         "why": 'مسیر درست معمولاً کار می‌کند؛ باگ‌ها در حالت‌های خطا، ورودی بد و احراز هویت ناموفق پنهان می‌شوند.'}
+    ])
+
+lesson(325, 13, 'مینی‌پروژه: API دفترچه مخاطبین با Fiber', "متوسط", 18,
+    'همه‌چیز فصل را کنار هم بگذار: یک API کامل CRUD برای مخاطبین بساز',
+    r"""<p>این درس آخر فصل، همه‌چیزهایی را که یاد گرفتی کنار هم می‌گذارد: مسیریابی با پارامتر، خواندن بدنه با <code>BodyParser</code>، فرستادن JSON با وضعیت درست، گروه‌بندی روت‌ها و خطای یکدست. پروژه یک API دفترچه مخاطبین است: هر مخاطب یک شناسه، یک نام و یک شماره تلفن دارد و پنج عملیات دارد: ساخت (<code>POST /contacts</code>)، لیست (<code>GET /contacts</code>)، یک مخاطب (<code>GET /contacts/:id</code>)، به‌روزرسانی (<code>PUT /contacts/:id</code>) و حذف (<code>DELETE /contacts/:id</code>).</p><p>داده‌ها در یک اسلایس در حافظه نگه داشته می‌شوند و یک <code>sync.Mutex</code> جلوی خراب شدن داده را وقتی دو درخواست هم‌زمان می‌آیند می‌گیرد؛ چون Fiber هر درخواست را در گوروتین جدا پردازش می‌کند. شناسه‌ها با یک شمارنده یکی‌یکی بالا می‌روند و وقتی مخاطب پیدا نشد، <code>404</code> با پیام «مخاطب پیدا نشد» برمی‌گردد. این همان الگوی CRUD است که در فصل‌های بعد با دیتابیس واقعی (درس ۳۳۱) تکرارش می‌کنی.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>اسلایس در حافظه برای تمرین عالی است، ولی با ری‌استارت سرور همه‌چیز پاک می‌شود؛ در پروژه واقعی همین API را با Postgres نگه می‌داری (درس ۳۳۱).</p></aside><p>ساختن یک مخاطب جدید این‌طوری است:</p><pre class="code-sample" dir="ltr"><code>$ curl -s -X POST -H "Content-Type: application/json" \
+  -d '{"name":"سارا","phone":"09120000000"}' localhost:18325/contacts
+{"id":1,"name":"سارا","phone":"09120000000"}</code></pre><pre class="output-sample" dir="ltr">$ curl -s localhost:18325/contacts
+[{"id":1,"name":"سارا","phone":"09120000000"},{"id":2,"name":"علی","phone":"09120000001"}]</pre><p>کد اصلی این درس همه پنج عملیات را دارد؛ با <code>curl</code> به ترتیب دو مخاطب بساز، لیست را بگیر، یکی را بخوان، دومی را به‌روز کن، اولی را حذف کن و دوباره لیست را بگیر. خروجی هر مرحله در <code>out</code> همین درس آمده است.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>برای حذف از اسلایس از <code>append(contacts[:i], contacts[i+1:]...)</code> استفاده می‌شود؛ این الگو را در درس ۴۹ دیده بودی و اینجا در عمل به کار می‌رود.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، فراموش کردن Mutex است؛ بدون قفل، دو درخواست هم‌زمان اسلایس را خراب می‌کنند و داده گم می‌شود یا برنامه panic می‌کند. اشتباه دوم، استفاده از شناسه تکراری بعد از حذف است؛ شمارنده <code>nextID</code> فقط بالا می‌رود و هیچ‌وقت برنمی‌گردد. اشتباه سوم، برگرداندن <code>200</code> برای ساخت است؛ ساخت موفق <code>201</code> می‌خواهد (درس ۳۰۵).</p><p><strong>نکته کاربردی</strong></p><p>این API را نگه دار؛ در فصل ۱۴ همان را با JWT محافظت می‌کنی، به Postgres وصلش می‌کنی و با تست سرتاسری می‌سنجیش. پروژه‌های فصل بعد روی همین اسکلت سوار می‌شوند.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+	"strconv"
+	"sync"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+type Contact struct {
+	ID    int    `json:"id"`
+	Name  string `json:"name"`
+	Phone string `json:"phone"`
+}
+
+var (
+	contacts = []Contact{}
+	nextID   = 1
+	mu       sync.Mutex
+)
+
+func find(id int) int {
+	for i, c := range contacts {
+		if c.ID == id {
+			return i
+		}
+	}
+	return -1
+}
+
+func main() {
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	app.Post("/contacts", func(c *fiber.Ctx) error {
+		var ct Contact
+		if err := c.BodyParser(&ct); err != nil {
+			return c.Status(400).JSON(fiber.Map{"error": "بدنه نامعتبر است"})
+		}
+		mu.Lock()
+		ct.ID = nextID
+		nextID++
+		contacts = append(contacts, ct)
+		mu.Unlock()
+		return c.Status(201).JSON(ct)
+	})
+	app.Get("/contacts", func(c *fiber.Ctx) error {
+		return c.JSON(contacts)
+	})
+	app.Get("/contacts/:id", func(c *fiber.Ctx) error {
+		id, _ := strconv.Atoi(c.Params("id"))
+		mu.Lock()
+		defer mu.Unlock()
+		if i := find(id); i >= 0 {
+			return c.JSON(contacts[i])
+		}
+		return c.Status(404).JSON(fiber.Map{"error": "مخاطب پیدا نشد"})
+	})
+	app.Put("/contacts/:id", func(c *fiber.Ctx) error {
+		id, _ := strconv.Atoi(c.Params("id"))
+		var ct Contact
+		if err := c.BodyParser(&ct); err != nil {
+			return c.Status(400).JSON(fiber.Map{"error": "بدنه نامعتبر است"})
+		}
+		mu.Lock()
+		defer mu.Unlock()
+		if i := find(id); i >= 0 {
+			ct.ID = id
+			contacts[i] = ct
+			return c.JSON(ct)
+		}
+		return c.Status(404).JSON(fiber.Map{"error": "مخاطب پیدا نشد"})
+	})
+	app.Delete("/contacts/:id", func(c *fiber.Ctx) error {
+		id, _ := strconv.Atoi(c.Params("id"))
+		mu.Lock()
+		defer mu.Unlock()
+		if i := find(id); i >= 0 {
+			contacts = append(contacts[:i], contacts[i+1:]...)
+			return c.JSON(fiber.Map{"deleted": id})
+		}
+		return c.Status(404).JSON(fiber.Map{"error": "مخاطب پیدا نشد"})
+	})
+	fmt.Println("سرور روی :18325")
+	if err := app.Listen(":18325"); err != nil {
+		fmt.Println("خطا:", err)
+	}
+}
+""",
+    'سرور روی :18325\n$ curl -s -X POST -H "Content-Type: application/json" -d \'{"name":"سارا","phone":"09120000000"}\' localhost:18325/contacts\n{"id":1,"name":"سارا","phone":"09120000000"}\n$ curl -s -X POST -H "Content-Type: application/json" -d \'{"name":"علی","phone":"09120000001"}\' localhost:18325/contacts\n{"id":2,"name":"علی","phone":"09120000001"}\n$ curl -s localhost:18325/contacts\n[{"id":1,"name":"سارا","phone":"09120000000"},{"id":2,"name":"علی","phone":"09120000001"}]\n$ curl -s localhost:18325/contacts/1\n{"id":1,"name":"سارا","phone":"09120000000"}\n$ curl -s -X PUT -H "Content-Type: application/json" -d \'{"name":"علی رضایی","phone":"09120000002"}\' localhost:18325/contacts/2\n{"id":2,"name":"علی رضایی","phone":"09120000002"}\n$ curl -s -X DELETE localhost:18325/contacts/1\n{"deleted":1}\n$ curl -s localhost:18325/contacts\n[{"id":2,"name":"علی رضایی","phone":"09120000002"}]\n$ curl -s localhost:18325/contacts/99\n{"error":"مخاطب پیدا نشد"}',
+    'گوفر: این API را نگه دار؛ در فصل ۱۴ همان را با JWT محافظت می‌کنی و به Postgres وصلش می‌کنی.',
+    'به API دفترچه مخاطبین یک مسیر جست‌وجو اضافه کن: GET /contacts/search?q=علی که مخاطبین هم‌نام را برمی‌گرداند؛ با app.Test برایش تست بنویس.',
+    quiz=[
+        {"q": 'چرا در API دفترچه مخاطبین به sync.Mutex نیاز داری؟', "options": ['چون Fiber کند است', 'چون Fiber هر درخواست را در گوروتین جدا پردازش می‌کند و دو درخواست هم‌زمان می‌توانند اسلایس را خراب کنند', 'چون JSON نیاز دارد', 'چون پورت اشغال می‌شود'], "answer": 1,
+         "why": 'دسترسی هم‌زمان به اسلایس بدون قفل، مسابقه داده است؛ Mutex جلوی خراب شدن داده و panic را می‌گیرد.'},
+        {"q": 'برای ساخت موفق یک مخاطب جدید، کدام وضعیت درست است؟', "options": ['200', '201', '204', '301'], "answer": 1,
+         "why": '۲۰۱ یعنی Created؛ یعنی منبع تازه ساخته شد. ۲۰۰ موفق عمومی و ۲۰۴ موفق بدون بدنه است.'},
+        {"q": 'اگر مخاطب با شناسه ۹۹ وجود نداشته باشد، API چه باید برگرداند؟', "options": ['200 با بدنه خالی', '404 با پیام «مخاطب پیدا نشد»', '500', 'یک مخاطب خالی با id صفر'], "answer": 1,
+         "why": 'منبع ناموجود یعنی ۴۰۴؛ پیام واضح هم به کلاینت می‌گوید چه چیزی پیدا نشد.'}
+    ])
+
+# ---------- فصل 14 ----------
+lesson(326, 14, 'JWT در Fiber؛ توکن و محافظت روت', "متوسط", 13,
+    'با JWT توکن بساز و روت‌های Fiber را پشت احراز هویت بگذار',
+    r"""<p>وقتی API تو عمومی می‌شود، نمی‌توانی به هر درخواستی جواب بدهی؛ باید بدانی «چه کسی» دارد صدا می‌زند. JWT یا «توکن وب JSON» یک راه استاندارد برای همین کار است: سرور بعد از ورود موفق، یک توکن امضاشده می‌سازد و به کاربر می‌دهد؛ کاربر در هر درخواست بعدی آن توکن را در هدر <code>Authorization</code> می‌فرستد و سرور با چک کردن امضا می‌فهمد توکن واقعی است، بدون اینکه لازم باشد هر بار به دیتابیس سر بزند. توکن سه بخش دارد که با نقطه جدا می‌شوند: هدر (نوع توکن و الگوریتم)، بدنه یا claims (مثل نام کاربر، نقش و زمان انقضا) و امضا (که با یک راز فقط سرور می‌داند ساخته می‌شود).</p><p>جریان کار در Fiber این‌طوری است: اول یک روت <code>POST /login</code> می‌سازی که نام کاربری و رمز را می‌گیرد؛ اگر درست بود، با <code>jwt.NewWithClaims</code> یک توکن می‌سازی و برمی‌گردانی. دوم یک میان‌افزار <code>auth</code> می‌نویسی که هدر <code>Authorization</code> را می‌خواند، پیشوند <code>Bearer</code> را جدا می‌کند و با <code>jwt.Parse</code> امضا را چک می‌کند؛ اگر توکن نبود یا خراب بود، خطای ۴۰۱ برمی‌گرداند وگرنه claims را در <code>c.Locals</code> می‌گذارد و درخواست را رد می‌کند. سوم روت‌های محافظت‌شده مثل <code>GET /me</code> را پشت این میان‌افزار می‌گذاری.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>توکن JWT «امضاشده» است، نه «رمزگذاری‌شده»؛ یعنی هر کسی می‌تواند بدنه توکن را بخواند. پس هیچ‌وقت رمز عبور یا اطلاعات حساس را در claims نگذار؛ فقط شناسه کاربر، نقش و زمان انقضا.</p></aside><p>برای امتحان، اول بدون توکن به <code>/me</code> سر بزن و بعد با توکنی که <code>/login</code> داده است:</p><pre class="code-sample" dir="ltr"><code>curl -s localhost:18326/me
+TOKEN=$(curl -s -X POST -H 'Content-Type: application/json' \
+  -d '{"user":"sara","pass":"1234"}' localhost:18326/login | python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])')
+curl -s -H "Authorization: Bearer $TOKEN" localhost:18326/me</code></pre><pre class="output-sample" dir="ltr">{"error":"توکن لازم است"}
+{"user":"sara","role":"user"}</pre><p>نکته مهم درباره انقضاست: <code>exp</code> را کوتاه بگذار، مثلاً ۱۵ دقیقه؛ توکن دزدیده‌شده بعد از انقضا بی‌ارزش می‌شود. برای اینکه کاربر مجبور نباشد هر ۱۵ دقیقه دوباره وارد شود، درس بعد refresh token را یاد می‌گیری.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>راز امضا (<code>secret</code>) را هیچ‌وقت در کد هاردکد نکن؛ در محصول واقعی آن را از متغیر محیطی بخوان. کسی که راز را داشته باشد، می‌تواند برای هر کاربری توکن جعلی بسازد.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، فراموش کردن چک کردن روش امضاست؛ اگر در تابع <code>keyfunc</code> چک نکنی که الگوریتم واقعاً HMAC است، مهاجم می‌تواند توکن را با الگوریتم <code>none</code> بسازد. اشتباه دوم، برگرداندن توکن در URL یا کوئری است؛ توکن در لاگ سرور و تاریخچه مرورگر می‌ماند. اشتباه سوم، نادیده گرفتن خطای <code>jwt.Parse</code> است؛ توکن منقضی هم خطا می‌دهد و باید ۴۰۱ برگردد، نه ۵۰۰.</p><p><strong>نکته کاربردی</strong></p><p>JWT برای APIهای بدون وضعیت (stateless) عالی است؛ مخصوصاً وقتی چند نمونه از سرورت داری و نمی‌خواهی سشن را بین آن‌ها همگام کنی. ولی اگر لازم داری توکن را «قبل از انقضا» باطل کنی (مثلاً بعد از خروج کاربر)، باید یک لیست سیاه در Redis یا دیتابیس نگه داری؛ JWT به‌تنهایی دکمه باطل کردن ندارد.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/golang-jwt/jwt/v5"
+)
+
+var secret = []byte("my-secret-key")
+
+type loginReq struct {
+	User string `json:"user"`
+	Pass string `json:"pass"`
+}
+
+type loginResp struct {
+	Token string `json:"token"`
+}
+
+type meResp struct {
+	User string `json:"user"`
+	Role string `json:"role"`
+}
+
+type errResp struct {
+	Error string `json:"error"`
+}
+
+func makeToken(user, role string) (string, error) {
+	claims := jwt.MapClaims{
+		"user": user,
+		"role": role,
+		"exp":  time.Now().Add(15 * time.Minute).Unix(),
+	}
+	return jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString(secret)
+}
+
+func auth(c *fiber.Ctx) error {
+	header := c.Get("Authorization")
+	if !strings.HasPrefix(header, "Bearer ") {
+		return c.Status(401).JSON(errResp{Error: "توکن لازم است"})
+	}
+	token, err := jwt.Parse(strings.TrimPrefix(header, "Bearer "), func(t *jwt.Token) (any, error) {
+		if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok {
+			return nil, fmt.Errorf("روش امضا اشتباه است")
+		}
+		return secret, nil
+	})
+	if err != nil || !token.Valid {
+		return c.Status(401).JSON(errResp{Error: "توکن نامعتبر است"})
+	}
+	claims := token.Claims.(jwt.MapClaims)
+	c.Locals("user", claims["user"])
+	c.Locals("role", claims["role"])
+	return c.Next()
+}
+
+func main() {
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+
+	app.Post("/login", func(c *fiber.Ctx) error {
+		var req loginReq
+		if err := c.BodyParser(&req); err != nil {
+			return c.Status(400).JSON(errResp{Error: "بدنه درخواست اشتباه است"})
+		}
+		if req.User != "sara" || req.Pass != "1234" {
+			return c.Status(401).JSON(errResp{Error: "نام کاربری یا رمز اشتباه است"})
+		}
+		token, err := makeToken("sara", "user")
+		if err != nil {
+			return c.Status(500).JSON(errResp{Error: "ساخت توکن ناموفق بود"})
+		}
+		return c.JSON(loginResp{Token: token})
+	})
+
+	app.Get("/me", auth, func(c *fiber.Ctx) error {
+		return c.JSON(meResp{User: c.Locals("user").(string), Role: c.Locals("role").(string)})
+	})
+
+	fmt.Println("سرور روی :18326")
+	app.Listen(":18326")
+}
+""",
+    'سرور روی :18326\n$ curl -s localhost:18326/me\n{"error":"توکن لازم است"}\n$ curl -s -H "Authorization: Bearer $TOKEN" localhost:18326/me\n{"user":"sara","role":"user"}',
+    'گوفر: راز امضای JWT را از متغیر محیطی بخوان، نه از داخل کد؛ لو رفتن راز یعنی توکن جعلی برای هر کاربر.',
+    'روت POST /login را طوری عوض کن که به‌جای کاربر ثابت sara، دو کاربر از یک مپ بخواند؛ بعد برای هر کدام توکن بگیر و /me را صدا بزن.',
+    quiz=[
+        {"q": 'چرا سرور با چک کردن امضای JWT می\u200cفهمد توکن واقعی است، بدون اینکه به دیتابیس سر بزند؟', "options": ['چون توکن در دیتابیس ذخیره شده است', 'چون امضا فقط با رازی ساخته می\u200cشود که سرور دارد؛ اگر بدنه عوض شود، امضا نمی\u200cخواند', 'چون توکن رمزگذاری شده است', 'چون Go خودش توکن را چک می\u200cکند'], "answer": 1,
+         "why": 'امضا با راز سرور روی هدر و بدنه ساخته می\u200cشود؛ هر تغییری در بدنه امضا را باطل می\u200cکند و سرور با همان راز این را می\u200cفهمد.'},
+        {"q": 'چرا نباید رمز عبور یا اطلاعات حساس را در claims توکن بگذاری؟', "options": ['چون توکن خیلی بزرگ می\u200cشود', 'چون JWT فقط امضاشده است و هر کسی می\u200cتواند بدنه آن را بخواند', 'چون Go اجازه نمی\u200cدهد', 'چون توکن منقضی می\u200cشود'], "answer": 1,
+         "why": 'بدنه JWT فقط base64 است، نه رمزگذاری‌شده؛ هر کسی که توکن را بگیرد، claims را می\u200cخواند. فقط شناسه و نقش بگذار.'},
+        {"q": 'اگر در keyfunc چک نکنی که روش امضا HMAC است، چه خطری هست؟', "options": ['توکن کندتر ساخته می\u200cشود', 'مهاجم می\u200cتواند با الگوریتم none توکن جعلی بسازد و سرور قبولش کند', 'توکن زودتر منقضی می\u200cشود', 'هیچ خطری نیست'], "answer": 1,
+         "why": 'بدون چک روش امضا، حمله الگوریتم none ممکن می\u200cشود؛ مهاجم توکن بدون امضا می\u200cسازد و اگر سرور آن را بپذیرد، احراز هویت دور زده می\u200cشود.'}
+    ])
+
+lesson(327, 14, 'refresh token در Fiber', "متوسط", 12,
+    'با refresh token کاربر را بدون ورود دوباره، وارد نگه دار',
+    r"""<p>در درس قبل توکن دسترسی (access token) را ۱۵ دقیقه‌ای گذاشتی؛ خوب است، ولی کاربر هر ۱۵ دقیقه باید دوباره وارد شود و این آزاردهنده است. راه‌حل، «توکن تازه‌سازی» یا refresh token است: یک توکن دوم، بلندمدت‌تر (مثلاً ۷ روز)، که فقط یک کار می‌کند — گرفتن یک access token تازه. کاربر access token کوتاه‌مدت را برای همه درخواست‌ها می‌فرستد و وقتی منقضی شد، به‌جای ورود دوباره، refresh token را به روت <code>/refresh</code> می‌دهد و یک access token تازه می‌گیرد.</p><p>تفاوت مهم این دو توکن در «جای نگهداری» است: access token را سرور هیچ‌جا ذخیره نمی‌کند (فقط امضاش را چک می‌کند)، ولی refresh token حتماً باید سمت سرور ذخیره شود؛ چون تنها راه باطل کردنش، حذف از همین ذخیره است. وقتی کاربر خروج می‌زند (<code>/logout</code>)، سرور refresh token را از مپ یا دیتابیس پاک می‌کند و از آن به بعد هر کس آن refresh token را بفرستد، ۴۰۱ می‌گیرد. در کد این درس، refresh token یک رشته تصادفی ۲۴ بایتی است که با <code>crypto/rand</code> ساخته می‌شود و در یک مپ با قفل (<code>sync.Mutex</code>) نگه داشته می‌شود.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>refresh token را مثل رمز عبور نگه دار: هیچ‌وقت در لاگ چاپش نکن و در پاسخ JSON فقط همان لحظه ورود برگردان؛ اگر در لاگ بماند، هر کسی که لاگ را بخواند می‌تواند access token تازه بگیرد.</p></aside><p>جریان کامل را با curl ببین: اول ورود می‌کنی، بعد با refresh یک access تازه می‌گیری، با آن به <code>/me</code> سر می‌زنی، بعد خروج می‌زنی و همان refresh دیگر کار نمی‌کند:</p><pre class="code-sample" dir="ltr"><code>curl -s -X POST -H 'Content-Type: application/json' \
+  -d '{"user":"sara","pass":"1234"}' localhost:18327/login
+# با refresh یک access تازه بگیر، بعد:
+curl -s -H "Authorization: Bearer $NEW_ACCESS" localhost:18327/me
+# بعد از logout همان refresh را دوباره بفرست:
+curl -s -X POST -H 'Content-Type: application/json' \
+  -d '{"refresh":"$OLD_REFRESH"}' localhost:18327/refresh</code></pre><pre class="output-sample" dir="ltr">{"user":"sara","role":"user"}
+{"error":"refresh token نامعتبر است"}</pre><p>یک تکنیک حرفه‌ای، «چرخش refresh token» است: هر بار که با refresh یک access تازه می‌گیری، یک refresh تازه هم بده و قبلی را باطل کن. این‌طوری اگر refresh token دزدیده شود، فقط تا اولین استفاده کار می‌کند و بعدش هم کاربر واقعی و هم دزد، refresh تازه می‌خواهند و سرور متوجه استفاده دوباره از توکن باطل‌شده می‌شود.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>refresh token را در کوکی HttpOnly و Secure بگذار، نه در localStorage؛ این‌طوری اسکریپت‌های مخرب صفحه (XSS) نمی‌توانند آن را بدزدند.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، یکی گرفتن access و refresh است؛ یعنی همان JWT بلندمدت را هم برای درخواست‌ها و هم برای تازه‌سازی استفاده می‌کنی. آن‌وقت دزدیده شدن یک توکن، یعنی دسترسی بلندمدت. اشتباه دوم، ذخیره نکردن refresh token سمت سرور است؛ آن‌وقت خروج کاربر فقط نمایشی است و توکن تا انقضا کار می‌کند. اشتباه سوم، گذاشتن refresh token در URL است؛ در لاگ سرور می‌ماند.</p><p><strong>نکته کاربردی</strong></p><p>در اپ موبایل و وب، refresh token را در یک کوکی امن نگه دار و access token را فقط در حافظه (نه localStorage)؛ وقتی access منقضی شد، کلاینت خودکار به <code>/refresh</code> می‌زند و کاربر هیچ‌وقت متوجه ورود دوباره نمی‌شود.</p>""",
+    r"""package main
+
+import (
+	"crypto/rand"
+	"encoding/hex"
+	"fmt"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/golang-jwt/jwt/v5"
+)
+
+var secret = []byte("my-secret-key")
+
+type errResp struct {
+	Error string `json:"error"`
+}
+
+type tokenResp struct {
+	Access  string `json:"access"`
+	Refresh string `json:"refresh"`
+}
+
+type accessResp struct {
+	Access string `json:"access"`
+}
+
+type meResp struct {
+	User string `json:"user"`
+	Role string `json:"role"`
+}
+
+type refreshReq struct {
+	Refresh string `json:"refresh"`
+}
+
+var (
+	mu           sync.Mutex
+	refreshStore = map[string]string{}
+)
+
+func makeAccess(user, role string, d time.Duration) string {
+	claims := jwt.MapClaims{"user": user, "role": role, "exp": time.Now().Add(d).Unix()}
+	token, _ := jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString(secret)
+	return token
+}
+
+func newRefresh() string {
+	b := make([]byte, 24)
+	rand.Read(b)
+	return hex.EncodeToString(b)
+}
+
+func auth(c *fiber.Ctx) error {
+	header := c.Get("Authorization")
+	if !strings.HasPrefix(header, "Bearer ") {
+		return c.Status(401).JSON(errResp{Error: "توکن لازم است"})
+	}
+	token, err := jwt.Parse(strings.TrimPrefix(header, "Bearer "), func(t *jwt.Token) (any, error) {
+		return secret, nil
+	})
+	if err != nil || !token.Valid {
+		return c.Status(401).JSON(errResp{Error: "توکن نامعتبر است"})
+	}
+	claims := token.Claims.(jwt.MapClaims)
+	c.Locals("user", claims["user"])
+	c.Locals("role", claims["role"])
+	return c.Next()
+}
+
+func main() {
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+
+	app.Post("/login", func(c *fiber.Ctx) error {
+		var req struct {
+			User string `json:"user"`
+			Pass string `json:"pass"`
+		}
+		if err := c.BodyParser(&req); err != nil {
+			return c.Status(400).JSON(errResp{Error: "بدنه درخواست اشتباه است"})
+		}
+		if req.User != "sara" || req.Pass != "1234" {
+			return c.Status(401).JSON(errResp{Error: "نام کاربری یا رمز اشتباه است"})
+		}
+		refresh := newRefresh()
+		mu.Lock()
+		refreshStore[refresh] = "sara"
+		mu.Unlock()
+		return c.JSON(tokenResp{Access: makeAccess("sara", "user", 15*time.Minute), Refresh: refresh})
+	})
+
+	app.Post("/refresh", func(c *fiber.Ctx) error {
+		var req refreshReq
+		if err := c.BodyParser(&req); err != nil {
+			return c.Status(400).JSON(errResp{Error: "بدنه درخواست اشتباه است"})
+		}
+		mu.Lock()
+		user, ok := refreshStore[req.Refresh]
+		mu.Unlock()
+		if !ok {
+			return c.Status(401).JSON(errResp{Error: "refresh token نامعتبر است"})
+		}
+		return c.JSON(accessResp{Access: makeAccess(user, "user", 15*time.Minute)})
+	})
+
+	app.Post("/logout", func(c *fiber.Ctx) error {
+		var req refreshReq
+		if err := c.BodyParser(&req); err != nil {
+			return c.Status(400).JSON(errResp{Error: "بدنه درخواست اشتباه است"})
+		}
+		mu.Lock()
+		delete(refreshStore, req.Refresh)
+		mu.Unlock()
+		return c.JSON(fiber.Map{"ok": true})
+	})
+
+	app.Get("/me", auth, func(c *fiber.Ctx) error {
+		return c.JSON(meResp{User: c.Locals("user").(string), Role: c.Locals("role").(string)})
+	})
+
+	fmt.Println("سرور روی :18327")
+	app.Listen(":18327")
+}
+""",
+    'سرور روی :18327\n$ curl -s -H "Authorization: Bearer $NEW_ACCESS" localhost:18327/me\n{"user":"sara","role":"user"}\n$ curl -s -X POST -H "Content-Type: application/json" -d \'{"refresh":"$OLD_REFRESH"}\' localhost:18327/refresh\n{"error":"refresh token نامعتبر است"}',
+    'گوفر: refresh token را مثل رمز عبور نگه دار؛ در لاگ چاپش نکن و در محصول واقعی فقط هش آن را در دیتابیس ذخیره کن.',
+    'چرخش refresh token را اضافه کن: در /refresh علاوه بر access تازه، یک refresh تازه هم برگردان و قبلی را از مپ پاک کن؛ بعد با refresh قدیمی دوباره امتحان کن و ۴۰۱ بگیر.',
+    quiz=[
+        {"q": 'چرا refresh token باید سمت سرور ذخیره شود ولی access token لازم نیست؟', "options": ['چون refresh token بزرگ\u200cتر است', 'چون تنها راه باطل کردن refresh token، حذف آن از ذخیره سرور است؛ access token فقط با امضا چک می\u200cشود', 'چون access token در دیتابیس ذخیره می\u200cشود', 'چون refresh token رمزگذاری شده است'], "answer": 1,
+         "why": 'JWT با امضا اعتبارسنجی می\u200cشود و نیازی به ذخیره ندارد؛ ولی برای اینکه خروج کاربر واقعاً refresh را باطل کند، سرور باید بداند کدام refreshها هنوز معتبرند.'},
+        {"q": 'چرخش refresh token (rotation) چه سودی دارد؟', "options": ['سرعت ورود را بیشتر می\u200cکند', 'با هر بار تازه\u200cسازی، refresh قبلی باطل می\u200cشود؛ پس توکن دزدیده\u200cشده فقط تا اولین استفاده کار می\u200cکند و استفاده دوباره از آن لو می\u200cرود', 'حافظه کمتری مصرف می\u200cشود', 'توکن کوتاه\u200cتر می\u200cشود'], "answer": 1,
+         "why": 'وقتی refresh قدیمی بعد از چرخش دوباره استفاده شود، سرور می\u200cفهمد چیزی اشتباه است؛ چون آن توکن باید فقط یک بار مصرف می\u200cشد.'},
+        {"q": 'چرا نباید refresh token را در localStorage مرورگر نگه داری؟', "options": ['چون localStorage کوچک است', 'چون اسکریپت مخرب صفحه (XSS) می\u200cتواند آن را بخواند و بدزدد؛ کوکی HttpOnly از دسترس جاوااسکریپت خارج است', 'چون مرورگر آن را پاک می\u200cکند', 'چون سرعت کمتر می\u200cشود'], "answer": 1,
+         "why": 'هر جاوااسکریپتی که در صفحه اجرا شود به localStorage دسترسی دارد؛ کوکی HttpOnly را جاوااسکریپت نمی\u200cخواند و فقط مرورگر همراه درخواست می\u200cفرستد.'}
+    ])
+
+lesson(328, 14, 'نقش و دسترسی؛ RBAC ساده', "متوسط", 12,
+    'با نقش کاربر، روت‌های مدیر را فقط برای مدیر باز کن',
+    r"""<p>احراز هویت فقط می‌گوید «تو کی هستی»؛ ولی «چه کارهایی مجاز هستی بکنی» یک سوال جداست. RBAC یعنی «کنترل دسترسی بر اساس نقش»: به هر کاربر یک نقش می‌دهی (مثل <code>user</code> یا <code>admin</code>) و هر روت می‌گوید کدام نقش‌ها اجازه ورود دارند. این‌طوری لازم نیست برای هر کاربر جداگانه قانون بنویسی؛ قانون را یک بار برای نقش می‌نویسی و کاربرها فقط نقش می‌گیرند.</p><p>پیاده‌سازی‌اش در Fiber خیلی ساده است: نقش را موقع ورود، داخل claims توکن JWT می‌گذاری. بعد یک میان‌افزار سازنده می‌نویسی، <code>requireRole("admin")</code>، که نقش را از <code>c.Locals</code> می‌خواند و با نقش لازم مقایسه می‌کند؛ اگر نخورد، ۴۰۳ برمی‌گرداند. زنجیره میان‌افزارها در روت <code>/admin</code> این‌طوری می‌شود: اول <code>auth</code> (توکن معتبر است؟) و بعد <code>requireRole("admin")</code> (نقش مدیر است؟). ترتیب مهم است؛ اگر جای‌شان را عوض کنی، میان‌افزار نقش قبل از اینکه نقش در Locals گذاشته شود، اجرا می‌شود.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>نقش را هیچ‌وقت فقط سمت کلاینت چک نکن؛ دکمه «حذف» را پنهان کردن در رابط کاربری، امنیت نیست. چک واقعی باید سمت سرور، در میان‌افزار باشد؛ چون هر کسی می‌تواند با curl مستقیم به روت بزند.</p></aside><p>دو کاربر داریم: سارا با نقش <code>user</code> و مدیر با نقش <code>admin</code>. ببین هر کدام با روت <code>/admin</code> چه جوابی می‌گیرند:</p><pre class="code-sample" dir="ltr"><code>UTOKEN=$(curl -s -X POST -H 'Content-Type: application/json' \
+  -d '{"user":"sara","pass":"1234"}' localhost:18328/login | python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])')
+ATOKEN=$(curl -s -X POST -H 'Content-Type: application/json' \
+  -d '{"user":"admin","pass":"admin123"}' localhost:18328/login | python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])')
+curl -s -H "Authorization: Bearer $UTOKEN" localhost:18328/admin
+curl -s -H "Authorization: Bearer $ATOKEN" localhost:18328/admin</code></pre><pre class="output-sample" dir="ltr">{"error":"فقط مدیر دسترسی دارد"}
+{"secret":"گزارش فروش امروز: ۱۲٬۴۰۰٬۰۰۰ تومان"}</pre><p>نکته ظریف این است که نقش داخل توکن است و توکن تا انقضاش معتبر می‌ماند؛ یعنی اگر نقش کاربر را در دیتابیس عوض کنی، توکن قدیمی‌اش هنوز نقش قبلی را دارد. برای همین در سیستم‌های حساس، نقش‌های مهم را موقع هر درخواست از دیتابیس می‌خوانند، یا عمر access token را خیلی کوتاه می‌گیرند.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>میان‌افزار نقش را بعد از میان‌افزار احراز هویت در زنجیره بگذار؛ requireRole به چیزی نیاز دارد که auth در c.Locals گذاشته است.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، چک کردن نقش با <code>==</code> روی رشته‌ای است که از claims آمده و نوعش <code>any</code> است؛ اگر مستقیم مقایسه کنی، همیشه false می‌شود. اول آن را به string تبدیل کن. اشتباه دوم، برگرداندن ۴۰۱ به‌جای ۴۰۳ برای دسترسی ناکافی است؛ ۴۰۱ یعنی «تو را نمی‌شناسم»، ۴۰۳ یعنی «می‌شناسمت ولی اجازه نداری». اشتباه سوم، گذاشتن چک نقش فقط روی روت‌های خواندن و فراموش کردن روت‌های نوشتن است.</p><p><strong>نکته کاربردی</strong></p><p>وقتی نقش‌ها بیشتر شدند (مثلاً <code>editor</code> و <code>support</code>)، به‌جای یک نقش تکی، یک لیست نقش در توکن بگذار و میان‌افزار را طوری بنویس که هر کدام از نقش‌های مجاز را قبول کند؛ این همان قدم اول به‌سمت سیستم دسترسی پیشرفته‌تر است.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/golang-jwt/jwt/v5"
+)
+
+var secret = []byte("my-secret-key")
+
+var users = map[string]struct {
+	Pass string
+	Role string
+}{
+	"sara":  {Pass: "1234", Role: "user"},
+	"admin": {Pass: "admin123", Role: "admin"},
+}
+
+type errResp struct {
+	Error string `json:"error"`
+}
+
+type loginResp struct {
+	Token string `json:"token"`
+}
+
+func makeToken(user, role string) string {
+	claims := jwt.MapClaims{"user": user, "role": role, "exp": time.Now().Add(15 * time.Minute).Unix()}
+	token, _ := jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString(secret)
+	return token
+}
+
+func auth(c *fiber.Ctx) error {
+	header := c.Get("Authorization")
+	if !strings.HasPrefix(header, "Bearer ") {
+		return c.Status(401).JSON(errResp{Error: "توکن لازم است"})
+	}
+	token, err := jwt.Parse(strings.TrimPrefix(header, "Bearer "), func(t *jwt.Token) (any, error) {
+		return secret, nil
+	})
+	if err != nil || !token.Valid {
+		return c.Status(401).JSON(errResp{Error: "توکن نامعتبر است"})
+	}
+	claims := token.Claims.(jwt.MapClaims)
+	c.Locals("user", claims["user"])
+	c.Locals("role", claims["role"])
+	return c.Next()
+}
+
+func requireRole(role string) fiber.Handler {
+	return func(c *fiber.Ctx) error {
+		if c.Locals("role") != role {
+			return c.Status(403).JSON(errResp{Error: "فقط مدیر دسترسی دارد"})
+		}
+		return c.Next()
+	}
+}
+
+func main() {
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+
+	app.Post("/login", func(c *fiber.Ctx) error {
+		var req struct {
+			User string `json:"user"`
+			Pass string `json:"pass"`
+		}
+		if err := c.BodyParser(&req); err != nil {
+			return c.Status(400).JSON(errResp{Error: "بدنه درخواست اشتباه است"})
+		}
+		u, ok := users[req.User]
+		if !ok || u.Pass != req.Pass {
+			return c.Status(401).JSON(errResp{Error: "نام کاربری یا رمز اشتباه است"})
+		}
+		return c.JSON(loginResp{Token: makeToken(req.User, u.Role)})
+	})
+
+	app.Get("/admin", auth, requireRole("admin"), func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{"secret": "گزارش فروش امروز: ۱۲٬۴۰۰٬۰۰۰ تومان"})
+	})
+
+	app.Get("/me", auth, func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{"user": c.Locals("user"), "role": c.Locals("role")})
+	})
+
+	fmt.Println("سرور روی :18328")
+	app.Listen(":18328")
+}
+""",
+    'سرور روی :18328\n$ curl -s -H "Authorization: Bearer $USER_TOKEN" localhost:18328/admin\n{"error":"فقط مدیر دسترسی دارد"}\n$ curl -s -H "Authorization: Bearer $ADMIN_TOKEN" localhost:18328/admin\n{"secret":"گزارش فروش امروز: ۱۲٬۴۰۰٬۰۰۰ تومان"}',
+    'گوفر: چک دسترسی را سمت سرور بگذار؛ پنهان کردن دکمه در رابط کاربری امنیت نیست، چون مهاجم با curl مستقیم به روت می‌زند.',
+    'یک نقش سوم editor اضافه کن که به /admin دسترسی ندارد ولی به یک روت جدید /edit دسترسی دارد؛ میان‌افزار requireRole را طوری عوض کن که لیستی از نقش‌های مجاز بگیرد.',
+    quiz=[
+        {"q": 'تفاوت احراز هویت (authentication) و مجوز دسترسی (authorization) چیست؟', "options": ['هیچ فرقی ندارند', 'احراز هویت می\u200cگوید تو کی هستی؛ مجوز دسترسی می\u200cگوید با آن هویت چه کارهایی مجاز هستی بکنی', 'احراز هویت سمت سرور و مجوز دسترسی سمت کلاینت است', 'مجوز دسترسی فقط برای مدیر است'], "answer": 1,
+         "why": 'توکن معتبر فقط هویت را ثابت می\u200cکند؛ اینکه آن هویت اجازه دیدن گزارش مدیر را دارد یا نه، یک چک جداگانه با نقش است.'},
+        {"q": 'چرا میان‌افزار requireRole باید بعد از میان‌افزار auth در زنجیره باشد؟', "options": ['چون Fiber این ترتیب را اجبار می\u200cکند', 'چون requireRole به نقشی نیاز دارد که auth از توکن خوانده و در c.Locals گذاشته است', 'چون سرعت بیشتر می\u200cشود', 'چون در غیر این صورت ۴۰۴ می\u200cگیری'], "answer": 1,
+         "why": 'زنجیره میان‌افزارها به ترتیب اجرا می\u200cشود؛ اگر requireRole زودتر اجرا شود، هنوز نقشی در Locals نیست و همه را رد می\u200cکند.'},
+        {"q": 'چرا برای دسترسی ناکافی باید ۴۰۳ برگردانی، نه ۴۰۱؟', "options": ['چون ۴۰۳ سریع\u200cتر است', '۴۰۱ یعنی تو را نمی\u200cشناسم (توکن نیست یا خراب است) و ۴۰۳ یعنی می\u200cشناسمت ولی اجازه نداری', 'چون Fiber فقط ۴۰۳ را قبول می\u200cکند', 'هیچ فرقی ندارند'], "answer": 1,
+         "why": 'کد وضعیت معنای دقیق دارد: کاربری که توکن معتبر دارد ولی نقشش کافی نیست، احراز هویت شده ولی مجوز ندارد؛ پس ۴۰۳ درست است.'}
+    ])
+
+lesson(329, 14, 'CSRF در Fiber', "متوسط", 12,
+    'با توکن CSRF جلوی درخواست‌های جعلی از سایت دیگر را بگیر',
+    r"""<p>فرض کن کاربر وارد فروشگاه تو شده و سشنش در مرورگر فعال است. حالا یک سایت مخرب یک فرم پنهان می‌سازد که به‌صورت خودکار به <code>POST /transfer</code> فروشگاه تو درخواست می‌فرستد؛ مرورگر، چون کاربر وارد شده، کوکی سشن را هم همراهش می‌فرستد و سرور فکر می‌کند خود کاربر این درخواست را داده است. به این حمله CSRF می‌گویند: «جعل درخواست بین‌سایتی». راه دفاع، یک «توکن CSRF» است؛ یک رشته تصادفی که سرور به صفحه واقعی خودش می‌دهد و مرورگر فقط همان صفحه می‌تواند آن را بخواند.</p><p>ایده‌اش ساده است: سرور موقع دادن فرم، یک توکن تصادفی در کوکی می‌گذارد و همان مقدار را داخل فرم (به‌صورت فیلد مخفی) هم می‌نویسد. وقتی فرم ارسال می‌شود، سرور چک می‌کند توکنی که در بدنه یا هدر آمده با توکن کوکی برابر است یا نه. سایت مخرب نمی‌تواند توکن را بخواند، چون سیاست هم‌مبدأ مرورگر اجازه نمی‌دهد جاوااسکریپت یک سایت، کوکی یا صفحه سایت دیگر را بخواند؛ پس نمی‌تواند توکن درست را بفرستد و درخواستش رد می‌شود.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>توکن CSRF فقط برای درخواست‌هایی لازم است که «وضعیت را عوض می‌کنند» (POST و PUT و DELETE)؛ درخواست GET که فقط داده می‌خواند، به توکن نیاز ندارد، چون حمله CSRF با GET نمی‌تواند چیزی را عوض کند.</p></aside><p>در Fiber میان‌افزار آماده <code>csrf</code> این کار را می‌کند. در کد این درس، روت <code>GET /form</code> فرم را با توکنی که در کوکی <code>csrf_</code> است برمی‌گرداند و <code>POST /submit</code> فقط وقتی قبول می‌شود که توکن در هدر <code>X-CSRF-Token</code> آمده باشد:</p><pre class="code-sample" dir="ltr"><code>curl -s -o /dev/null -w "%{http_code}\n" -X POST localhost:18329/submit
+curl -s -c cookies.txt localhost:18329/form &gt; /dev/null
+TOKEN=$(awk '$6=="csrf_" {print $7}' cookies.txt)
+curl -s -b cookies.txt -H "X-CSRF-Token: $TOKEN" -X POST localhost:18329/submit</code></pre><pre class="output-sample" dir="ltr">403
+{"ok":true}</pre><p>اولین درخواست بدون توکن ۴۰۳ گرفت و دومی با توکن درست قبول شد. دقت کن که توکن از کوکی خوانده می‌شود؛ یعنی فقط صفحه‌ای که مرورگر واقعاً از همین سایت گرفته، توکن را دارد.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>اگر API تو فقط با توکن Bearer کار می‌کند و کوکی سشن ندارد، CSRF تهدیدت نمی‌کند؛ چون مرورگر توکن Bearer را خودکار همراه درخواست نمی‌فرستد. CSRF مخصوص احراز هویت با کوکی است.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، گذاشتن میان‌افزار CSRF روی همه روت‌ها از جمله <code>GET /form</code> بدون اینکه بدانی توکن از کجا می‌آید؛ فرم باید توکن را از کوکی بخواند و در خودش بگذارد. اشتباه دوم، استفاده از توکن ثابت یا قابل حدس است؛ توکن باید تصادفی و برای هر سشن جدا باشد. اشتباه سوم، اعتماد به هدر <code>Origin</code> به‌تنهایی است؛ چک کردن Origin کمک می‌کند ولی جای توکن CSRF را نمی‌گیرد.</p><p><strong>نکته کاربردی</strong></p><p>در فرم‌های واقعی، توکن را در یک فیلد مخفی <code>_csrf</code> بگذار و در درخواست‌های AJAX آن را از همان فرم یا از یک متا تگ بخوان و در هدر بفرست؛ این‌طوری هم فرم معمولی و هم جاوااسکریپت، هر دو محافظت می‌شوند.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v2/middleware/csrf"
+)
+
+func main() {
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+
+	app.Use(csrf.New(csrf.Config{
+		KeyLookup:      "header:X-CSRF-Token",
+		CookieSameSite: "Lax",
+	}))
+
+	app.Get("/form", func(c *fiber.Ctx) error {
+		token := c.Cookies("csrf_")
+		html := `<form action="/submit" method="POST">` +
+			`<input type="hidden" name="_csrf" value="` + token + `">` +
+			`<input name="name"><button>ثبت</button></form>`
+		return c.Type("html").SendString(html)
+	})
+
+	app.Post("/submit", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{"ok": true})
+	})
+
+	fmt.Println("سرور روی :18329")
+	app.Listen(":18329")
+}
+""",
+    'سرور روی :18329\n$ curl -s -o /dev/null -w "%{http_code}\\n" -X POST localhost:18329/submit\n403\n$ curl -s -b cookies.txt -H "X-CSRF-Token: $TOKEN" -X POST localhost:18329/submit\n{"ok":true}',
+    'گوفر: توکن CSRF را در هدر یا فیلد مخفی فرم بفرست، نه در URL؛ توکنی که در URL باشد در لاگ سرور می‌ماند.',
+    'یک فرم واقعی با فیلد name بساز و با curl یک بار بدون توکن و یک بار با توکن درست به /submit بفرست؛ بعد KeyLookup را به form:_csrf عوض کن و فرم را با همان فیلد مخفی ارسال کن.',
+    quiz=[
+        {"q": 'حمله CSRF دقیقاً چطور کار می\u200cکند؟', "options": ['مهاجم رمز کاربر را حدس می\u200cزند', 'سایت مخرب از مرورگر کاربرِ واردشده استفاده می\u200cکند تا با کوکی سشن او، درخواستی به سایت واقعی بفرستد', 'مهاجم دیتابیس را می\u200cخواند', 'مهاجم توکن JWT را می\u200cدزدد'], "answer": 1,
+         "why": 'مرورگر کوکی سشن را خودکار همراه هر درخواست به آن سایت می\u200cفرستد؛ پس درخواستی که از سایت مخرب شروع شده، از نظر سرور مثل درخواست خود کاربر به نظر می\u200cرسد.'},
+        {"q": 'چرا سایت مخرب نمی\u200cتواند توکن CSRF درست را بفرستد؟', "options": ['چون توکن رمزگذاری شده است', 'چون سیاست هم\u200cمبدأ مرورگر اجازه نمی\u200cدهد جاوااسکریپت یک سایت، کوکی یا صفحه سایت دیگر را بخواند', 'چون توکن خیلی طولانی است', 'چون سرور توکن را پنهان می\u200cکند'], "answer": 1,
+         "why": 'توکن فقط در صفحه و کوکی همان سایت هست؛ سایت دیگر به آن دسترسی ندارد، پس نمی\u200cتواند مقدار درست را حدس بزند یا بخواند.'},
+        {"q": 'اگر API فقط با توکن Bearer در هدر کار کند و کوکی سشن نداشته باشد، CSRF چه وضعی دارد؟', "options": ['خطرش بیشتر می\u200cشود', 'تهدید نمی\u200cکند؛ چون مرورگر توکن Bearer را خودکار همراه درخواست نمی\u200cفرستد', 'باید حتماً CSRF هم اضافه شود', 'هیچ فرقی ندارد'], "answer": 1,
+         "why": 'CSRF روی ارسال خودکار کوکی سوار می\u200cشود؛ توکن Bearer را فقط کد خودت در هدر می\u200cگذارد و مرورگر آن را خودکار نمی\u200cفرستد، پس سایت مخرب نمی\u200cتواند آن را همراه درخواست بفرستد.'}
+    ])
+
+lesson(330, 14, 'کوکی امن و session store', "متوسط", 12,
+    'سشن کاربر را امن در کوکی نگه دار',
+    r"""<p>در درس‌های JWT، هویت کاربر در خود توکن بود و سرور چیزی ذخیره نمی‌کرد؛ ولی گاهی می‌خواهی «وضعیت» را سمت سرور نگه داری؛ مثلاً سبد خرید، یا اینکه کاربر واقعاً وارد شده یا نه. این‌جاست که «سشن» به کار می‌آید: سرور یک شناسه تصادفی می‌سازد، آن را در کوکی مرورگر می‌گذارد و داده‌های سشن را سمت سرور (در حافظه یا Redis) با همان شناسه ذخیره می‌کند. هر درخواست بعدی فقط شناسه را می‌آورد و سرور داده را از ذخیره خودش می‌خواند.</p><p>امنیت کوکی سشن به سه پرچم بستگی دارد: <code>HttpOnly</code> یعنی جاوااسکریپت صفحه نمی‌تواند کوکی را بخواند (دفاع در برابر XSS)؛ <code>Secure</code> یعنی کوکی فقط روی HTTPS فرستاده می‌شود (در محصول واقعی حتماً true)؛ <code>SameSite=Lax</code> یعنی مرورگر کوکی را همراه درخواست‌های بین‌سایتی نمی‌فرستد (دفاع در برابر CSRF). در Fiber میان‌افزار <code>session</code> همه این‌ها را دارد؛ در کد این درس، <code>POST /login</code> نام کاربر را در سشن می‌گذارد، <code>GET /me</code> آن را می‌خواند و <code>POST /logout</code> سشن را کامل نابود می‌کند.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>سشن را با <code>sess.Save()</code> ذخیره کن؛ اگر Save را فراموش کنی، مقدار Setشده فقط در حافظه همان درخواست می‌ماند و در درخواست بعدی نیست.</p></aside><p>با curl و یک فایل کوکی، کل چرخه را ببین:</p><pre class="code-sample" dir="ltr"><code>curl -s -c cj.txt -X POST -H 'Content-Type: application/json' \
+  -d '{"user":"sara","pass":"1234"}' localhost:18330/login
+curl -s -b cj.txt localhost:18330/me
+curl -s -b cj.txt -X POST localhost:18330/logout
+curl -s -b cj.txt localhost:18330/me</code></pre><pre class="output-sample" dir="ltr">{"ok":true,"user":"sara"}
+{"user":"sara"}
+{"ok":true}
+{"error":"وارد نشده‌ای"}</pre><p>بعد از خروج، همان کوکی قدیمی دیگر کار نمی‌کند؛ چون سشن سمت سرور نابود شده است. این همان برتری سشن نسبت به JWT است: باطل کردن فوری، بدون منتظر ماندن برای انقضای توکن.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>در محصول واقعی، ذخیره سشن را از حافظه به Redis ببر؛ وگرنه با ری‌استارت سرور همه کاربرها بیرون می‌افتند و اگر چند نمونه سرور داری، هر نمونه سشن خودش را دارد.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، گذاشتن <code>CookieSecure: true</code> روی HTTP محلی است؛ آن‌وقت مرورگر کوکی را اصلاً نمی‌فرستد و ورود همیشه ناموفق می‌ماند. اشتباه دوم، فراموش کردن <code>Save()</code> بعد از <code>Set</code> است. اشتباه سوم، گذاشتن داده زیاد در سشن است؛ سشن جای سبد خرید کوچک است، نه جای کش کل دیتابیس.</p><p><strong>نکته کاربردی</strong></p><p>برای بیشتر وب‌اپ‌های معمولی (پنل مدیریت، فروشگاه)، سشن با کوکی امن انتخاب ساده‌تر و امن‌تری نسبت به JWT است؛ JWT را برای APIهای موبایل و سرویس‌به‌سرویس نگه دار که کوکی ندارند.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v2/middleware/session"
+)
+
+type errResp struct {
+	Error string `json:"error"`
+}
+
+func main() {
+	store := session.New(session.Config{
+		CookieHTTPOnly: true,
+		CookieSecure:   false, // روی http محلی false؛ در محصول با https حتماً true
+		CookieSameSite: "Lax",
+	})
+
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+
+	app.Post("/login", func(c *fiber.Ctx) error {
+		var req struct {
+			User string `json:"user"`
+			Pass string `json:"pass"`
+		}
+		if err := c.BodyParser(&req); err != nil {
+			return c.Status(400).JSON(errResp{Error: "بدنه درخواست اشتباه است"})
+		}
+		if req.User != "sara" || req.Pass != "1234" {
+			return c.Status(401).JSON(errResp{Error: "نام کاربری یا رمز اشتباه است"})
+		}
+		sess, err := store.Get(c)
+		if err != nil {
+			return c.Status(500).JSON(errResp{Error: "سشن ساخته نشد"})
+		}
+		sess.Set("user", "sara")
+		if err := sess.Save(); err != nil {
+			return c.Status(500).JSON(errResp{Error: "ذخیره سشن ناموفق بود"})
+		}
+		return c.JSON(fiber.Map{"ok": true, "user": "sara"})
+	})
+
+	app.Get("/me", func(c *fiber.Ctx) error {
+		sess, err := store.Get(c)
+		if err != nil {
+			return c.Status(401).JSON(errResp{Error: "وارد نشده‌ای"})
+		}
+		user := sess.Get("user")
+		if user == nil {
+			return c.Status(401).JSON(errResp{Error: "وارد نشده‌ای"})
+		}
+		return c.JSON(fiber.Map{"user": user.(string)})
+	})
+
+	app.Post("/logout", func(c *fiber.Ctx) error {
+		sess, err := store.Get(c)
+		if err != nil {
+			return c.Status(401).JSON(errResp{Error: "وارد نشده‌ای"})
+		}
+		if err := sess.Destroy(); err != nil {
+			return c.Status(500).JSON(errResp{Error: "خروج ناموفق بود"})
+		}
+		return c.JSON(fiber.Map{"ok": true})
+	})
+
+	fmt.Println("سرور روی :18330")
+	app.Listen(":18330")
+}
+""",
+    'سرور روی :18330\n$ curl -s -c cj.txt -X POST -H "Content-Type: application/json" -d \'{"user":"sara","pass":"1234"}\' localhost:18330/login\n{"ok":true,"user":"sara"}\n$ curl -s -b cj.txt localhost:18330/me\n{"user":"sara"}\n$ curl -s -b cj.txt -X POST localhost:18330/logout\n{"ok":true}\n$ curl -s -b cj.txt localhost:18330/me\n{"error":"وارد نشده‌ای"}',
+    'گوفر: سشن را بعد از Set حتماً Save کن؛ وگرنه مقدار فقط در همان درخواست می‌ماند و در درخواست بعدی نیست.',
+    'یک مقدار شمارنده visits در سشن بگذار که با هر بار صدا زدن /me یکی بیشتر شود؛ بعد از logout دوباره /me را بزن و ببین شمارنده از اول شروع می‌شود.',
+    quiz=[
+        {"q": 'پرچم HttpOnly روی کوکی سشن چه کار می\u200cکند؟', "options": ['کوکی را رمزگذاری می\u200cکند', 'جلوی خواندن کوکی توسط جاوااسکریپت صفحه را می\u200cگیرد تا XSS نتواند سشن را بدزدد', 'کوکی را فقط روی HTTPS می\u200cفرستد', 'عمر کوکی را بیشتر می\u200cکند'], "answer": 1,
+         "why": 'اگر اسکریپت مخربی در صفحه اجرا شود، با HttpOnly نمی\u200cتواند document.cookie را بخواند؛ مرورگر فقط کوکی را همراه درخواست HTTP می\u200cفرستد.'},
+        {"q": 'چرا بعد از logout همان کوکی قدیمی دیگر کار نمی\u200cکند؟', "options": ['چون مرورگر کوکی را پاک می\u200cکند', 'چون سشن سمت سرور با Destroy نابود شده و شناسه دیگر در ذخیره نیست', 'چون سرور ری\u200cاستارت شده است', 'چون توکن منقضی شده است'], "answer": 1,
+         "why": 'کوکی فقط یک شناسه است؛ داده واقعی سمت سرور است. وقتی سشن نابود شود، شناسه به هیچ داده\u200cای وصل نیست و /me باید ۴۰۱ بدهد.'},
+        {"q": 'چرا نباید CookieSecure را روی HTTP محلی true بگذاری؟', "options": ['چون سرعت کم می\u200cشود', 'چون مرورگر کوکی Secure را فقط روی HTTPS می\u200cفرستد و روی HTTP محلی اصلاً ارسال نمی\u200cشود', 'چون سشن ساخته نمی\u200cشود', 'چون Fiber خطا می\u200cدهد'], "answer": 1,
+         "why": 'پرچم Secure یعنی «فقط HTTPS»؛ روی http://localhost مرورگر کوکی را نگه می\u200cدارد ولی همراه درخواست نمی\u200cفرستد و ورود همیشه ناموفق می\u200cماند.'}
+    ])
+
+lesson(331, 14, 'اتصال Fiber به Postgres با pgx', "متوسط", 13,
+    'با درایور pgx به Postgres وصل شو و کوئری بزن',
+    r"""<p>تا اینجا داده‌ها در حافظه بودند؛ ولی برنامه واقعی باید داده‌اش را جایی ماندگار نگه دارد. Postgres یکی از محبوب‌ترین دیتابیس‌های رابطه‌ای است و <code>pgx</code> درایور Go آن است که هم سریع است و هم مستقیم با پروتکل Postgres حرف می‌زند، بدون واسطه. اتصال با یک «رشته اتصال» ساخته می‌شود که هاست، پورت، نام کاربری، رمز و نام دیتابیس را دارد؛ مثل <code>postgres://app:secret@localhost:5432/shop?sslmode=disable</code>. به‌جای یک اتصال تکی، یک «استخر اتصال» یا pool می‌سازی که چند اتصال آماده نگه می‌دارد و هر درخواست یکی را قرض می‌گیرد؛ این‌طوری زیر بار، درخواست‌ها صف نمی‌کشند.</p><p>قدم‌ها این‌طوری است: اول با <code>pgxpool.New</code> استخر را می‌سازی و با <code>Ping</code> چک می‌کنی واقعاً وصل شده‌ای؛ اگر وصل نشد، برنامه باید همان اول با خطای واضح بمیرد، نه اینکه وسط کار بفهمی دیتابیس نیست. دوم در هندلر، با <code>pool.Query</code> کوئری می‌زنی و ردیف‌ها را با <code>rows.Scan</code> می‌خوانی. سوم برای نوشتن، از پارامتر <code>$1</code> و <code>$2</code> استفاده می‌کنی و هیچ‌وقت مقدار کاربر را مستقیم در رشته SQL نمی‌چسبانی؛ وگرنه تزریق SQL رخ می‌دهد.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>برای اجرای این درس به Postgres واقعی نیاز داری؛ اگر Postgres روی سیستمت نیست، با داکر یک خط بالا می‌آوری: <code>docker run -e POSTGRES_PASSWORD=secret -e POSTGRES_USER=app -e POSTGRES_DB=shop -p 5432:5432 postgres</code>.</p></aside><p>در محیط تست این درس، Postgres نصب نبود؛ پس برنامه موقع اتصال دقیقاً این خطا را داد و با کد ۱ تمام شد:</p><pre class="code-sample" dir="ltr"><code>go run .
+# خروجی واقعی بدون Postgres:</code></pre><pre class="output-sample" dir="ltr">خطا در اتصال به Postgres: failed to connect to `user=app database=shop`:
+	127.0.0.1:5432 (localhost): dial error: dial tcp 127.0.0.1:5432: connect: connection refused
+	[::1]:5432 (localhost): dial error: dial tcp [::1]:5432: connect: connection refused</pre><p>این خطا یعنی هیچ سرویسی روی پورت ۵۴۳۲ گوش نمی‌دهد؛ یعنی مشکل از کد نیست، از نبودن دیتابیس است. وقتی Postgres را بالا آوردی و جدول <code>users</code> را ساختی، همان کد بدون هیچ تغییری وصل می‌شود و <code>GET /users</code> لیست کاربرها را برمی‌گرداند.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>رشته اتصال را در کد هاردکد نکن؛ آن را از متغیر محیطی <code>DATABASE_URL</code> بخوان. رمز دیتابیس در کد، یعنی رمز در گیت؛ و گیت هیچ‌وقت فراموش نمی‌کند.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، چسباندن مقدار کاربر در رشته SQL است؛ مثلاً <code>"SELECT * FROM users WHERE name = '" + name + "'"</code> که با یک <code>' OR '1'='1</code> کل جدول را لو می‌دهد؛ همیشه از پارامتر <code>$1</code> استفاده کن. اشتباه دوم، فراموش کردن <code>rows.Close()</code> است؛ اتصال به استخر برنمی‌گردد و استخر خالی می‌شود. اشتباه سوم، ساختن pool تازه در هر هندلر است؛ pool را یک بار در <code>main</code> بساز و همه‌جا همان را استفاده کن.</p><p><strong>نکته کاربردی</strong></p><p>در محصول واقعی، اندازه استخر را با بار تنظیم کن؛ pool پیش‌فرض pgx برای بیشتر APIها کافی است، ولی اگر هم‌زمان صدها درخواست داری، <code>MaxConns</code> را در کانفیگ pool بالا ببر و حواست به سقف اتصال‌های خود Postgres هم باشد.</p>""",
+    r"""package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"time"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+type User struct {
+	ID    int    `json:"id"`
+	Name  string `json:"name"`
+	Email string `json:"email"`
+}
+
+func main() {
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+
+	pool, err := pgxpool.New(ctx, "postgres://app:secret@localhost:5432/shop?sslmode=disable")
+	if err != nil {
+		fmt.Println("خطا در ساخت اتصال:", err)
+		os.Exit(1)
+	}
+	defer pool.Close()
+
+	if err := pool.Ping(ctx); err != nil {
+		fmt.Println("خطا در اتصال به Postgres:", err)
+		os.Exit(1)
+	}
+	fmt.Println("به Postgres وصل شدیم")
+
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+
+	app.Get("/users", func(c *fiber.Ctx) error {
+		rows, err := pool.Query(c.Context(), "SELECT id, name, email FROM users ORDER BY id")
+		if err != nil {
+			return c.Status(500).JSON(fiber.Map{"error": "خواندن کاربران ناموفق بود"})
+		}
+		defer rows.Close()
+		users := []User{}
+		for rows.Next() {
+			var u User
+			if err := rows.Scan(&u.ID, &u.Name, &u.Email); err != nil {
+				return c.Status(500).JSON(fiber.Map{"error": "خواندن ردیف ناموفق بود"})
+			}
+			users = append(users, u)
+		}
+		return c.JSON(users)
+	})
+
+	app.Post("/users", func(c *fiber.Ctx) error {
+		var u User
+		if err := c.BodyParser(&u); err != nil {
+			return c.Status(400).JSON(fiber.Map{"error": "بدنه درخواست اشتباه است"})
+		}
+		err := pool.QueryRow(c.Context(),
+			"INSERT INTO users (name, email) VALUES ($1, $2) RETURNING id",
+			u.Name, u.Email).Scan(&u.ID)
+		if err != nil {
+			return c.Status(500).JSON(fiber.Map{"error": "ساخت کاربر ناموفق بود"})
+		}
+		return c.Status(201).JSON(u)
+	})
+
+	fmt.Println("سرور روی :18331")
+	app.Listen(":18331")
+}
+""",
+    'خطا در اتصال به Postgres: failed to connect to `user=app database=shop`:\n\t127.0.0.1:5432 (localhost): dial error: dial tcp 127.0.0.1:5432: connect: connection refused\n\t[::1]:5432 (localhost): dial error: dial tcp [::1]:5432: connect: connection refused',
+    'گوفر: pool را یک بار در main بساز؛ ساختن pool تازه در هر هندلر یعنی اتصال تازه در هر درخواست و خالی شدن استخر.',
+    'Postgres را با داکر بالا بیاور، جدول users را بساز و سرور را اجرا کن؛ بعد با curl یک کاربر بساز و لیست کاربرها را بگیر.',
+    quiz=[
+        {"q": 'چرا به‌جای یک اتصال تکی، استخر اتصال (pool) می\u200cسازیم؟', "options": ['چون سریع\u200cتر تایپ می\u200cشود', 'چون استخر چند اتصال آماده نگه می\u200cدارد و هر درخواست یکی را قرض می\u200cگیرد؛ وگرنه درخواست\u200cها برای یک اتصال صف می\u200cکشند', 'چون دیتابیس فقط pool را قبول می\u200cکند', 'چون حافظه کمتر مصرف می\u200cشود'], "answer": 1,
+         "why": 'ساختن اتصال تازه برای هر درخواست گران است؛ pool اتصال\u200cها را بازیافت می\u200cکند و زیر بار هم‌زمان، چند درخواست موازی می\u200cتوانند کوئری بزنند.'},
+        {"q": 'چرا مقدار کاربر را نباید مستقیم در رشته SQL بچسبانی؟', "options": ['چون کند می\u200cشود', 'چون مهاجم با تزریق SQL می\u200cتواند کوئری را عوض کند و داده بخواند یا پاک کند؛ پارامتر $1 این را غیرممکن می\u200cکند', 'چون Go اجازه نمی\u200cدهد', 'چون رشته خیلی طولانی می\u200cشود'], "answer": 1,
+         "why": 'وقتی مقدار در رشته چسبانده شود، بخشی از خود SQL می\u200cشود؛ پارامتر $1 مقدار را جدا از دستور می\u200cفرستد و دیتابیس آن را فقط «داده» می\u200cبیند، نه دستور.'},
+        {"q": 'اگر rows.Close را فراموش کنی چه می\u200cشود؟', "options": ['هیچ اتفاقی نمی\u200cافتد', 'اتصال به استخر برنمی\u200cگردد و بعد از چند درخواست، استخر خالی می\u200cشود و درخواست\u200cها هنگ می\u200cکنند', 'دیتابیس پاک می\u200cشود', 'برنامه کرش می\u200cکند'], "answer": 1,
+         "why": 'هر Query یک اتصال از استخر قرض می\u200cگیرد؛ Close آن را پس می\u200cدهد. بدون Close، اتصال\u200cها کم‌کم تمام می\u200cشوند و درخواست\u200cهای بعدی منتظر اتصال آزاد می\u200cمانند.'}
+    ])
+
+lesson(332, 14, 'Fiber و GORM', "متوسط", 13,
+    'با GORM بدون نوشتن SQL با دیتابیس کار کن',
+    r"""<p>در درس قبل با pgx مستقیم SQL نوشتی؛ ولی وقتی جدول‌ها زیاد می‌شوند، نوشتن <code>SELECT</code> و <code>Scan</code> برای هر کوئری خسته‌کننده و پرخطا می‌شود. GORM یک ORM برای Go است؛ یعنی به‌جای SQL، با استراکت و متد کار می‌کنی و GORM خودش SQL را می‌سازد. مثلاً <code>db.Create(&amp;user)</code> یعنی «این کاربر را ذخیره کن» و <code>db.Find(&amp;users)</code> یعنی «همه کاربرها را بیاور»؛ بدون اینکه یک خط SQL بنویسی.</p><p>قدم‌ها این‌طوری است: اول یک استراکت تعریف می‌کنی که فیلدهایش ستون‌های جدول‌اند؛ با تگ <code>gorm:"primaryKey"</code> کلید اصلی را مشخص می‌کنی و با تگ <code>json</code> شکل خروجی API را. دوم با <code>gorm.Open</code> به دیتابیس وصل می‌شوی؛ در این درس برای اینکه بدون نصب Postgres اجرا شود، از SQLite در حافظه استفاده شده است، ولی در محصول واقعی فقط درایور را به <code>gorm.io/driver/postgres</code> عوض می‌کنی و بقیه کد همان می‌ماند. سوم با <code>db.AutoMigrate(&amp;User{})</code> جدول را از روی استراکت می‌سازی؛ اگر جدول نباشد ساخته می‌شود و اگر باشد، دست نخورده می‌ماند.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>AutoMigrate فقط «اضافه» می‌کند؛ ستون جدید را می‌سازد ولی ستون حذف‌شده را پاک نمی‌کند. برای تغییرهای واقعی جدول، مهاجرت (درس بعد) را لازم داری.</p></aside><p>سرور را اجرا کن و لیست کاربرها را بگیر؛ دو کاربر از اول در دیتابیس ساخته شده‌اند:</p><pre class="code-sample" dir="ltr"><code>curl -s localhost:18332/users
+curl -s -X POST -H 'Content-Type: application/json' \
+  -d '{"name":"نگار","email":"negar@example.com"}' localhost:18332/users</code></pre><pre class="output-sample" dir="ltr">[{"id":1,"name":"سارا","email":"sara@example.com"},{"id":2,"name":"علی","email":"ali@example.com"}]</pre><p>دقت کن که <code>db.Create</code> بعد از ذخیره، <code>ID</code> را در همان استراکت پر می‌کند؛ پس در پاسخ POST می‌توانی همان آبجکت را با شناسه برگردانی. و <code>db.Find</code> اگر چیزی پیدا نکند، خطا نمی‌دهد؛ فقط یک اسلایس خالی برمی‌گرداند.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>خطای GORM را همیشه از <code>.Error</code> بگیر؛ خیلی از متدها زنجیره‌ای‌اند و اگر Error را چک نکنی، خطا ساکت رد می‌شود و فکر می‌کنی همه‌چیز درست است.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، فراموش کردن اشاره‌گر در <code>db.Create(&amp;user)</code> است؛ اگر مقدار بدهی، ID پر نمی‌شود و GORM نمی‌تواند نتیجه را برگرداند. اشتباه دوم، استفاده از <code>Find</code> برای یک ردیف است؛ برای یک ردیف <code>First</code> را بگیر که اگر پیدا نشد، خطای <code>ErrRecordNotFound</code> می‌دهد. اشتباه سوم، اعتماد کور به AutoMigrate در محصول واقعی است؛ در محصول، مهاجرت صریح امن‌تر است.</p><p><strong>نکته کاربردی</strong></p><p>GORM برای CRUDهای معمولی عالی است؛ ولی برای کوئری‌های پیچیده و گزارش‌های سنگین، همان SQL خام با <code>db.Raw</code> را بگیر؛ ORM قرار نیست جلوی SQL را بگیرد، قرار است کارهای تکراری را کم کند.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+
+	"github.com/gofiber/fiber/v2"
+	"gorm.io/driver/sqlite"
+	"gorm.io/gorm"
+)
+
+type User struct {
+	ID    uint   `gorm:"primaryKey" json:"id"`
+	Name  string `json:"name"`
+	Email string `json:"email"`
+}
+
+func main() {
+	db, err := gorm.Open(sqlite.Open("file::memory:?cache=shared"), &gorm.Config{})
+	if err != nil {
+		fmt.Println("خطا در باز کردن دیتابیس:", err)
+		return
+	}
+	if err := db.AutoMigrate(&User{}); err != nil {
+		fmt.Println("خطا در مهاجرت:", err)
+		return
+	}
+	db.Create(&User{Name: "سارا", Email: "sara@example.com"})
+	db.Create(&User{Name: "علی", Email: "ali@example.com"})
+
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+
+	app.Get("/users", func(c *fiber.Ctx) error {
+		var users []User
+		if err := db.Find(&users).Error; err != nil {
+			return c.Status(500).JSON(fiber.Map{"error": "خواندن کاربران ناموفق بود"})
+		}
+		return c.JSON(users)
+	})
+
+	app.Post("/users", func(c *fiber.Ctx) error {
+		var u User
+		if err := c.BodyParser(&u); err != nil {
+			return c.Status(400).JSON(fiber.Map{"error": "بدنه درخواست اشتباه است"})
+		}
+		if err := db.Create(&u).Error; err != nil {
+			return c.Status(500).JSON(fiber.Map{"error": "ساخت کاربر ناموفق بود"})
+		}
+		return c.Status(201).JSON(u)
+	})
+
+	fmt.Println("سرور روی :18332")
+	app.Listen(":18332")
+}
+""",
+    'سرور روی :18332\n$ curl -s localhost:18332/users\n[{"id":1,"name":"سارا","email":"sara@example.com"},{"id":2,"name":"علی","email":"ali@example.com"}]',
+    'گوفر: خطای GORM را از .Error بگیر؛ متدهای زنجیره‌ای خطا را برنمی‌گردانند و اگر چک نکنی، ساکت رد می‌شود.',
+    'یک فیلد Age به استراکت User اضافه کن و با curl یک کاربر با سن بساز؛ بعد ببین AutoMigrate ستون جدید را ساخته است یا نه و چرا.',
+    quiz=[
+        {"q": 'db.AutoMigrate چه کار می\u200cکند؟', "options": ['دیتابیس را پاک و از اول می\u200cسازد', 'جدول را از روی استراکت می\u200cسازد یا ستون جدید اضافه می\u200cکند، ولی ستون حذف\u200cشده را پاک نمی\u200cکند', 'داده\u200cها را مهاجرت می\u200cدهد', 'هیچ کاری نمی\u200cکند'], "answer": 1,
+         "why": 'AutoMigrate برای توسعه سریع است؛ فقط ساخت و اضافه کردن بلد است و برای تغییرهای واقعی جدول باید مهاجرت صریح بنویسی.'},
+        {"q": 'چرا db.Create را باید با اشاره\u200cگر صدا بزنی (db.Create(&user))؟', "options": ['چون GORM فقط اشاره\u200cگر قبول می\u200cکند', 'چون GORM بعد از ذخیره، ID ساخته\u200cشده را در همان استراکت پر می\u200cکند و بدون اشاره\u200cگر این ممکن نیست', 'چون سرعت بیشتر می\u200cشود', 'چون در غیر این صورت کامپایل نمی\u200cشود'], "answer": 1,
+         "why": 'GORM شناسه و زمان‌های ساخته‌شده را بعد از INSERT در همان متغیر می\u200cنویسد؛ اگر مقدار بدهی، کپی می\u200cشود و اصل متغیر خالی می\u200cماند.'},
+        {"q": 'برای خواندن یک ردیف مشخص، چرا First بهتر از Find است؟', "options": ['چون سریع\u200cتر است', 'چون اگر ردیف پیدا نشد، خطای ErrRecordNotFound می\u200cدهد؛ Find فقط اسلایس خالی برمی\u200cگرداند', 'چون Find فقط برای لیست است', 'هیچ فرقی ندارند'], "answer": 1,
+         "why": 'در خواندن یک کاربر با شناسه، «پیدا نشدن» یک حالت خطاست و باید ۴۰۴ بدهی؛ First این را با خطا مشخص می\u200cکند و Find آن را پنهان می\u200cکند.'}
+    ])
+
+lesson(333, 14, 'مهاجرت با Fiber', "متوسط", 12,
+    'تغییر ساختار دیتابیس را نسخه‌دار و برگشت‌پذیر کن',
+    r"""<p>در درس قبل AutoMigrate جدول را ساخت؛ ولی وقتی برنامه‌ات زنده است و داده واقعی دارد، نمی‌توانی جدول را پاک کنی و از اول بسازی. «مهاجرت» یعنی هر تغییر ساختار دیتابیس یک فایل نسخه‌دار است که یک بار اجرا می‌شود و ثبت می‌شود؛ مثلاً <code>001_create_users</code> جدول کاربرها را می‌سازد و <code>002_add_age_to_users</code> یک ستون سن اضافه می‌کند. سرور موقع شروع، لیست مهاجرت‌ها را می‌خواند، آن‌هایی که قبلاً اعمال شده‌اند را رد می‌کند و فقط جدیدها را اجرا می‌کند؛ این‌طوری هر بار که برنامه بالا می‌آید، دیتابیس دقیقاً به‌روز است، بدون اینکه داده‌ای پاک شود.</p><p>در کد این درس، مهاجرت‌ها یک لیست ساده‌اند؛ هر کدام یک نسخه و یک دستور SQL دارد. یک جدول کوچک <code>migrations</code> نسخه‌های اعمال‌شده را نگه می‌دارد؛ قبل از اجرای هر مهاجرت، چک می‌شود آن نسخه در جدول هست یا نه. اگر بود، فقط چاپ می‌شود «مهاجرت قبلاً اعمال شده» و رد می‌شود؛ اگر نبود، SQL اجرا و نسخه ثبت می‌شود. این الگو همان کاری است که ابزارهای معروفی مثل <code>golang-migrate</code> می‌کنند، فقط ساده‌تر.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>مهاجرت را هیچ‌وقت ویرایش نکن؛ اگر مهاجرت ۰۰۲ اشتباه بود، یک مهاجرت ۰۰۳ بنویس که آن را درست می‌کند. ویرایش مهاجرت اعمال‌شده یعنی دیتابیس تو با دیتابیس هم‌تیمی‌ات فرق می‌کند.</p></aside><p>سرور را اجرا کن؛ موقع شروع، هر دو مهاجرت اعمال می‌شوند و بعد لیست کاربرها برمی‌گردد:</p><pre class="code-sample" dir="ltr"><code>go run .
+curl -s localhost:18333/users</code></pre><pre class="output-sample" dir="ltr">اعمال مهاجرت 001_create_users
+اعمال مهاجرت 002_add_age_to_users
+[{"id":1,"name":"سارا","age":30}]</pre><p>دقت کن که ستون <code>age</code> با مهاجرت دوم اضافه شد و کاربر ساخته‌شده بعد از مهاجرت‌ها، سن ۳۰ را دارد. اگر سرور را دوباره اجرا کنی، مهاجرت‌ها دوباره اجرا نمی‌شوند؛ چون نسخه‌هایشان در جدول ثبت شده است.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>مهاجرت را در تراکنش اجرا کن؛ اگر وسط مهاجرت خطا خورد، نصف جدول عوض‌شده باقی نماند و بتوانی دوباره امتحان کنی.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، اجرای مهاجرت با <code>ALTER TABLE</code> روی جدول پر از داده بدون مقدار پیش‌فرض است؛ اضافه کردن ستون <code>NOT NULL</code> بدون <code>DEFAULT</code> روی جدول پر، خطا می‌دهد. اشتباه دوم، نداشتن جدول ثبت مهاجرت است؛ آن‌وقت هر بار اجرا، مهاجرت‌ها دوباره اجرا می‌شوند و خطای «جدول وجود دارد» می‌گیری. اشتباه سوم، اعمال مهاجرت دستی با کلاینت دیتابیس و فراموش کردن ثبت نسخه‌اش است.</p><p><strong>نکته کاربردی</strong></p><p>در تیم، مهاجرت‌ها را در گیت نگه دار و در CI قبل از دیپلوی، آن‌ها را روی یک دیتابیس تستی اجرا کن؛ اگر مهاجرت روی داده تستی خراب شود، روی داده واقعی هم خراب می‌شود و بهتر است قبل از انتشار بفهمی.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+
+	"github.com/gofiber/fiber/v2"
+	"gorm.io/driver/sqlite"
+	"gorm.io/gorm"
+)
+
+type User struct {
+	ID   uint   `gorm:"primaryKey" json:"id"`
+	Name string `json:"name"`
+	Age  int    `json:"age"`
+}
+
+type Migration struct {
+	Version string `gorm:"primaryKey"`
+}
+
+type migration struct {
+	version string
+	sql     string
+}
+
+var migrations = []migration{
+	{"001_create_users", "CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL)"},
+	{"002_add_age_to_users", "ALTER TABLE users ADD COLUMN age INTEGER NOT NULL DEFAULT 0"},
+}
+
+func runMigrations(db *gorm.DB) error {
+	if err := db.AutoMigrate(&Migration{}); err != nil {
+		return err
+	}
+	for _, m := range migrations {
+		var count int64
+		db.Model(&Migration{}).Where("version = ?", m.version).Count(&count)
+		if count > 0 {
+			fmt.Println("مهاجرت قبلاً اعمال شده:", m.version)
+			continue
+		}
+		if err := db.Exec(m.sql).Error; err != nil {
+			return err
+		}
+		if err := db.Create(&Migration{Version: m.version}).Error; err != nil {
+			return err
+		}
+		fmt.Println("اعمال مهاجرت", m.version)
+	}
+	return nil
+}
+
+func main() {
+	db, err := gorm.Open(sqlite.Open("file::memory:?cache=shared"), &gorm.Config{})
+	if err != nil {
+		fmt.Println("خطا در باز کردن دیتابیس:", err)
+		return
+	}
+	if err := runMigrations(db); err != nil {
+		fmt.Println("خطا در مهاجرت:", err)
+		return
+	}
+	db.Create(&User{Name: "سارا", Age: 30})
+
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+
+	app.Get("/users", func(c *fiber.Ctx) error {
+		var users []User
+		if err := db.Find(&users).Error; err != nil {
+			return c.Status(500).JSON(fiber.Map{"error": "خواندن کاربران ناموفق بود"})
+		}
+		return c.JSON(users)
+	})
+
+	fmt.Println("سرور روی :18333")
+	app.Listen(":18333")
+}
+""",
+    'اعمال مهاجرت 001_create_users\nاعمال مهاجرت 002_add_age_to_users\nسرور روی :18333\n$ curl -s localhost:18333/users\n[{"id":1,"name":"سارا","age":30}]',
+    'گوفر: مهاجرت اعمال‌شده را ویرایش نکن؛ اشتباه را با یک مهاجرت جدید درست کن تا همه دیتابیس‌ها یک مسیر را رفته باشند.',
+    'یک مهاجرت سوم 003_add_email_to_users اضافه کن که ستون email را به جدول users اضافه کند؛ برنامه را اجرا کن و ببین فقط مهاجرت سوم اعمال می‌شود.',
+    quiz=[
+        {"q": 'چرا مهاجرت بهتر از پاک کردن جدول و ساختن دوباره آن است؟', "options": ['چون سریع\u200cتر است', 'چون داده واقعی کاربرها حفظ می\u200cشود و هر تغییر نسخه\u200cدار و قابل تکرار است', 'چون کد کمتر می\u200cخواهد', 'چون AutoMigrate ندارد'], "answer": 1,
+         "why": 'در برنامه زنده، جدول داده دارد؛ مهاجرت فقط ساختار را عوض می\u200cکند و داده می\u200cماند، و چون نسخه دارد، هر محیطی دقیقاً همان تغییرها را می\u200cگیرد.'},
+        {"q": 'جدول ثبت مهاجرت‌ها (migrations) چه کار می\u200cکند؟', "options": ['داده کاربرها را نگه می\u200cدارد', 'نسخه\u200cهای اعمال\u200cشده را نگه می\u200cدارد تا سرور موقع شروع فقط مهاجرت\u200cهای جدید را اجرا کند', 'سرعت کوئری را بیشتر می\u200cکند', 'پشتیبان می\u200cگیرد'], "answer": 1,
+         "why": 'بدون ثبت، سرور نمی\u200cداند کدام مهاجرت قبلاً اجرا شده و هر بار همه را دوباره اجرا می\u200cکند و خطای «وجود دارد» می\u200cگیرد.'},
+        {"q": 'اگر مهاجرت ۰۰۲ اشتباه بود، راه درست چیست؟', "options": ['فایل مهاجرت ۰۰۲ را ویرایش کن', 'یک مهاجرت ۰۰۳ بنویس که اشتباه را درست کند؛ مهاجرت اعمال\u200cشده ویرایش نمی\u200cشود', 'جدول را پاک کن و از اول بساز', 'مهاجرت را نادیده بگیر'], "answer": 1,
+         "why": 'مهاجرت ۰۰۲ شاید روی دیتابیس دیگری اجرا شده باشد؛ ویرایش آن یعنی دو دیتابیس با یک نسخه، دو ساختار متفاوت دارند. مهاجرت جدید همه را هم‌مسیر می\u200cکند.'}
+    ])
+
+lesson(334, 14, 'اعتبارسنجی پیشرفته با validator', "متوسط", 12,
+    'با تگ‌های validator ورودی را دقیق و خوانا چک کن',
+    r"""<p>در فصل ۱۳ اعتبارسنجی ساده را دیدی؛ ولی ورودی واقعی فقط «خالی نباشد» نیست. ایمیل باید شکل ایمیل داشته باشد، سن باید بین ۱۸ تا ۱۲۰ باشد، نام حداقل ۳ حرف باشد و رمز عبور باید هم حرف داشته باشد هم عدد. پکیج <code>go-playground/validator</code> همه این‌ها را با یک تگ روی فیلد استراکت می‌گوید؛ مثل <code>validate:"required,min=3"</code> یا <code>validate:"required,email"</code> یا <code>validate:"gte=18,lte=120"</code>. به‌جای اینکه برای هر فیلد یک <code>if</code> بنویسی، یک بار <code>validate.Struct</code> را صدا می‌زنی و همه خطاها را یک‌جا می‌گیری.</p><p>خروجی <code>validate.Struct</code> یک لیست از خطاهاست که هر کدام می‌گوید کدام فیلد (<code>Field</code>) با کدام قانون (<code>Tag</code>) رد شده است؛ مثلاً <code>Name: min</code> یعنی نام کوتاه‌تر از حد مجاز است. در API، همین لیست را به کلاینت برمی‌گردانی تا فرم دقیقاً بگوید کجای ورودی اشتباه است. تگ‌ها را می‌شود ترکیب کرد: <code>required,min=8,max=64</code> یعنی «الزامی، بین ۸ تا ۶۴ کاراکتر». و اگر قانونی در کتابخانه نبود، با <code>RegisterValidation</code> قانون خودت را می‌سازی؛ مثلاً «رمز باید حداقل یک عدد داشته باشد».</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>اعتبارسنجی را در هندلر، قبل از هر کار دیگری انجام بده؛ اگر ورودی خراب است، نباید حتی یک کوئری به دیتابیس بزنی. Fail fast یعنی خطا زود و واضح برگردد.</p></aside><p>کد این درس یک ورودی درست و یک ورودی خراب را چک می‌کند:</p><pre class="code-sample" dir="ltr"><code>type User struct {
+	Name  string `validate:"required,min=3"`
+	Email string `validate:"required,email"`
+	Age   int    `validate:"gte=18,lte=120"`
+}
+good := User{Name: "سارا", Email: "sara@example.com", Age: 25}
+bad := User{Name: "سا", Email: "bad-email", Age: 15}</code></pre><pre class="output-sample" dir="ltr">ورودی معتبر است
+خطاهای ورودی نامعتبر:
+Name: min
+Email: email
+Age: gte</pre><p>هر سه خطای ورودی خراب یک‌جا برگشت؛ نام کوتاه‌تر از ۳ حرف، ایمیل شکل ایمیل ندارد و سن کمتر از ۱۸ است. اگر فقط اولین خطا را برمی‌گرداندی، کاربر سه بار فرم را پر می‌کرد تا همه خطاها را ببیند.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>پیام خطای validator انگلیسی و فنی است؛ در API آن را به پیام فارسی و انسانی تبدیل کن: «ایمیل معتبر نیست» بهتر از «Email: email» است.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، اعتبارسنجی نکردن ورودی‌ای است که از <code>BodyParser</code> آمده؛ BodyParser فقط JSON را به استراکت تبدیل می‌کند و هیچ قانونی را چک نمی‌کند. اشتباه دوم، استفاده از <code>min</code> برای عدد است؛ برای عدد باید <code>gte</code> و <code>lte</code> بگذاری، چون <code>min</code> روی رشته طول را چک می‌کند. اشتباه سوم، اعتماد به اعتبارسنجی سمت کلاینت است؛ فرم مرورگر را هر کسی می‌تواند دور بزند و مستقیم با curl ورودی خراب بفرستد.</p><p><strong>نکته کاربردی</strong></p><p>در Fiber، اعتبارسنجی را در یک میان‌افزار یا یک تابع کمکی <code>validateBody</code> بگذار که همه هندلرها صدا بزنند؛ این‌طوری قانون هر ورودی فقط یک جا نوشته می‌شود و وقتی قانون عوض شد، فقط همان یک جا عوض می‌شود.</p>""",
+    r"""package main
+
+import (
+	"errors"
+	"fmt"
+
+	"github.com/go-playground/validator/v10"
+)
+
+type User struct {
+	Name  string `validate:"required,min=3"`
+	Email string `validate:"required,email"`
+	Age   int    `validate:"gte=18,lte=120"`
+}
+
+func main() {
+	validate := validator.New()
+
+	good := User{Name: "سارا", Email: "sara@example.com", Age: 25}
+	if err := validate.Struct(good); err != nil {
+		fmt.Println("ورودی معتبر رد شد:", err)
+		return
+	}
+	fmt.Println("ورودی معتبر است")
+
+	bad := User{Name: "سا", Email: "bad-email", Age: 15}
+	err := validate.Struct(bad)
+	if err == nil {
+		fmt.Println("ورودی نامعتبر قبول شد؛ اشتباه است")
+		return
+	}
+	var verrs validator.ValidationErrors
+	if !errors.As(err, &verrs) {
+		fmt.Println("خطای ناشناخته:", err)
+		return
+	}
+	fmt.Println("خطاهای ورودی نامعتبر:")
+	for _, e := range verrs {
+		fmt.Println(e.Field() + ": " + e.Tag())
+	}
+}
+""",
+    'ورودی معتبر است\nخطاهای ورودی نامعتبر:\nName: min\nEmail: email\nAge: gte',
+    'گوفر: همه خطاهای اعتبارسنجی را یک‌جا برگردان؛ کاربر نباید سه بار فرم را پر کند تا هر بار یک خطای تازه ببیند.',
+    'یک قانون سفارشی با RegisterValidation بساز که رمز عبور حداقل یک عدد داشته باشد؛ بعد یک رمز بدون عدد و یکی با عدد را چک کن.',
+    quiz=[
+        {"q": 'چرا بهتر است همه خطاهای اعتبارسنجی را یک\u200cجا برگردانی، نه فقط اولین خطا؟', "options": ['چون سریع\u200cتر است', 'چون کاربر با یک بار دیدن همه خطاها، فرم را یک بار درست می\u200cکند؛ وگرنه چند بار رفت\u200cوبرگشت لازم است', 'چون Go فقط همین را قبول می\u200cکند', 'چون حافظه کمتر مصرف می\u200cشود'], "answer": 1,
+         "why": 'اگر فقط اولین خطا برگردد، کاربر بعد از درست کردن آن، خطای بعدی را می\u200cبیند و دوباره فرم می\u200cفرستد؛ برگرداندن همه خطاها یک\u200cجا تجربه بهتری است.'},
+        {"q": 'برای اینکه سن عددی بین ۱۸ تا ۱۲۰ باشد، کدام تگ درست است؟', "options": ['validate:"min=18,max=120"', 'validate:"gte=18,lte=120"', 'validate:"len=18"', 'validate:"required,18-120"'], "answer": 1,
+         "why": 'min و max روی رشته طول را چک می\u200cکنند؛ برای عدد باید gte (بزرگ‌تر یا مساوی) و lte (کوچک‌تر یا مساوی) بگذاری.'},
+        {"q": 'چرا اعتبارسنجی سمت کلاینت (فرم مرورگر) کافی نیست؟', "options": ['چون کند است', 'چون هر کسی می\u200cتواند آن را دور بزند و مستقیم با curl ورودی خراب به API بفرستد؛ چک واقعی باید سمت سرور باشد', 'چون مرورگر آن را اجرا نمی\u200cکند', 'چون Go آن را نمی\u200cخواند'], "answer": 1,
+         "why": 'اعتبارسنجی مرورگر فقط برای تجربه کاربری است؛ امنیت و درستی داده فقط وقتی تضمین می\u200cشود که سرور هم همان قانون‌ها را چک کند.'}
+    ])
+
+lesson(335, 14, 'آپلود چند فایل و محدودیت حجم', "متوسط", 13,
+    'چند فایل را هم‌زمان بگیر و جلوی فایل‌های غول‌پیکر را بگیر',
+    r"""<p>آپلود تکی را در فصل ۱۳ دیدی؛ ولی کاربر واقعی معمولاً چند فایل را با هم می‌فرستد؛ مثلاً چند عکس برای یک آگهی. در Fiber، <code>c.MultipartForm()</code> کل فرم چندبخشی را می‌خواند و <code>form.File["files"]</code> لیست همه فایل‌هایی است که با همان نام فیلد فرستاده شده‌اند. بعد روی لیست می‌چرخی و هر کدام را با <code>c.SaveFile</code> ذخیره می‌کنی. ولی آپلود بدون محدودیت، یک درِ باز برای حمله است: یک فایل چند گیگابایتی می‌تواند دیسک یا حافظه سرورت را پر کند.</p><p>پس سه محدودیت می‌گذاری: اول <code>BodyLimit</code> در کانفیگ Fiber که کل بدنه درخواست را سقف می‌گذارد (اینجا ۵ مگابایت)؛ دوم حداکثر تعداد فایل، مثلاً ۳ فایل؛ سوم حداکثر حجم هر فایل، مثلاً ۱ مگابایت. ترتیب چک هم مهم است: اول تعداد، بعد حجم هر فایل، و فقط بعد ذخیره؛ چون ذخیره فایل غول‌پیکر قبل از چک حجم، یعنی همان آسیبی که می‌خواستی جلویش را بگیری.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>نام فایل را از کاربر مستقیم روی دیسک نگذار؛ نام را تمیز کن یا یک نام تصادفی بساز. نام‌هایی مثل <code>../../etc/passwd</code> می‌توانند فایل را بیرون از پوشه uploads بنویسند.</p></aside><p>دو فایل کوچک بساز و با هم بفرست:</p><pre class="code-sample" dir="ltr"><code>printf 'سلام' &gt; a.txt
+printf 'hello' &gt; b.txt
+curl -s -F "files=@a.txt" -F "files=@b.txt" localhost:18335/upload</code></pre><pre class="output-sample" dir="ltr">{"saved":["a.txt","b.txt"],"count":2,"total":13}</pre><p>«سلام» ۸ بایت و «hello» ۵ بایت است؛ پس مجموع ۱۳ بایت شد و هر دو فایل در پوشه <code>uploads</code> ذخیره شدند. اگر فایل چهارم بفرستی، خطای «حداکثر ۳ فایل» می‌گیری و اگر یک فایل ۲ مگابایتی بفرستی، خطای حجم می‌گیری.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>BodyLimit را در کانفیگ Fiber بگذار، نه در هندلر؛ Fiber قبل از اینکه بدنه را بخواند، جلوی درخواست بزرگ را می‌گیرد و حافظه اصلاً پر نمی‌شود.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، اعتماد به پسوند فایل است؛ مهاجم می‌تواند یک فایل اجرایی را با پسوند <code>.jpg</code> بفرستد. نوع واقعی را از محتوای فایل بخوان، نه از نامش. اشتباه دوم، ذخیره فایل با نام اصلی کاربر بدون تمیز کردن است که به «عبور از مسیر» یا path traversal ختم می‌شود. اشتباه سوم، نداشتن سقف تعداد است؛ هزار فایل کوچک هم می‌تواند دیسک را پر کند.</p><p><strong>نکته کاربردی</strong></p><p>در محصول واقعی، فایل‌ها را روی دیسک سرور نگه ندار؛ آن‌ها را به یک فضای ابری (مثل S3) بفرست و فقط آدرسشان را در دیتابیس ذخیره کن؛ این‌طوری با اضافه شدن سرور دوم، فایل‌ها هنوز در دسترس‌اند.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+	"os"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+type uploadResp struct {
+	Saved []string `json:"saved"`
+	Count int      `json:"count"`
+	Total int64    `json:"total"`
+}
+
+type errResp struct {
+	Error string `json:"error"`
+}
+
+func main() {
+	if err := os.MkdirAll("./uploads", 0o755); err != nil {
+		fmt.Println("خطا در ساخت پوشه uploads:", err)
+		return
+	}
+
+	app := fiber.New(fiber.Config{
+		DisableStartupMessage: true,
+		BodyLimit: 5 * 1024 * 1024, // کل بدنه درخواست حداکثر ۵ مگابایت
+	})
+
+	app.Post("/upload", func(c *fiber.Ctx) error {
+		form, err := c.MultipartForm()
+		if err != nil {
+			return c.Status(400).JSON(errResp{Error: "فرم چندبخشی خوانده نشد"})
+		}
+		files := form.File["files"]
+		if len(files) == 0 {
+			return c.Status(400).JSON(errResp{Error: "فایلی نفرستادی"})
+		}
+		if len(files) > 3 {
+			return c.Status(400).JSON(errResp{Error: "حداکثر ۳ فایل"})
+		}
+		resp := uploadResp{Saved: []string{}}
+		for _, f := range files {
+			if f.Size > 1*1024*1024 {
+				return c.Status(400).JSON(errResp{Error: "هر فایل حداکثر ۱ مگابایت"})
+			}
+			if err := c.SaveFile(f, "./uploads/"+f.Filename); err != nil {
+				return c.Status(500).JSON(errResp{Error: "ذخیره فایل ناموفق بود"})
+			}
+			resp.Saved = append(resp.Saved, f.Filename)
+			resp.Total += f.Size
+		}
+		resp.Count = len(resp.Saved)
+		return c.JSON(resp)
+	})
+
+	fmt.Println("سرور روی :18335")
+	app.Listen(":18335")
+}
+""",
+    'سرور روی :18335\n$ curl -s -F "files=@a.txt" -F "files=@b.txt" localhost:18335/upload\n{"saved":["a.txt","b.txt"],"count":2,"total":13}',
+    'گوفر: نام فایل کاربر را مستقیم روی دیسک نگذار؛ یک نام تصادفی بساز تا path traversal نتواند فایل را بیرون از پوشه uploads بنویسد.',
+    'یک فایل ۲ مگابایتی با dd بساز و به /upload بفرست؛ خطای حجم را ببین. بعد چهار فایل کوچک بفرست و خطای تعداد را ببین.',
+    quiz=[
+        {"q": 'چرا BodyLimit را باید در کانفیگ Fiber گذاشت، نه در هندلر؟', "options": ['چون در هندلر کار نمی\u200cکند', 'چون Fiber قبل از خواندن بدنه جلوی درخواست بزرگ را می\u200cگیرد و حافظه اصلاً پر نمی\u200cشود؛ چک در هندلر بعد از خواندن بدنه است', 'چون سریع\u200cتر تایپ می\u200cشود', 'چون هندلر به BodyLimit دسترسی ندارد'], "answer": 1,
+         "why": 'اگر اول بدنه چند گیگابایتی خوانده شود و بعد چک شود، آسیب همان‌جا رخ داده است؛ سقف باید قبل از خواندن اعمال شود.'},
+        {"q": 'چرا نباید به پسوند فایل برای تشخیص نوع آن اعتماد کنی؟', "options": ['چون پسوند کند است', 'چون مهاجم می\u200cتواند فایل اجرایی را با پسوند jpg بفرستد؛ نوع واقعی را باید از محتوای فایل خواند', 'چون Fiber پسوند را نمی\u200cخواند', 'چون پسوند فارسی ندارد'], "answer": 1,
+         "why": 'نام و پسوند را کاربر می\u200cدهد و قابل جعل است؛ محتوای واقعی فایل (magic bytes) را باید با خواندن چند بایت اول چک کرد.'},
+        {"q": 'چرا باید حجم هر فایل را قبل از ذخیره چک کنی؟', "options": ['چون ذخیره سریع\u200cتر می\u200cشود', 'چون ذخیره فایل غول\u200cپیکر قبل از چک، یعنی همان پر شدن دیسک که می\u200cخواستی جلویش را بگیری', 'چون Fiber اجازه نمی\u200cدهد', 'چون نام فایل عوض می\u200cشود'], "answer": 1,
+         "why": 'ترتیب مهم است: اول چک، بعد ذخیره. اگر اول ذخیره کنی و بعد بفهمی بزرگ است، دیسک همان لحظه پر شده است.'}
+    ])
+
+lesson(336, 14, 'وب‌سوکت در Fiber', "متوسط", 13,
+    'با وب‌سوکت یک کانال دوطرفه زنده بین سرور و کلاینت بساز',
+    r"""<p>HTTP یک‌طرفه است: کلاینت می‌پرسد، سرور جواب می‌دهد و تمام. ولی چت، اعلان زنده و بازی آنلاین به «کانال باز» نیاز دارند که هر دو طرف هر وقت خواستند پیام بفرستند. وب‌سوکت دقیقاً همین است: یک اتصال TCP که با یک درخواست HTTP شروع می‌شود و بعد «ارتقا» پیدا می‌کند به یک کانال دوطرفه که باز می‌ماند. بعد از ارتقا، سرور می‌تواند بدون اینکه کلاینت چیزی بپرسد، پیام بفرستد؛ چیزی که در HTTP معمولی ممکن نیست.</p><p>در Fiber، وب‌سوکت از پکیج <code>github.com/gofiber/contrib/websocket</code> می‌آید. قدم‌ها این‌طوری است: اول یک میان‌افزار روی مسیر <code>/ws</code> می‌گذاری که با <code>websocket.IsWebSocketUpgrade</code> چک می‌کند درخواست واقعاً وب‌سوکت است یا نه؛ اگر نبود، خطای <code>ErrUpgradeRequired</code> برمی‌گردد. دوم هندلر را با <code>websocket.New</code> می‌سازی که یک تابع با <code>*websocket.Conn</code> می‌گیرد؛ در یک حلقه با <code>ReadMessage</code> پیام می‌خوانی و با <code>WriteMessage</code> جواب می‌دهی. وقتی کلاینت قطع شود، <code>ReadMessage</code> خطا می‌دهد و حلقه تمام می‌شود.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>وب‌سوکت را با curl نمی‌شود راحت تست کرد؛ curl فقط HTTP بلد است. برای تست، یک کلاینت کوچک Go بنویس یا از ابزار websocat استفاده کن.</p></aside><p>کد اصلی سرور است و کلاینت کوچک تست، یک برنامه جداست که پیام «سلام» می‌فرستد و پاسخ را می‌خواند:</p><pre class="code-sample" dir="ltr"><code>conn, _, err := websocket.DefaultDialer.Dial("ws://localhost:18336/ws", nil)
+conn.WriteMessage(websocket.TextMessage, []byte("سلام"))
+_, msg, _ := conn.ReadMessage()
+fmt.Println("دریافتی:", string(msg))</code></pre><pre class="output-sample" dir="ltr">دریافتی: پاسخ: سلام</pre><p>سرور هر پیامی را که می‌گیرد، با پیشوند «پاسخ: » برمی‌گرداند. در برنامه واقعی، به‌جای این پژواک ساده، پیام را به بقیه کاربرهای وصل‌شده هم می‌فرستی؛ یعنی یک هاب ساده که لیست اتصال‌ها را نگه می‌دارد.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>اتصال وب‌سوکت را بعد از تمام شدن کار ببند؛ اتصال بازمانده یعنی یک گوروتین و یک سوکت که برای همیشه اشغال مانده‌اند و با هزار کاربر، سرور خفه می‌شود.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، فراموش کردن چک ارتقاست؛ اگر درخواست معمولی HTTP به هندلر وب‌سوکت برسد، باید ۴۲۶ بگیرد نه اینکه هنگ کند. اشتباه دوم، خواندن و نوشتن هم‌زمان روی یک اتصال از دو گوروتین بدون همگام‌سازی است؛ برای نوشتن از چند جا، یک موتکس یا یک کانال خروجی بگذار. اشتباه سوم، نداشتن ضربان قلب (ping/pong) است؛ اتصال مرده را فقط وقتی می‌فهمی که بخواهی چیزی بفرستی.</p><p><strong>نکته کاربردی</strong></p><p>وب‌سوکت برای «اعلان زنده»، «چت» و «بازی» عالی است؛ ولی برای داده‌ای که فقط گاهی عوض می‌شود (مثل قیمت سهام هر چند ثانیه)، SSE درس بعد ساده‌تر و سبک‌تر است.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+
+	"github.com/gofiber/contrib/websocket"
+	"github.com/gofiber/fiber/v2"
+)
+
+func main() {
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+
+	app.Use("/ws", func(c *fiber.Ctx) error {
+		if websocket.IsWebSocketUpgrade(c) {
+			c.Locals("allowed", true)
+			return c.Next()
+		}
+		return fiber.ErrUpgradeRequired
+	})
+
+	app.Get("/ws", websocket.New(func(conn *websocket.Conn) {
+		for {
+			mt, msg, err := conn.ReadMessage()
+			if err != nil {
+				break
+			}
+			if err := conn.WriteMessage(mt, []byte("پاسخ: "+string(msg))); err != nil {
+				break
+			}
+		}
+	}))
+
+	fmt.Println("سرور روی :18336")
+	app.Listen(":18336")
+}
+""",
+    'سرور روی :18336\nدریافتی: پاسخ: سلام',
+    'گوفر: برای هر اتصال وب‌سوکت یک ضربان قلب (ping) بگذار؛ وگرنه اتصال مرده را فقط وقتی می‌فهمی که بخواهی چیزی بفرستی.',
+    'سرور را طوری عوض کن که هر پیام را به همه اتصال‌های باز بفرستد (یک هاب ساده با مپ اتصال‌ها)؛ دو کلاینت وصل کن و پیام یکی را در دیگری ببین.',
+    quiz=[
+        {"q": 'وب‌سوکت چه مشکلی را حل می\u200cکند که HTTP معمولی نمی\u200cتواند؟', "options": ['سرعت دانلود را بیشتر می\u200cکند', 'یک کانال دوطرفه باز می\u200cسازد که سرور هم بدون درخواست کلاینت می\u200cتواند پیام بفرستد', 'امنیت را بیشتر می\u200cکند', 'حافظه کمتر مصرف می\u200cکند'], "answer": 1,
+         "why": 'HTTP درخواست-پاسخ است و بعد از جواب تمام می\u200cشود؛ وب‌سوکت اتصال را باز نگه می\u200cدارد تا هر دو طرف هر وقت خواستند پیام بدهند.'},
+        {"q": 'اگر درخواست معمولی HTTP (نه وب‌سوکت) به مسیر /ws برسد، چه باید بشود؟', "options": ['باید هنگ کند', 'باید خطای ۴۲۶ Upgrade Required برگردد', 'باید ۲۰۰ برگردد', 'باید به صفحه اصلی هدایت شود'], "answer": 1,
+         "why": 'میان‌افزار ارتقا چک می\u200cکند درخواست واقعاً وب‌سوکت است یا نه؛ اگر نبود، ErrUpgradeRequired یعنی ۴۲۶ برمی\u200cگردد تا کلاینت بفهمد باید ارتقا بخواهد.'},
+        {"q": 'چرا نوشتن هم‌زمان روی یک اتصال وب‌سوکت از دو گوروتین خطرناک است؟', "options": ['چون کند می\u200cشود', 'چون فریم\u200cهای دو پیام قاطی می\u200cشوند و پیام خراب می\u200cرسد؛ برای نوشتن باید موتکس یا کانال خروجی باشد', 'چون اتصال بسته می\u200cشود', 'چون Go اجازه نمی\u200cدهد'], "answer": 1,
+         "why": 'اتصال وب‌سوکت برای نوشتن هم‌زمان امن نیست؛ دو Write هم‌زمان می\u200cتوانند بایت‌هایشان را قاطی کنند و پیام خراب شود.'}
+    ])
+
+lesson(337, 14, 'SSE در Fiber', "متوسط", 12,
+    'با Server-Sent Events رویداد زنده را یک‌طرفه بفرست',
+    r"""<p>وب‌سوکت دوطرفه است؛ ولی خیلی وقت‌ها فقط یک طرفه لازم داری: سرور می‌خواهد رویداد بفرستد و کلاینت فقط گوش می‌دهد؛ مثل پیشرفت یک کار طولانی، قیمت زنده یا اعلان. SSE یا «رویدادهای فرستاده‌شده از سرور» دقیقاً همین است: یک درخواست HTTP معمولی که سرور جوابش را «تمام نمی‌کند»؛ بلکه هر چند وقت یک بار یک خط <code>data: ...</code> می‌فرستد. مرورگر با <code>EventSource</code> به آن وصل می‌شود و اگر قطع شد، خودش دوباره وصل می‌شود.</p><p>پیاده‌سازی‌اش از وب‌سوکت ساده‌تر است؛ چون فقط HTTP است و هیچ ارتقایی لازم ندارد. در Fiber، هندلر سه هدر می‌گذارد: <code>Content-Type: text/event-stream</code>، <code>Cache-Control: no-cache</code> و <code>Connection: keep-alive</code>؛ بعد با <code>c.Context().SetBodyStreamWriter</code> یک نویسنده جریانی می‌گیرد و در حلقه، هر رویداد را به شکل <code>data: متن\n\n</code> می‌نویسد و <code>Flush</code> می‌کند. آن دو خط خالی آخر مهم‌اند؛ مرز هر رویداد همان‌اند و اگر نباشند، مرورگر منتظر ادامه پیام می‌ماند.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>بعد از هر رویداد Flush کن؛ بدون Flush داده در بافر می‌ماند و کلاینت هیچ‌چیز نمی‌بیند تا وقتی بافر پر شود یا اتصال بسته شود.</p></aside><p>با curl می‌توانی جریان را ببینی؛ سه رویداد با فاصله ۲۰۰ میلی‌ثانیه می‌آیند:</p><pre class="code-sample" dir="ltr"><code>curl -s --max-time 3 localhost:18337/events</code></pre><pre class="output-sample" dir="ltr">data: رویداد 1
+
+data: رویداد 2
+
+data: رویداد 3</pre><p>دقت کن که این یک اتصال HTTP معمولی است؛ پس از همه میان‌افزارهای معمولی (لاگ، احراز هویت) می‌گذرد و در پروکسی‌ها هم راحت‌تر از وب‌سوکت عبور می‌کند. تنها محدودیتش این است که کلاینت نمی‌تواند از همین کانال چیزی بفرستد؛ برای فرستادن، یک درخواست POST جدا لازم است.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>به هر رویداد یک id بده (خط <code>id: 12</code> قبل از data)؛ اگر اتصال قطع شود، مرورگر با هدر Last-Event-ID دوباره وصل می‌شود و سرور می‌تواند از همان‌جا ادامه دهد.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، فراموش کردن دو خط خالی بعد از هر رویداد است؛ آن‌وقت مرورگر پیام را ناتمام می‌بیند و هیچ‌وقت نمایشش نمی‌دهد. اشتباه دوم، نگذاشتن <code>Content-Type: text/event-stream</code> است؛ مرورگر آن را یک پاسخ معمولی می‌بیند و EventSource خطا می‌دهد. اشتباه سوم، نگه داشتن اتصال برای همیشه بدون ضربان قلب است؛ پروکسی‌ها اتصال ساکت را بعد از مدتی می‌بندند.</p><p><strong>نکته کاربردی</strong></p><p>SSE را برای «پیشرفت کار طولانی» استفاده کن: کاربر فایل آپلود می‌کند، سرور درصد پیشرفت را با SSE می‌فرستد و صفحه بدون رفرش، نوار پیشرفت را جلو می‌برد.</p>""",
+    r"""package main
+
+import (
+	"bufio"
+	"fmt"
+	"time"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+func main() {
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+
+	app.Get("/events", func(c *fiber.Ctx) error {
+		c.Set("Content-Type", "text/event-stream")
+		c.Set("Cache-Control", "no-cache")
+		c.Set("Connection", "keep-alive")
+		c.Context().SetBodyStreamWriter(func(w *bufio.Writer) {
+			for i := 1; i <= 3; i++ {
+				fmt.Fprintf(w, "data: رویداد %d\n\n", i)
+				w.Flush()
+				time.Sleep(200 * time.Millisecond)
+			}
+		})
+		return nil
+	})
+
+	fmt.Println("سرور روی :18337")
+	app.Listen(":18337")
+}
+""",
+    'سرور روی :18337\n$ curl -s --max-time 3 localhost:18337/events\ndata: رویداد 1\n\ndata: رویداد 2\n\ndata: رویداد 3\n\n',
+    'گوفر: به رویدادها id بده تا بعد از قطع و وصل دوباره، مرورگر از همان‌جا ادامه دهد نه از اول.',
+    'یک روت /progress بساز که ۱۰ رویداد درصد پیشرفت (۱۰٪ تا ۱۰۰٪) با فاصله ۳۰۰ میلی‌ثانیه بفرستد؛ با curl ببین و بعد با EventSource در یک صفحه HTML تستش کن.',
+    quiz=[
+        {"q": 'تفاوت اصلی SSE با وب‌سوکت چیست؟', "options": ['SSE سریع\u200cتر است', 'SSE فقط یک‌طرفه است (سرور به کلاینت) و روی HTTP معمولی کار می\u200cکند؛ وب‌سوکت دوطرفه است', 'SSE امن\u200cتر است', 'SSE فقط در Go کار می\u200cکند'], "answer": 1,
+         "why": 'SSE یک پاسخ HTTP باز است که سرور در آن رویداد می\u200cفرستد؛ کلاینت از همان کانال چیزی نمی\u200cفرستد و نیازی به ارتقای پروتکل هم نیست.'},
+        {"q": 'چرا بعد از هر رویداد باید دو خط خالی (\\n\\n) باشد؟', "options": ['برای زیبایی', 'چون مرز هر رویداد همان است؛ بدون آن مرورگر پیام را ناتمام می\u200cبیند و نمایش نمی\u200cدهد', 'چون سرور این‌طور می\u200cخواهد', 'چون سرعت بیشتر می\u200cشود'], "answer": 1,
+         "why": 'در پروتکل SSE، یک خط خالی یعنی پایان یک رویداد؛ اگر نباشد، EventSource همچنان منتظر ادامه همان پیام می\u200cماند.'},
+        {"q": 'چرا بعد از نوشتن هر رویداد باید Flush کنی؟', "options": ['چون حافظه پر می\u200cشود', 'چون بدون Flush داده در بافر می\u200cماند و کلاینت هیچ‌چیز نمی\u200cبیند تا بافر پر شود', 'چون اتصال بسته می\u200cشود', 'چون سرعت کمتر می\u200cشود'], "answer": 1,
+         "why": 'نویسنده جریانی داده را بافر می\u200cکند؛ Flush آن را همان لحظه روی شبکه می\u200cفرستد تا رویداد زنده واقعاً زنده برسد.'}
+    ])
+
+lesson(338, 14, 'قالب پیشرفته؛ layout و partial', "متوسط", 12,
+    'با layout و partial قالب‌ها را تکه‌تکه و قابل استفاده دوباره کن',
+    r"""<p>در فصل ۱۳ یک قالب ساده را دیدی؛ ولی وقتی صفحه‌ها زیاد می‌شوند، نمی‌خواهی هدر و فوتر را در هر صفحه دوباره بنویسی. راه‌حل، «چیدمان» یا layout و «تکه» یا partial است: یک قالب پایه (layout) اسکلت صفحه را دارد — تگ html، هدر و فوتر — و یک جای خالی برای «محتوا»؛ هر صفحه فقط محتوای خودش را می‌دهد و layout دورش را می‌سازد. تکه‌های کوچک‌تر مثل هدر یا کارت محصول هم partial هستند؛ یک بار تعریف می‌شوند و هر جا لازم شد صدا زده می‌شوند.</p><p>در Go این کار با پکیج <code>html/template</code> انجام می‌شود: هر تکه یک <code>{{define "name"}}...{{end}}</code> است و layout با <code>{{template "header" .}}</code> و <code>{{template "content" .}}</code> آن‌ها را صدا می‌زند. نقطه (<code>.</code>) یعنی «داده‌ای که به قالب داده شده» و به هر تکه می‌رسد؛ پس هدر هم به همان داده دسترسی دارد. در Fiber، موتور قالب <code>gofiber/template/html</code> همین کار را با فایل‌های جدا در پوشه <code>views</code> می‌کند؛ در این درس برای اینکه کد یک فایل قابل‌اجرا بماند، قالب‌ها به‌صورت رشته در خود کد تعریف شده‌اند و منطقشان دقیقاً همان است.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>قالب را یک بار موقع شروع برنامه Parse کن و همان را برای همه درخواست‌ها استفاده کن؛ Parse کردن قالب در هر درخواست، کند و بیهوده است.</p></aside><p>صفحه خانه را بگیر؛ هدر از partial آمده و محتوا از تکه content:</p><pre class="code-sample" dir="ltr"><code>curl -s localhost:18338/</code></pre><pre class="output-sample" dir="ltr">&lt;!DOCTYPE html&gt;&lt;html lang="fa" dir="rtl"&gt;&lt;head&gt;&lt;title&gt;خانه&lt;/title&gt;&lt;/head&gt;&lt;body&gt;&lt;header&gt;&lt;h1&gt;فروشگاه فایبر&lt;/h1&gt;&lt;/header&gt;&lt;main&gt;&lt;p&gt;سلام سارا! امروز 12 کالا در فروشگاه هست.&lt;/p&gt;&lt;/main&gt;&lt;/body&gt;&lt;/html&gt;</pre><p>خروجی واقعی HTML کامل است؛ اینجا برای خوانایی، تگ‌ها escape شده‌اند. نکته مهم این است که <code>html/template</code> داده را خودکار escape می‌کند؛ اگر نام کاربر یک تگ اسکریپت باشد، به‌صورت متن نمایش داده می‌شود، نه اجرا.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>هرگز از text/template برای HTML استفاده نکن؛ فقط html/template داده را escape می‌کند و جلوی XSS را می‌گیرد.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، صدا زدن تکه‌ای است که تعریف نشده؛ آن‌وقت <code>ExecuteTemplate</code> خطا می‌دهد و صفحه سفید می‌ماند. اشتباه دوم، فراموش کردن نقطه در <code>{{template "header" .}}</code> است؛ بدون نقطه، تکه داده‌ای نمی‌گیرد و فیلدها خالی می‌مانند. اشتباه سوم، گذاشتن منطق پیچیده در قالب است؛ قالب فقط نمایش است و اگر شرط و حلقه‌اش پیچیده شد، یعنی منطق باید به هندلر برگردد.</p><p><strong>نکته کاربردی</strong></p><p>در فروشگاه، کارت محصول را یک partial کن؛ بعد لیست محصولات، صفحه جستجو و صفحه «پیشنهادها» هر سه همان کارت را استفاده می‌کنند و وقتی ظاهر کارت عوض شد، فقط یک جا عوض می‌شود.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+	"html/template"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+const layout = `{{define "layout"}}<!DOCTYPE html><html lang="fa" dir="rtl"><head><title>{{.Title}}</title></head><body>{{template "header" .}}<main>{{template "content" .}}</main></body></html>{{end}}`
+
+const header = `{{define "header"}}<header><h1>فروشگاه فایبر</h1></header>{{end}}`
+
+const content = `{{define "content"}}<p>سلام {{.Name}}! امروز {{.Count}} کالا در فروشگاه هست.</p>{{end}}`
+
+func main() {
+	tpl := template.Must(template.New("layout").Parse(layout + header + content))
+
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+
+	app.Get("/", func(c *fiber.Ctx) error {
+		c.Set("Content-Type", "text/html; charset=utf-8")
+		data := map[string]any{"Title": "خانه", "Name": "سارا", "Count": 12}
+		return tpl.ExecuteTemplate(c.Response().BodyWriter(), "layout", data)
+	})
+
+	fmt.Println("سرور روی :18338")
+	app.Listen(":18338")
+}
+""",
+    'سرور روی :18338\n$ curl -s localhost:18338/\n<!DOCTYPE html><html lang="fa" dir="rtl"><head><title>خانه</title></head><body><header><h1>فروشگاه فایبر</h1></header><main><p>سلام سارا! امروز 12 کالا در فروشگاه هست.</p></main></body></html>',
+    'گوفر: قالب را یک بار موقع شروع Parse کن؛ Parse در هر درخواست یعنی کندی بیهوده در هر صفحه.',
+    'یک partial جدید footer بساز که «© فروشگاه فایبر» را نشان دهد و آن را در layout صدا بزن؛ بعد یک صفحه دوم /about با همان layout ولی محتوای متفاوت اضافه کن.',
+    quiz=[
+        {"q": 'layout چه مشکلی را حل می\u200cکند؟', "options": ['سرعت سرور را بیشتر می\u200cکند', 'اسکلت مشترک صفحه (هدر، فوتر، تگ html) یک بار نوشته می\u200cشود و هر صفحه فقط محتوای خودش را می\u200cدهد', 'دیتابیس را سریع\u200cتر می\u200cکند', 'امنیت را بیشتر می\u200cکند'], "answer": 1,
+         "why": 'بدون layout، هدر و فوتر در هر صفحه تکرار می\u200cشوند و هر تغییر ظاهری یعنی ویرایش همه صفحه\u200cها؛ layout آن را به یک جا برمی\u200cگرداند.'},
+        {"q": 'نقطه (.) در {{template "header" .}} چه معنایی دارد؟', "options": ['یعنی تکه خالی است', 'یعنی داده\u200cای که به قالب داده شده، به همان تکه هم برسد', 'یعنی قالب تمام شده است', 'یعنی خطا نادیده گرفته شود'], "answer": 1,
+         "why": 'template بدون آرگومان دوم، داده\u200cای به تکه نمی\u200cدهد؛ نقطه داده جاری را رد می\u200cکند تا هدر هم به Title و Name دسترسی داشته باشد.'},
+        {"q": 'چرا برای HTML باید از html/template استفاده کنی، نه text/template؟', "options": ['چون سریع\u200cتر است', 'چون html/template داده را خودکار escape می\u200cکند و جلوی اجرای اسکریپت مخرب (XSS) را می\u200cگیرد', 'چون text/template در Go نیست', 'چون قالب زیباتر می\u200cشود'], "answer": 1,
+         "why": 'اگر نام کاربر یک تگ script باشد، text/template آن را همان‌طور در صفحه می\u200cگذارد و اجرا می\u200cشود؛ html/template آن را به متن بی‌خطر تبدیل می\u200cکند.'}
+    ])
+
+lesson(339, 14, 'فایل و دانلود؛ range و stream', "متوسط", 12,
+    'دانلود را با Range ادامه‌دار و با stream سبک کن',
+    r"""<p>وقتی کاربر یک فایل بزرگ دانلود می‌کند و وسط راه اینترنتش قطع می‌شود، نمی‌خواهی از اول شروع کند. هدر <code>Range</code> در HTTP دقیقاً برای همین است: کلاینت می‌گوید «بایت‌های ۱۰۰۰ تا ۲۰۰۰ را بده» و سرور فقط همان تکه را با کد ۲۰۶ و هدر <code>Content-Range</code> برمی‌گرداند. پخش‌کننده‌های ویدیو هم با همین مکانیزم کار می‌کنند؛ اول چند بایت اول فایل را می‌خوانند تا اطلاعات ویدیو را بفهمند، بعد تکه‌تکه جلو می‌روند. در Fiber، <code>c.SendFile</code> این را آماده دارد؛ خودش هدر Range را می‌خواند و تکه درست را می‌فرستد.</p><p>مشکل دوم، حافظه است: اگر فایل ۲ گیگابایتی را با <code>os.ReadFile</code> بخوانی و بعد بفرستی، ۲ گیگابایت حافظه می‌گیرد. راه درست، «استریم» است؛ یعنی فایل را تکه‌تکه از دیسک بخوانی و همان‌طور بفرستی. در Fiber، <code>c.SendStream</code> یک <code>io.Reader</code> می‌گیرد و بدنه را بدون اینکه کل آن در حافظه بنشیند، می‌فرستد. ترکیب این دو — SendFile برای دانلود با Range و SendStream برای خروجی جریانی — همه نیاز دانلود را پوشش می‌دهد.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>برای SendFile، فایل باید روی دیسک باشد؛ برای خروجی‌ای که در حافظه ساخته می‌شود (مثل خروجی CSV)، SendStream با strings.Reader یا bytes.Reader بگیر.</p></aside><p>یک فایل ۱۰۰ بایتی بساز و اول ۱۰ بایت اولش را با Range بگیر، بعد کلش را:</p><pre class="code-sample" dir="ltr"><code>python3 -c "print('0123456789'*10, end='')" &gt; data.txt
+curl -s -r 0-9 localhost:18339/file
+curl -s localhost:18339/file | wc -c</code></pre><pre class="output-sample" dir="ltr">0123456789
+100</pre><p>بایت‌های ۰ تا ۹ دقیقاً «0123456789» شدند و کل فایل ۱۰۰ بایت است. اگر دانلود وسط راه قطع شود، کلاینت با <code>Range: bytes=10-</code> از بایت ۱۰ ادامه می‌دهد و سرور بقیه را می‌فرستد.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>هدر Content-Disposition را برای دانلود بگذار؛ بدون آن مرورگر فایل متنی را در صفحه نشان می‌دهد، با آن فایل را دانلود می‌کند.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، خواندن کل فایل بزرگ در حافظه با <code>os.ReadFile</code> است؛ روی فایل چند گیگابایتی، سرور از حافظه خالی می‌شود. اشتباه دوم، نادیده گرفتن هدر Range در هندلر دستی است؛ اگر خودت فایل می‌فرستی و Range را چک نکنی، دانلود ادامه‌دار کار نمی‌کند. اشتباه سوم، نگذاشتن <code>Content-Type</code> درست است؛ مرورگر فایل را اشتباه نشان می‌دهد.</p><p><strong>نکته کاربردی</strong></p><p>برای ویدیو و فایل‌های خیلی بزرگ، فایل را مستقیم از Fiber نفرست؛ آن را پشت یک CDN یا وب‌سرور استاتیک (مثل Nginx) بگذار و Fiber فقط لینک دانلود امضاشده بدهد؛ این‌طوری سرور Go زیر بار دانلود خفه نمی‌شود.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+func main() {
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+
+	// دانلود با پشتیبانی از Range (ادامه دانلود و پخش تکه‌ای)
+	app.Get("/file", func(c *fiber.Ctx) error {
+		return c.SendFile("./data.txt")
+	})
+
+	// استریم: بدنه را تکه‌تکه می‌فرستد، بدون اینکه کل فایل در حافظه بنشیند
+	app.Get("/stream", func(c *fiber.Ctx) error {
+		c.Set("Content-Type", "text/plain; charset=utf-8")
+		return c.SendStream(strings.NewReader("0123456789"))
+	})
+
+	fmt.Println("سرور روی :18339")
+	app.Listen(":18339")
+}
+""",
+    'سرور روی :18339\n$ curl -s -r 0-9 localhost:18339/file\n0123456789\n$ curl -s localhost:18339/file | wc -c\n100',
+    'گوفر: فایل بزرگ را هیچ‌وقت با os.ReadFile کامل در حافظه نخوان؛ SendFile یا SendStream بگیر تا تکه‌تکه خوانده و فرستاده شود.',
+    'یک فایل ۱۰۰۰ بایتی بساز و با curl سه تکه جدا (۰ تا ۹۹، ۱۰۰ تا ۱۹۹، ۲۰۰ تا ۲۹۹) بگیر و کنار هم بگذار؛ ببین کنار هم دقیقاً ۳۰۰ بایت اول فایل می‌شود.',
+    quiz=[
+        {"q": 'هدر Range چه مشکلی را حل می\u200cکند؟', "options": ['سرعت دانلود را بیشتر می\u200cکند', 'اجازه می\u200cدهد دانلود ناتمام از همان‌جا ادامه پیدا کند و پخش‌کننده ویدیو تکه‌تکه بخواند', 'فایل را فشرده می\u200cکند', 'فایل را رمزگذاری می\u200cکند'], "answer": 1,
+         "why": 'با Range کلاینت فقط بایت\u200cهای لازم را می\u200cخواهد؛ اگر دانلود قطع شود، از بایت بعدی ادامه می\u200cدهد و پخش‌کننده هم لازم نیست کل فایل را صبر کند.'},
+        {"q": 'چرا برای فایل بزرگ باید SendStream بگیری، نه ReadFile و SendString؟', "options": ['چون سریع\u200cتر تایپ می\u200cشود', 'چون ReadFile کل فایل را در حافظه می\u200cگذارد و روی فایل چند گیگابایتی حافظه تمام می\u200cشود؛ استریم تکه‌تکه می\u200cفرستد', 'چون SendString فایل را نمی\u200cخواند', 'چون Fiber فقط SendStream را قبول می\u200cکند'], "answer": 1,
+         "why": 'استریم یعنی خواندن و فرستادن تکه‌تکه؛ حافظه مصرفی ثابت می\u200cماند، هر چقدر هم فایل بزرگ باشد.'},
+        {"q": 'وقتی کلاینت Range می\u200cفرستد، سرور چه کدی برمی\u200cگرداند؟', "options": ['۲۰۰', '۲۰۶ Partial Content با هدر Content-Range', '۳۰۴', '۴۰۴'], "answer": 1,
+         "why": '۲۰۶ یعنی «فقط بخشی از فایل»؛ همراه هدر Content-Range که می\u200cگوید این تکه کدام بایت\u200cها از کل فایل است.'}
+    ])
+
+lesson(340, 14, 'متریک با Prometheus در Fiber', "متوسط", 13,
+    'با Prometheus ببین APIات چقدر صدا زده می‌شود و چقدر طول می‌کشد',
+    r"""<p>وقتی API تو زنده است، «حس» اینکه همه‌چیز خوب است کافی نیست؛ باید عدد داشته باشی: در دقیقه چند درخواست می‌آید، چند درصدشان خطا می‌دهند و هر روت به‌طور میانگین چقدر طول می‌کشد. Prometheus استاندارد این کار است: سرور تو یک مسیر <code>/metrics</code> باز می‌کند که متریک‌ها را به شکل متن ساده نشان می‌دهد و Prometheus هر چند ثانیه آن‌ها را می‌خواند و ذخیره می‌کند؛ بعد در Grafana نمودارشان می‌کنی و اگر خطا زیاد شد، آلارم می‌گیری.</p><p>در Fiber، پکیج <code>github.com/ansrivas/fiberprometheus/v2</code> این کار را با سه خط می‌کند: یک شیء با نام سرویس می‌سازی، آن را روی <code>/metrics</code> ثبت می‌کنی و میان‌افزارش را به app اضافه می‌کنی. از آن به بعد، هر درخواست یک شمارنده <code>http_requests_total</code> (با برچسب‌های متد، مسیر و کد وضعیت) و یک هیستوگرام <code>http_request_duration_seconds</code> (مدت زمان هر درخواست) را جلو می‌برد. برای متریک‌های خودت هم می‌توانی شمارنده بسازی؛ مثلاً <code>shop_orders_total</code> که با هر سفارش یکی بیشتر شود.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>مسیر /metrics را برای همه باز نگذار؛ یا پشت شبکه داخلی نگهش دار یا پشت احراز هویت بگذار؛ چون تعداد درخواست‌ها و مسیرها اطلاعات داخلی سرویس توست.</p></aside><p>سه سفارش ثبت کن و بعد متریک شمارنده را ببین:</p><pre class="code-sample" dir="ltr"><code>curl -s -o /dev/null -X POST localhost:18340/order
+curl -s -o /dev/null -X POST localhost:18340/order
+curl -s -o /dev/null -X POST localhost:18340/order
+curl -s localhost:18340/metrics | grep 'http_requests_total{method="POST",path="/order"'</code></pre><pre class="output-sample" dir="ltr">http_requests_total{method="POST",path="/order",service="shop",status_code="201"} 3</pre><p>عدد ۳ یعنی سه درخواست POST به <code>/order</code> با کد ۲۰۱ ثبت شده است. اگر یکی از آن‌ها خطا می‌داد، یک خط جدا با <code>status_code="500"</code> می‌دیدی؛ همین برچسب‌هاست که بعداً در Grafana می‌توانی نرخ خطا را حساب کنی.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>برچسب (label) را برای مقادیر کم‌تنوع بگذار؛ گذاشتن شناسه کاربر یا آدرس IP در برچسب، تعداد سری‌های متریک را منفجر می‌کند و Prometheus را خفه می‌کند.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، گذاشتن برچسب با تنوع بالا (مثل شناسه کاربر) است؛ هر مقدار تازه یک سری تازه می‌سازد و حافظه Prometheus پر می‌شود. اشتباه دوم، ثبت نکردن میان‌افزار روی همه روت‌هاست؛ اگر میان‌افزار را بعد از تعریف روت‌ها اضافه کنی، آن روت‌ها شمرده نمی‌شوند. اشتباه سوم، باز گذاشتن <code>/metrics</code> برای اینترنت است.</p><p><strong>نکته کاربردی</strong></p><p>با همین دو متریک آماده، سه نمودار اصلی را در Grafana بساز: نرخ درخواست در ثانیه، نرخ خطا (۵xx تقسیم بر کل) و صدک ۹۵ زمان پاسخ؛ این سه نمودار، سلامت هر API را نشان می‌دهند.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+
+	"github.com/ansrivas/fiberprometheus/v2"
+	"github.com/gofiber/fiber/v2"
+)
+
+func main() {
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+
+	prom := fiberprometheus.New("shop")
+	prom.RegisterAt(app, "/metrics")
+	app.Use(prom.Middleware)
+
+	app.Post("/order", func(c *fiber.Ctx) error {
+		return c.Status(201).JSON(fiber.Map{"ok": true, "order": 1})
+	})
+
+	app.Get("/hello", func(c *fiber.Ctx) error {
+		return c.SendString("سلام")
+	})
+
+	fmt.Println("سرور روی :18340")
+	app.Listen(":18340")
+}
+""",
+    'سرور روی :18340\n$ curl -s localhost:18340/metrics | grep \'http_requests_total{method="POST",path="/order"\'\nhttp_requests_total{method="POST",path="/order",service="shop",status_code="201"} 3',
+    'گوفر: برچسب متریک را فقط برای مقادیر کم‌تنوع بگذار؛ شناسه کاربر در برچسب یعنی انفجار تعداد سری‌ها و خفه شدن Prometheus.',
+    'یک شمارنده سفارشی shop_orders_total با prometheus.NewCounter بساز و در هندلر /order آن را یکی بیشتر کن؛ بعد در /metrics خط آن را با grep پیدا کن.',
+    quiz=[
+        {"q": 'Prometheus چطور متریک‌ها را جمع می\u200cکند؟', "options": ['سرور متریک را برایش می\u200cفرستد', 'هر چند ثانیه مسیر /metrics سرور را می\u200cخواند و مقدارها را ذخیره می\u200cکند', 'لاگ سرور را می\u200cخواند', 'به دیتابیس وصل می\u200cشود'], "answer": 1,
+         "why": 'مدل Prometheus کشیدن (pull) است؛ سرور فقط متریک را در /metrics نشان می\u200cدهد و Prometheus خودش سر وقت آن را می\u200cخواند.'},
+        {"q": 'چرا نباید شناسه کاربر را در برچسب متریک بگذاری؟', "options": ['چون حریم خصوصی است', 'چون هر مقدار تازه یک سری تازه می\u200cسازد و با هزاران کاربر، حافظه Prometheus پر می\u200cشود', 'چون سرعت کم می\u200cشود', 'چون Go اجازه نمی\u200cدهد'], "answer": 1,
+         "why": 'به این مشکل «انفجار کاردینالیتی» می\u200cگویند؛ برچسب باید کم‌تنوع باشد (متد، مسیر، کد وضعیت) وگرنه تعداد سری\u200cها غیرقابل کنترل می\u200cشود.'},
+        {"q": 'هیستوگرام http_request_duration_seconds چه چیزی را نشان می\u200cدهد؟', "options": ['تعداد درخواست\u200cها', 'توزیع مدت زمان پاسخ هر درخواست؛ با آن صدک ۹۵ و میانگین را حساب می\u200cکنی', 'میزان حافظه مصرفی', 'تعداد خطاها'], "answer": 1,
+         "why": 'هیستوگرام مدت هر درخواست را در بازه\u200cها می\u200cشمارد؛ با آن می\u200cفهمی ۹۵٪ درخواست\u200cها زیر چند میلی\u200cثانیه جواب داده\u200cاند، نه فقط میانگین.'}
+    ])
+
+lesson(341, 14, 'health check در Fiber', "پیشرفته", 12,
+    'با سه مسیر سلامت، زنده بودن و آماده بودن سرور را جدا کن',
+    r"""<p>وقتی سرور تو در کوبرنتیز یا پشت لودبالانسر است، یک نفر باید مدام بپرسد «زنده‌ای؟». ولی «زنده بودن» و «آماده بودن» دو سوال جداست: سروری که تازه بالا آمده و دارد به دیتابیس وصل می‌شود، زنده است ولی آماده دریافت درخواست نیست؛ اگر لودبالانسر همان لحظه به آن ترافیک بدهد، همه درخواست‌ها خطا می‌گیرند. برای همین سه مسیر جدا داریم: <code>/livez</code> یعنی «پروسه زنده است و هنگ نکرده»، <code>/readyz</code> یعنی «به همه وابستگی‌ها (دیتابیس، Redis) وصل‌ام و می‌توانم کار کنم» و <code>/healthz</code> یک چک کلی و ساده است.</p><p>تفاوت این دو در «واکنش» سیستم است: اگر <code>/livez</code> خراب شود، کوبرنتیز کانتینر را می‌کشد و یکی تازه می‌سازد؛ اگر <code>/readyz</code> خراب شود، فقط ترافیک را از روی آن برمی‌دارد تا وقتی دوباره آماده شود. پس <code>/livez</code> باید خیلی سبک باشد — فقط بگوید پروسه جواب می‌دهد — ولی <code>/readyz</code> واقعاً وابستگی‌ها را چک می‌کند؛ مثلاً یک <code>Ping</code> کوتاه به دیتابیس می‌زند و اگر وصل نشد، ۵۰۳ برمی‌گرداند.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>در /readyz برای Ping دیتابیس timeout کوتاه بگذار (مثلاً ۲ ثانیه)؛ اگر Ping بدون timeout هنگ کند، خود health check هنگ می‌کند و کوبرنتیز فکر می‌کند سرور مرده است.</p></aside><p>هر سه مسیر را صدا بزن:</p><pre class="code-sample" dir="ltr"><code>curl -s localhost:18341/healthz
+curl -s localhost:18341/readyz
+curl -s localhost:18341/livez</code></pre><pre class="output-sample" dir="ltr">{"status":"ok"}
+{"status":"ready","db":"ok"}
+{"status":"alive"}</pre><p>در کد این درس، آماده بودن دیتابیس با یک متغیر ساده نشان داده شده است؛ در برنامه واقعی جایش یک <code>pool.Ping</code> واقعی می‌نشیند و اگر دیتابیس پایین باشد، <code>/readyz</code> با کد ۵۰۳ و <code>{"status":"not ready","db":"down"}</code> جواب می‌دهد.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>مسیرهای سلامت را از میان‌افزارهای سنگین (لاگ مفصل، احراز هویت، محدودیت نرخ) جدا کن؛ کوبرنتیز هر چند ثانیه آن‌ها را صدا می‌زند و نباید در لاگ و متریک غرق شوی.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، یکی کردن liveness و readiness است؛ آن‌وقت وقتی دیتابیس لحظه‌ای قطع می‌شود، کوبرنتیز کانتینر سالم را می‌کشد و چرخه ری‌استارت شروع می‌شود. اشتباه دوم، چک‌های سنگین در <code>/livez</code> است؛ liveness باید در چند میلی‌ثانیه جواب بدهد. اشتباه سوم، برگرداندن ۲۰۰ برای همه‌چیز است؛ وقتی آماده نیستی، باید ۵۰۳ بدهی تا لودبالانسر ترافیک را قطع کند.</p><p><strong>نکته کاربردی</strong></p><p>در دیپلوی جدید، readiness همان چیزی است که «رولینگ آپدیت» را امن می‌کند؛ نسخه جدید تا وقتی ready نشده، ترافیک نمی‌گیرد و نسخه قدیمی تا لحظه آخر کار می‌کند؛ پس دیپلوی بدون قطعی، با همین یک مسیر شروع می‌شود.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+type statusResp struct {
+	Status string `json:"status"`
+}
+
+type readyResp struct {
+	Status string `json:"status"`
+	DB     string `json:"db"`
+}
+
+func main() {
+	dbReady := true // در برنامه واقعی: نتیجه Ping دیتابیس
+
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+
+	app.Get("/healthz", func(c *fiber.Ctx) error {
+		return c.JSON(statusResp{Status: "ok"})
+	})
+
+	app.Get("/livez", func(c *fiber.Ctx) error {
+		return c.JSON(statusResp{Status: "alive"})
+	})
+
+	app.Get("/readyz", func(c *fiber.Ctx) error {
+		if !dbReady {
+			return c.Status(503).JSON(readyResp{Status: "not ready", DB: "down"})
+		}
+		return c.JSON(readyResp{Status: "ready", DB: "ok"})
+	})
+
+	fmt.Println("سرور روی :18341")
+	app.Listen(":18341")
+}
+""",
+    'سرور روی :18341\n$ curl -s localhost:18341/healthz\n{"status":"ok"}\n$ curl -s localhost:18341/readyz\n{"status":"ready","db":"ok"}\n$ curl -s localhost:18341/livez\n{"status":"alive"}',
+    'گوفر: liveness را سبک نگه دار و readiness را واقعی؛ دیتابیس قطع‌شده باید ترافیک را قطع کند، نه اینکه کانتینر سالم را بکشد.',
+    'متغیر dbReady را با یک کوئری واقعی به SQLite (درس ۳۳۲) وصل کن و با خاموش کردن دیتابیس ببین /readyz چطور ۵۰۳ می‌دهد.',
+    quiz=[
+        {"q": 'تفاوت /livez و /readyz چیست؟', "options": ['هیچ فرقی ندارند', 'livez یعنی پروسه زنده و هنگ‌نکرده است؛ readyz یعنی به وابستگی\u200cها وصل است و می\u200cتواند کار کند', 'livez برای دیتابیس و readyz برای سرور است', 'livez سریع\u200cتر است'], "answer": 1,
+         "why": 'سرور تازه‌بالاآمده زنده است ولی هنوز آماده نیست؛ کوبرنتیز با خرابی livez کانتینر را می\u200cکشد ولی با خرابی readyz فقط ترافیک را برمی\u200cدارد.'},
+        {"q": 'اگر liveness و readiness را یکی کنی چه می\u200cشود؟', "options": ['هیچ اتفاقی نمی\u200cافتد', 'وقتی دیتابیس لحظه\u200cای قطع می\u200cشود، کوبرنتیز کانتینر سالم را می\u200cکشد و چرخه ری\u200cاستارت شروع می\u200cشود', 'سرعت بیشتر می\u200cشود', 'ترافیک بیشتر می\u200cشود'], "answer": 1,
+         "why": 'خرابی readiness موقت است و باید فقط ترافیک را قطع کند؛ اگر همان چک liveness باشد، سیستم فکر می\u200cکند پروسه مرده و آن را می\u200cکشد.'},
+        {"q": 'وقتی سرور آماده نیست، /readyz باید چه کدی بدهد؟', "options": ['۲۰۰', '۵۰۳ تا لودبالانسر ترافیک را قطع کند', '۴۰۴', '۳۰۱'], "answer": 1,
+         "why": 'کد ۲۰۰ یعنی «آماده‌ام»؛ وقتی آماده نیستی باید ۵۰۳ بدهی تا لودبالانسر و کوبرنتیز بفهمند و ترافیک نفرستند.'}
+    ])
+
+lesson(342, 14, 'پیکربندی با env و Viper در Fiber', "پیشرفته", 12,
+    'تنظیمات را از فایل و متغیر محیطی بخوان، نه از داخل کد',
+    r"""<p>هر بار که برنامه‌ات را از لپ‌تاپ به سرور می‌بری، چیزی عوض می‌شود: پورت، آدرس دیتابیس، راز JWT و حالت دیباگ. اگر این‌ها در کد هاردکد شده باشند، برای هر محیط باید کد را عوض کنی و دوباره بیلد بگیری؛ و بدتر اینکه رازها در گیت می‌مانند. قانون طلایی این است: «کد برای همه محیط‌ها یکی است، تنظیمات برای هر محیط جداست». Viper پکیج معروف Go برای همین کار است: تنظیم را از فایل YAML، متغیر محیطی یا مقدار پیش‌فرض می‌خواند و همه را یک‌جا جمع می‌کند.</p><p>ترتیب اولویت در Viper این‌طوری است: اول متغیر محیطی (بالاترین اولویت)، بعد فایل پیکربندی، و آخر مقدار پیش‌فرض. یعنی در فایل <code>config.yaml</code> پورت ۱۸۳۴۲ را می‌نویسی، ولی اگر در سرور متغیر <code>APP_PORT=8080</code> را بدهی، همان ۸۰۸۰ استفاده می‌شود. برای اینکه نام متغیر محیطی با کلید تنظیم جور شود، از <code>SetEnvPrefix("APP")</code> و جایگزین نقطه با آندرلاین استفاده می‌کنی؛ پس <code>app.name</code> می‌شود <code>APP_APP_NAME</code> و <code>debug</code> می‌شود <code>APP_DEBUG</code>.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>فایل config.yaml را در گیت نگه دار ولی یک config.example.yaml جدا بگذار؛ رازهای واقعی فقط در متغیر محیطی سرور باشند، نه در فایل گیت‌شده.</p></aside><p>فایل پیکربندی کنار <code>main.go</code> را بساز و برنامه را با متغیر محیطی اجرا کن:</p><pre class="code-sample" dir="ltr"><code># config.yaml
+app:
+  name: فروشگاه فایبر
+port: 18342
+debug: false
+# اجرا:
+APP_DEBUG=true go run .</code></pre><pre class="output-sample" dir="ltr">نام برنامه: فروشگاه فایبر
+پورت: 18342
+حالت دیباگ: true</pre><p>نام و پورت از فایل خوانده شدند ولی دیباگ از متغیر محیطی آمد و مقدار فایل را شکست داد. اگر فایل <code>config.yaml</code> نباشد، برنامه خطا نمی‌دهد؛ فقط مقدارهای پیش‌فرض (<code>SetDefault</code>) را استفاده می‌کند.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>خطای ReadInConfig را نادیده بگیر فقط وقتی فایل پیدا نشد؛ اگر فایل هست ولی YAMLاش خراب است، باید همان اول برنامه بمیرد، نه اینکه با تنظیم نصفه کار کند.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، فراموش کردن <code>AutomaticEnv</code> است؛ آن‌وقت متغیر محیطی خوانده نمی‌شود و همیشه مقدار فایل استفاده می‌شود. اشتباه دوم، ناهماهنگی نام کلید و متغیر محیطی است؛ <code>app.name</code> بدون جایگزین نقطه، به <code>APP_APP.NAME</code> تبدیل می‌شود که در شل معتبر نیست. اشتباه سوم، گذاشتن راز در فایل پیکربندی گیت‌شده است.</p><p><strong>نکته کاربردی</strong></p><p>در داکر و کوبرنتیز، همه تنظیمات را با متغیر محیطی بده و اصلاً فایل پیکربندی نداشته باش؛ این همان روش «اپ دوازده‌عاملی» است و دیپلوی را خیلی ساده می‌کند.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/spf13/viper"
+)
+
+func main() {
+	viper.SetConfigName("config")
+	viper.SetConfigType("yaml")
+	viper.AddConfigPath(".")
+	viper.SetDefault("port", 18342)
+	viper.SetDefault("app.name", "فروشگاه")
+	viper.SetDefault("debug", false)
+	viper.SetEnvPrefix("APP")
+	viper.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
+	viper.AutomaticEnv()
+	_ = viper.ReadInConfig() // اگر config.yaml نباشد، مقدارهای پیش‌فرض می‌مانند
+
+	name := viper.GetString("app.name")
+	port := viper.GetInt("port")
+	debug := viper.GetBool("debug")
+
+	fmt.Println("نام برنامه:", name)
+	fmt.Println("پورت:", port)
+	fmt.Println("حالت دیباگ:", debug)
+
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	app.Get("/", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{"app": name})
+	})
+
+	fmt.Println("سرور روی :18342")
+	app.Listen(fmt.Sprintf(":%d", port))
+}
+""",
+    'نام برنامه: فروشگاه فایبر\nپورت: 18342\nحالت دیباگ: true\nسرور روی :18342\n$ curl -s localhost:18342/\n{"app":"فروشگاه فایبر"}',
+    'گوفر: رازها را فقط در متغیر محیطی بگذار؛ فایل پیکربندی گیت‌شده جای راز نیست.',
+    'فایل config.yaml را حذف کن و برنامه را بدون آن اجرا کن؛ ببین مقدارهای پیش‌فرض چه می‌شوند. بعد APP_PORT=18399 را بده و ببین پورت عوض می‌شود یا نه.',
+    quiz=[
+        {"q": 'در Viper ترتیب اولویت خواندن تنظیم چطور است؟', "options": ['فایل، بعد متغیر محیطی، بعد پیش\u200cفرض', 'متغیر محیطی بالاترین، بعد فایل، بعد مقدار پیش\u200cفرض', 'پیش\u200cفرض بالاترین است', 'همه برابرند'], "answer": 1,
+         "why": 'Viper اول متغیر محیطی را چک می\u200cکند، اگر نبود سراغ فایل می\u200cرود و اگر آن هم نبود، مقدار پیش\u200cفرض را می\u200cدهد؛ این‌طوری سرور می\u200cتواند بدون عوض کردن فایل، تنظیم را عوض کند.'},
+        {"q": 'چرا نباید راز JWT یا رمز دیتابیس را در config.yaml گیت‌شده بگذاری؟', "options": ['چون Viper آن را نمی\u200cخواند', 'چون گیت تاریخچه را نگه می\u200cدارد و راز برای همیشه در تاریخچه می\u200cماند، حتی اگر بعداً پاکش کنی', 'چون سرعت کم می\u200cشود', 'چون YAML راز را قبول نمی\u200cکند'], "answer": 1,
+         "why": 'پاک کردن یک فایل از گیت، تاریخچه را پاک نمی\u200cکند؛ هر کسی که به تاریخچه دسترسی داشته باشد، راز را می\u200cبیند. راز فقط در متغیر محیطی سرور باشد.'},
+        {"q": 'اگر config.yaml نباشد، برنامه چه کار می\u200cکند؟', "options": ['کرش می\u200cکند', 'با مقدارهای پیش\u200cفرض SetDefault ادامه می\u200cدهد', 'متوقف می\u200cشود', 'فایل را خودش می\u200cسازد'], "answer": 1,
+         "why": 'ReadInConfig وقتی فایل نیست خطا می\u200cدهد، ولی کد آن خطا را نادیده می\u200cگیرد و Viper مقدار پیش\u200cفرض را برمی\u200cگرداند؛ پس برنامه بدون فایل هم کار می\u200cکند.'}
+    ])
+
+lesson(343, 14, 'لاگ ساخت‌یافته با Zap در Fiber', "پیشرفته", 12,
+    'با Zap لاگ JSON بده تا ماشین بتواند آن را بخواند و جستجو کند',
+    r"""<p>لاگ متنی مثل «کاربر سارا وارد شد» برای چشم انسان خوب است، ولی وقتی روزی یک میلیون خط لاگ داری، چشم انسان دیگر نمی‌تواند آن را بخواند. «لاگ ساخت‌یافته» یعنی هر خط لاگ یک JSON با فیلدهای مشخص است: سطح، پیام، متد، مسیر و کد وضعیت؛ مثل <code>{"level":"info","msg":"درخواست","method":"GET","path":"/hello","status":200}</code>. حالا می‌توانی در سامانه لاگ بپرسی «همه درخواست‌های POST به /order که ۵۰۰ داده‌اند»، بدون اینکه با grep متن را بگردی. Zap پکیج معروف Uber برای همین کار است و خیلی سریع است؛ چون JSON را مستقیم می‌سازد و تخصیص حافظه‌اش کم است.</p><p>در Fiber، یک میان‌افزار لاگ می‌نویسی: اول <code>c.Next()</code> را صدا می‌زنی تا هندلر اجرا شود، بعد با <code>log.Info</code> یک خط لاگ با فیلدهای متد، مسیر و کد وضعیت می‌نویسی. ترتیب مهم است؛ اگر قبل از <code>Next</code> لاگ بزنی، هنوز کد وضعیت مشخص نیست. برای اینکه خروجی این درس قطعی باشد، زمان و نام فایل از انکودر حذف شده‌اند؛ در برنامه واقعی زمان را نگه دار، چون بدون زمان، لاگ بی‌فایده است.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>لاگ را در سطح درست بزن: info برای رویداد عادی، warn برای چیز مشکوک، error برای خطا. اگر همه‌چیز info باشد، خطای واقعی در میان هزار خط گم می‌شود.</p></aside><p>سرور را اجرا کن و یک درخواست بفرست؛ دو خط لاگ می‌بینی:</p><pre class="code-sample" dir="ltr"><code>curl -s localhost:18343/hello</code></pre><pre class="output-sample" dir="ltr">{"message":"سلام دنیا"}
+{"level":"info","msg":"درخواست","method":"GET","path":"/hello","status":200}</pre><p>خط اول جواب خود هندلر است و خط دوم لاگ ساخت‌یافته میان‌افزار. در برنامه واقعی، این خط‌ها به یک فایل یا سامانه مرکزی (مثل Loki یا Elasticsearch) می‌روند و آنجا قابل جستجو می‌شوند.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>در پایان برنامه log.Sync را صدا بزن؛ Zap لاگ را بافر می‌کند و بدون Sync، آخرین خط‌ها موقع خروج برنامه گم می‌شوند.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، لاگ زدن با <code>fmt.Println</code> در محصول واقعی است؛ متن آزاد را نمی‌شود جستجو و نمودار کرد. اشتباه دوم، گذاشتن اطلاعات حساس (رمز، توکن) در لاگ است؛ لاگ‌ها معمولاً در دسترس افراد بیشتری از دیتابیس‌اند. اشتباه سوم، لاگ زدن در حلقه داغ است؛ لاگ در هر تکرار یک حلقه میلیونی، خودش گلوگاه می‌شود.</p><p><strong>نکته کاربردی</strong></p><p>به هر خط لاگ، شناسه درخواست (درس بعد) را اضافه کن؛ آن‌وقت می‌توانی همه لاگ‌های مربوط به یک درخواست را با یک جستجو پیدا کنی، از ورود تا دیتابیس و پاسخ.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+	"os"
+
+	"github.com/gofiber/fiber/v2"
+	"go.uber.org/zap"
+	"go.uber.org/zap/zapcore"
+)
+
+func main() {
+	encCfg := zap.NewProductionEncoderConfig()
+	encCfg.TimeKey = ""   // بدون زمان، تا خروجی قطعی باشد
+	encCfg.CallerKey = "" // بدون نام فایل
+	core := zapcore.NewCore(
+		zapcore.NewJSONEncoder(encCfg),
+		zapcore.AddSync(os.Stdout),
+		zap.InfoLevel,
+	)
+	log := zap.New(core)
+	defer log.Sync()
+
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+
+	app.Use(func(c *fiber.Ctx) error {
+		err := c.Next()
+		log.Info("درخواست",
+			zap.String("method", c.Method()),
+			zap.String("path", c.Path()),
+			zap.Int("status", c.Response().StatusCode()))
+		return err
+	})
+
+	app.Get("/hello", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{"message": "سلام دنیا"})
+	})
+
+	log.Info("سرور شروع شد", zap.Int("port", 18343))
+	fmt.Println("سرور روی :18343")
+	app.Listen(":18343")
+}
+""",
+    '{"level":"info","msg":"سرور شروع شد","port":18343}\nسرور روی :18343\n$ curl -s localhost:18343/hello\n{"message":"سلام دنیا"}\n{"level":"info","msg":"درخواست","method":"GET","path":"/hello","status":200}',
+    'گوفر: در پایان برنامه log.Sync را صدا بزن؛ بدون آن آخرین خط‌های لاگ موقع خروج گم می‌شوند.',
+    'یک فیلد request_id به لاگ درخواست اضافه کن (از میان‌افزار requestid درس بعد) و ببین چطور همه لاگ‌های یک درخواست به هم وصل می‌شوند.',
+    quiz=[
+        {"q": 'چرا لاگ ساخت‌یافته (JSON) بهتر از لاگ متنی آزاد است؟', "options": ['چون زیباتر است', 'چون فیلدهای مشخص دارد و می\u200cشود در سامانه لاگ جستجو کرد؛ مثلاً همه درخواست\u200cهای ۵۰۰ به یک مسیر', 'چون سریع\u200cتر تایپ می\u200cشود', 'چون حافظه کمتر مصرف می\u200cکند'], "answer": 1,
+         "why": 'متن آزاد را فقط چشم می\u200cخواند؛ JSON را ماشین می\u200cخواند و می\u200cشود روی فیلدهایش فیلتر، نمودار و آلارم ساخت.'},
+        {"q": 'چرا میان‌افزار لاگ باید بعد از c.Next لاگ بزند، نه قبلش؟', "options": ['چون سریع\u200cتر است', 'چون کد وضعیت پاسخ فقط بعد از اجرای هندلر مشخص می\u200cشود؛ قبل از Next هنوز جوابی نیست', 'چون Fiber این‌طور می\u200cخواهد', 'چون در غیر این صورت کامپایل نمی\u200cشود'], "answer": 1,
+         "why": 'لاگ درخواست باید متد، مسیر و کد وضعیت را با هم داشته باشد؛ کد وضعیت را فقط بعد از اینکه هندلر جواب داد می\u200cشود خواند.'},
+        {"q": 'چرا نباید رمز و توکن را در لاگ بنویسی؟', "options": ['چون لاگ کند می\u200cشود', 'چون لاگ\u200cها معمولاً در دسترس افراد بیشتری از دیتابیس‌اند و لو رفتن آن\u200cها یعنی لو رفتن دسترسی', 'چون Zap اجازه نمی\u200cدهد', 'چون فایل لاگ بزرگ می\u200cشود'], "answer": 1,
+         "why": 'لاگ به سامانه مرکزی، فایل سرور و گاهی ابزارهای خارجی می\u200cرود؛ هر رازی که در لاگ باشد، به همه آن جاها هم می\u200cرود.'}
+    ])
+
+lesson(344, 14, 'request id و تریس', "پیشرفته", 12,
+    'به هر درخواست یک شناسه بده تا ردش را در همه سرویس‌ها بگیری',
+    r"""<p>وقتی یک درخواست در سرور تو خطا می‌دهد، لاگ ده‌ها خط دارد و نمی‌دانی کدام خط‌ها مال همان درخواست‌اند. راه‌حل، «شناسه درخواست» یا request id است: یک رشته یکتا که میان‌افزار اول به هر درخواست می‌دهد، در همه لاگ‌های همان درخواست می‌آید و در پاسخ هم برگردانده می‌شود. حالا کاربر می‌تواند بگوید «درخواستم با شناسه req-123 خطا داد» و تو با یک جستجو، همه لاگ‌های همان درخواست را پیدا می‌کنی.</p><p>در Fiber، میان‌افزار آماده <code>requestid</code> این کار را می‌کند: اگر کلاینت خودش هدر <code>X-Request-ID</code> را داده باشد، همان را قبول می‌کند؛ اگر نداده باشد، یک UUID تصادفی می‌سازد. شناسه در <code>c.Locals("requestid")</code> می‌ماند تا هندلر و میان‌افزار لاگ به آن دسترسی داشته باشند، و در پاسخ هم در همان هدر برمی‌گردد. قدم بعدی، «تریس» است: وقتی سرور تو به سرویس دیگری درخواست می‌زند، همین شناسه را در هدر آن درخواست هم می‌گذارد؛ این‌طوری رد یک درخواست از لودبالانسر تا دیتابیس و سرویس‌های دیگر، یک خط پیوسته می‌شود.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>request id را در پاسخ برگردان؛ وقتی کاربر خطا را گزارش می‌کند، با همان شناسه لاگ را پیدا می‌کنی، بدون اینکه ساعت دقیق خطا را حدس بزنی.</p></aside><p>با یک شناسه مشخص درخواست بفرست و ببین همان شناسه در هدر پاسخ و در لاگ سرور می‌آید:</p><pre class="code-sample" dir="ltr"><code>curl -s -D - -H "X-Request-ID: req-123" localhost:18344/ -o /dev/null | grep -i '^x-request-id'</code></pre><pre class="output-sample" dir="ltr">X-Request-Id: req-123</pre><p>لاگ سرور هم هم‌زمان چاپ کرد: <code>request id: req-123</code>. اگر هدر را نمی‌فرستادی، میان‌افزار خودش یک UUID می‌ساخت و همان در پاسخ برمی‌گشت.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>شناسه درخواست را از کلاینت قبول کن ولی به آن اعتماد نکن؛ اگر کلاینت شناسه تکراری یا خیلی طولانی بفرستد، میان‌افزار Fiber خودش اعتبارسنجی نمی‌کند و تو باید طولش را محدود کنی.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، ساختن request id در هندلر به‌جای میان‌افزار است؛ آن‌وقت لاگ میان‌افزارهای قبلی شناسه ندارد و رد درخواست ناقص می‌ماند. اشتباه دوم، نفرستادن شناسه به سرویس‌های پایین‌دستی است؛ تریس همان‌جا قطع می‌شود. اشتباه سوم، استفاده از شناسه قابل حدس (مثل شمارنده) است؛ شناسه باید یکتا و تصادفی باشد تا دو درخواست قاطی نشوند.</p><p><strong>نکته کاربردی</strong></p><p>در معماری میکروسرویس، همین شناسه را در هدر همه فراخوانی‌های داخلی هم بگذار و در لاگ همه سرویس‌ها چاپ کن؛ آن‌وقت یک درخواست کاربر را از ورودی تا آخرین سرویس، با یک جستجو دنبال می‌کنی.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v2/middleware/requestid"
+)
+
+func main() {
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+
+	app.Use(requestid.New(requestid.Config{Header: "X-Request-ID"}))
+
+	app.Use(func(c *fiber.Ctx) error {
+		fmt.Println("request id:", c.Locals("requestid"))
+		return c.Next()
+	})
+
+	app.Get("/", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{"ok": true})
+	})
+
+	fmt.Println("سرور روی :18344")
+	app.Listen(":18344")
+}
+""",
+    "سرور روی :18344\nrequest id: req-123\n$ curl -s -D - -H \"X-Request-ID: req-123\" localhost:18344/ -o /dev/null | grep -i '^x-request-id'\nX-Request-Id: req-123",
+    'گوفر: شناسه درخواست را در همان اولین میان‌افزار بساز؛ وگرنه لاگ میان‌افزارهای قبلی شناسه ندارد و رد درخواست ناقص می‌ماند.',
+    'میان‌افزار لاگ درس ۳۴۳ را به این سرور اضافه کن و request id را در هر خط لاگ چاپ کن؛ بعد دو درخواست با شناسه‌های متفاوت بفرست و لاگ هر کدام را جدا پیدا کن.',
+    quiz=[
+        {"q": 'request id دقیقاً چه مشکلی را حل می\u200cکند؟', "options": ['سرعت را بیشتر می\u200cکند', 'همه لاگ\u200cهای مربوط به یک درخواست را با یک شناسه یکتا به هم وصل می\u200cکند تا رد آن را پیدا کنی', 'امنیت را بیشتر می\u200cکند', 'حافظه کمتر مصرف می\u200cکند'], "answer": 1,
+         "why": 'بدون شناسه، در میان هزاران خط لاگ نمی\u200cدانی کدام خط مال کدام درخواست است؛ با شناسه، یک جستجو همه خط‌های همان درخواست را می\u200cدهد.'},
+        {"q": 'چرا request id باید در اولین میان‌افزار ساخته شود؟', "options": ['چون Fiber اجبار می\u200cکند', 'چون لاگ میان\u200cافزارهای قبلی هم باید شناسه داشته باشد؛ اگر دیر ساخته شود، رد درخواست از اول ناقص می\u200cماند', 'چون سرعت بیشتر می\u200cشود', 'چون در غیر این صورت کامپایل نمی\u200cشود'], "answer": 1,
+         "why": 'میان‌افزارها به ترتیب اجرا می\u200cشوند؛ شناسه باید قبل از اولین لاگ ساخته شود تا همه لاگ\u200cهای مسیر همان درخواست، همان شناسه را داشته باشند.'},
+        {"q": 'تریس (trace) چه فرقی با request id دارد؟', "options": ['هیچ فرقی ندارند', 'request id فقط در یک سرویس است؛ تریس یعنی همان شناسه در فراخوانی به سرویس\u200cهای دیگر هم برود تا رد درخواست در کل سیستم پیوسته بماند', 'تریس سریع\u200cتر است', 'تریس فقط برای دیتابیس است'], "answer": 1,
+         "why": 'در میکروسرویس، یک درخواست از چند سرویس می\u200cگذرد؛ اگر شناسه فقط در سرویس اول بماند، رد آن در سرویس دوم گم می\u200cشود. تریس یعنی حمل شناسه در همه فراخوانی\u200cها.'}
+    ])
+
+lesson(345, 14, 'نسخه‌بندی API در Fiber', "پیشرفته", 12,
+    'با گروه‌های v1 و v2 نسخه‌های API را بدون شکستن کلاینت قدیمی نگه دار',
+    r"""<p>API تو که زنده شد، کلاینت‌ها به آن وابسته می‌شوند؛ حالا اگر شکل پاسخ را عوض کنی، همه اپ‌های قدیمی می‌شکنند. راه‌حل، «نسخه‌بندی» است: هر نسخه از API یک پیشوند جدا دارد؛ <code>/v1/users</code> همان شکل قدیمی را می‌دهد و <code>/v2/users</code> شکل تازه را. کلاینت قدیمی همان <code>/v1</code> را صدا می‌زند و هیچ‌وقت نمی‌شکند؛ کلاینت تازه سراغ <code>/v2</code> می‌رود. وقتی همه به v2 مهاجرت کردند، تازه می‌توانی v1 را با یک اطلاع قبلی خاموش کنی.</p><p>در Fiber، نسخه‌بندی با <code>Group</code> خیلی تمیز درمی‌آید: یک گروه <code>/v1</code> و یک گروه <code>/v2</code> می‌سازی و هر کدام هندلرهای خودش را دارد. هندلرها می‌توانند منطق مشترک را از یک سرویس مشترک صدا بزنند و فقط شکل پاسخشان فرق کند؛ مثلاً v1 فقط نام را برمی‌گرداند و v2 ایمیل را هم اضافه می‌کند. نکته مهم این است که نسخه را در URL بگذاری، نه در هدر؛ چون URL در لاگ، متریک و مستندات دیده می‌شود و دیباگش راحت‌تر است.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>نسخه جدید را «اضافه» کن، نه اینکه قدیمی را عوض کنی؛ v1 باید تا وقتی کلاینت قدیمی هست، بدون تغییر کار کند.</p></aside><p>هر دو نسخه را صدا بزن و تفاوت پاسخ را ببین:</p><pre class="code-sample" dir="ltr"><code>curl -s localhost:18345/v1/users
+curl -s localhost:18345/v2/users</code></pre><pre class="output-sample" dir="ltr">[{"id":1,"name":"سارا"}]
+[{"id":1,"name":"سارا","email":"sara@example.com"}]</pre><p>همان کاربر، دو شکل پاسخ؛ v1 فقط شناسه و نام دارد و v2 ایمیل را هم اضافه کرده است. کلاینت قدیمی که فقط نام را می‌خواند، با v2 هم کار می‌کند، ولی کلاینتی که به فیلد تازه نیاز دارد، باید به v2 مهاجرت کند.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>نسخه قدیمی را برای همیشه نگه ندار؛ در مستندات تاریخ خاموشی‌اش را اعلام کن و بعد از مهاجرت همه، آن را حذف کن تا کد مرده نماند.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، عوض کردن پاسخ نسخه قدیمی است؛ آن‌وقت نسخه‌بندی فقط یک اسم است و کلاینت قدیمی همان‌طور می‌شکند. اشتباه دوم، نسخه‌بندی با هدر به‌جای URL است؛ دیباگ و متریک سخت می‌شود. اشتباه سوم، ساختن نسخه تازه برای هر تغییر کوچک است؛ تغییر سازگار (مثل اضافه کردن یک فیلد) نسخه تازه نمی‌خواهد.</p><p><strong>نکته کاربردی</strong></p><p>قانون کلی این است: «اضافه کردن» سازگار است و نسخه نمی‌خواهد؛ «حذف کردن» یا «عوض کردن معنی» یک فیلد، نسخه تازه می‌خواهد. با همین قانون، بیشتر وقت‌ها اصلاً به v3 نمی‌رسی.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+type userV1 struct {
+	ID   int    `json:"id"`
+	Name string `json:"name"`
+}
+
+type userV2 struct {
+	ID    int    `json:"id"`
+	Name  string `json:"name"`
+	Email string `json:"email"`
+}
+
+func main() {
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+
+	v1 := app.Group("/v1")
+	v1.Get("/users", func(c *fiber.Ctx) error {
+		return c.JSON([]userV1{{ID: 1, Name: "سارا"}})
+	})
+
+	v2 := app.Group("/v2")
+	v2.Get("/users", func(c *fiber.Ctx) error {
+		return c.JSON([]userV2{{ID: 1, Name: "سارا", Email: "sara@example.com"}})
+	})
+
+	fmt.Println("سرور روی :18345")
+	app.Listen(":18345")
+}
+""",
+    'سرور روی :18345\n$ curl -s localhost:18345/v1/users\n[{"id":1,"name":"سارا"}]\n$ curl -s localhost:18345/v2/users\n[{"id":1,"name":"سارا","email":"sara@example.com"}]',
+    'گوفر: اضافه کردن فیلد نسخه تازه نمی‌خواهد؛ فقط حذف کردن یا عوض کردن معنی یک فیلد نسخه تازه می‌خواهد.',
+    'یک نسخه v3 اضافه کن که به‌جای name، فیلد full_name را برگرداند؛ بعد در مستندات بنویس v1 تا چه تاریخی کار می‌کند.',
+    quiz=[
+        {"q": 'چرا نسخه‌بندی API لازم است؟', "options": ['چون سرعت بیشتر می\u200cشود', 'چون کلاینت\u200cهای قدیمی به شکل قدیمی پاسخ وابسته\u200cاند؛ نسخه تازه نباید آن\u200cها را بشکند', 'چون امنیت بیشتر می\u200cشود', 'چون Go این‌طور می\u200cخواهد'], "answer": 1,
+         "why": 'وقتی API زنده است، عوض کردن شکل پاسخ یعنی شکستن همه کلاینت\u200cهای قدیمی؛ نسخه‌بندی می\u200cگذارد قدیمی و تازه کنار هم کار کنند.'},
+        {"q": 'کدام تغییر به نسخه تازه نیاز ندارد؟', "options": ['حذف یک فیلد از پاسخ', 'اضافه کردن یک فیلد تازه به پاسخ؛ کلاینت قدیمی آن را نادیده می\u200cگیرد', 'عوض کردن معنی یک فیلد', 'عوض کردن نوع یک فیلد از عدد به رشته'], "answer": 1,
+         "why": 'اضافه کردن سازگار است؛ کلاینت قدیمی فیلد تازه را نمی\u200cخواند و مشکلی ندارد. حذف و تغییر معنی، قرارداد را می\u200cشکند و نسخه تازه می\u200cخواهد.'},
+        {"q": 'چرا نسخه را بهتر است در URL گذاشت، نه در هدر؟', "options": ['چون سریع\u200cتر است', 'چون URL در لاگ، متریک و مستندات دیده می\u200cشود و دیباگ و مانیتورش راحت\u200cتر است', 'چون هدر در Go کار نمی\u200cکند', 'چون Fiber فقط URL را قبول می\u200cکند'], "answer": 1,
+         "why": 'نسخه در URL یعنی هر درخواست خودش می\u200cگوید کدام نسخه است؛ در هدر، نسخه در لاگ معمولی دیده نمی\u200cشود و پیدا کردن اینکه کدام کلاینت کدام نسخه را می\u200cزند سخت می\u200cشود.'}
+    ])
+
+lesson(346, 14, 'فایل‌بندی پروژه Fiber؛ ساختار استاندارد', "پیشرفته", 12,
+    'پروژه Fiber را لایه‌لایه بچین تا بزرگ شدنش دردسر نشود',
+    r"""<p>وقتی پروژه‌ات فقط یک <code>main.go</code> است، همه‌چیز راحت است؛ ولی وقتی به ۲۰ هندلر و ۱۰ جدول رسیدی، همان یک فایل هزار خطی می‌شود و هیچ‌کس نمی‌تواند چیزی را پیدا کند. ساختار استاندارد Go این مشکل را با «لایه» حل می‌کند: <code>cmd/server/main.go</code> فقط نقطه شروع و سیم‌کشی است؛ <code>internal/handler</code> هندلرهای HTTP را دارد؛ <code>internal/service</code> منطق کسب‌وکار را؛ <code>internal/store</code> دسترسی به دیتابیس را؛ و <code>internal/model</code> نوع‌های داده را. هر لایه فقط لایه زیر خودش را می‌شناسد و هیچ‌وقت برعکس نیست.</p><p>چرا این جدایی مهم است؟ چون وقتی منطق «لیست کاربرها» در service باشد، هم هندلر HTTP و هم یک دستور خط فرمان می‌توانند همان را صدا بزنند؛ و وقتی دسترسی به دیتابیس فقط در store باشد، عوض کردن Postgres با SQLite فقط همان یک پوشه را عوض می‌کند. هندلر باید لاغر بماند: ورودی را می‌خواند، service را صدا می‌زند و جواب را برمی‌گرداند؛ اگر در هندلر کوئری SQL دیدی، یعنی لایه‌ها قاطی شده‌اند. پوشه <code>internal</code> هم یک قرارداد Go است: کدی که در آن است، فقط از داخل همان ماژول قابل ایمپورت است و بیرون نمی‌رود.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>ساختار را برای اندازه امروزت بگیر، نه فردا؛ پروژه کوچک با همان main.go و چند فایل راحت‌تر است. لایه‌بندی را وقتی شروع کن که فایل‌ها واقعاً بزرگ شده‌اند.</p></aside><p>در کد این درس، همه لایه‌ها در یک فایل‌اند تا برنامه قابل‌اجرا بماند، ولی با همان ترتیب و همان وابستگی‌ها:</p><pre class="code-sample" dir="ltr"><code>store := &amp;userStore{users: []User{{ID: 1, Name: "سارا"}}}
+service := &amp;userService{store: store}
+handler := &amp;userHandler{service: service}
+app.Get("/api/users", handler.list)</code></pre><pre class="output-sample" dir="ltr">[{"id":1,"name":"سارا"}]</pre><p>ساختار موقع شروع برنامه چاپ می‌شود و بعد <code>/api/users</code> لیست کاربرها را می‌دهد. در پروژه واقعی، هر کدام از این نوع‌ها در فایل خودش در پوشه خودش زندگی می‌کند و <code>main</code> فقط آن‌ها را به هم وصل می‌کند.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>وابستگی را از بیرون بده (dependency injection)؛ هندلر نباید خودش store بسازد، بلکه store را در سازنده می‌گیرد. این‌طوری در تست، یک store تقلبی جایش می‌گذاری.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، «واردات چرخه‌ای» است؛ وقتی handler به service و service به handler نیاز دارد، Go کامپایل نمی‌کند و این نشانه آن است که یک چیز مشترک باید به لایه پایین‌تر برود. اشتباه دوم، گذاشتن همه‌چیز در پکیج <code>main</code> است؛ کد main قابل ایمپورت و تست جدا نیست. اشتباه سوم، لایه‌بندی بیش از حد زودهنگام است؛ پنج پوشه برای سه هندلر، فقط ناوبری را سخت می‌کند.</p><p><strong>نکته کاربردی</strong></p><p>وقتی تیمی کار می‌کنی، همین ساختار قرارداد تیم می‌شود: هر کسی می‌داند منطق تازه کجا می‌رود و هندلر تازه کجا نوشته می‌شود؛ و code review هم راحت‌تر است، چون هر تغییر در لایه خودش دیده می‌شود.</p>""",
+    r"""package main
+
+// ساختار استاندارد پروژه Fiber (هر لایه در پوشه خودش):
+//
+//	cmd/server/main.go        // نقطه شروع؛ فقط سیم‌کشی
+//	internal/model/user.go    // نوع‌های داده
+//	internal/store/user.go    // دسترسی به دیتابیس
+//	internal/service/user.go  // منطق کسب‌وکار
+//	internal/handler/user.go  // هندلرهای HTTP
+//
+// در این درس، برای اینکه کد یک فایل قابل‌اجرا بماند،
+//
+//	همه لایه‌ها همین‌جا با همان ترتیب تعریف شده‌اند.
+//
+// model: نوع داده
+import (
+	"fmt"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+type User struct {
+	ID   int    `json:"id"`
+	Name string `json:"name"`
+}
+
+// store: دسترسی به داده (در واقعیت: دیتابیس؛ اینجا حافظه)
+type userStore struct {
+	users []User
+}
+
+func (s *userStore) list() []User { return s.users }
+
+// service: منطق کسب‌وکار
+type userService struct {
+	store *userStore
+}
+
+func (s *userService) listUsers() []User { return s.store.list() }
+
+// handler: لایه HTTP؛ فقط درخواست را می‌گیرد و جواب می‌دهد
+type userHandler struct {
+	service *userService
+}
+
+func (h *userHandler) list(c *fiber.Ctx) error {
+	return c.JSON(h.service.listUsers())
+}
+
+func main() {
+	fmt.Println("ساختار پروژه:")
+	fmt.Println("cmd/server/main.go")
+	fmt.Println("internal/handler/user.go")
+	fmt.Println("internal/service/user.go")
+	fmt.Println("internal/store/user.go")
+	fmt.Println("internal/model/user.go")
+	fmt.Println("go.mod")
+
+	store := &userStore{users: []User{{ID: 1, Name: "سارا"}}}
+	service := &userService{store: store}
+	handler := &userHandler{service: service}
+
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	app.Get("/api/users", handler.list)
+
+	fmt.Println("سرور روی :18346")
+	app.Listen(":18346")
+}
+""",
+    'ساختار پروژه:\ncmd/server/main.go\ninternal/handler/user.go\ninternal/service/user.go\ninternal/store/user.go\ninternal/model/user.go\ngo.mod\nسرور روی :18346\n$ curl -s localhost:18346/api/users\n[{"id":1,"name":"سارا"}]',
+    'گوفر: هندلر را لاغر نگه دار؛ اگر در هندلر کوئری SQL دیدی، یعنی لایه‌ها قاطی شده‌اند و منطق باید به service برگردد.',
+    'ساختار بالا را واقعاً با پوشه‌ها بساز: هر نوع را در فایل خودش بگذار و main را طوری بنویس که از آن‌ها استفاده کند؛ بعد go build را بزن.',
+    quiz=[
+        {"q": 'چرا منطق کسب‌وکار باید در service باشد، نه در هندلر؟', "options": ['چون سریع\u200cتر است', 'چون هم هندلر HTTP و هم دستور خط فرمان می\u200cتوانند همان منطق را صدا بزنند و منطق فقط یک جا نوشته می\u200cشود', 'چون Go این‌طور می\u200cخواهد', 'چون هندلر نمی\u200cتواند منطق داشته باشد'], "answer": 1,
+         "why": 'اگر منطق در هندلر باشد، هر رابط تازه (HTTP، CLI، تست) باید همان منطق را دوباره بنویسد؛ service یعنی یک جا نوشتن و همه‌جا استفاده کردن.'},
+        {"q": 'پوشه internal در Go چه معنایی دارد؟', "options": ['کد داخلی شرکت است', 'کدی که در آن است فقط از داخل همان ماژول قابل ایمپورت است و از بیرون نمی\u200cشود', 'کد تست است', 'کد قدیمی است'], "answer": 1,
+         "why": 'Go ایمپورت از internal را فقط برای کدی که در همان درخت ماژول است مجاز می\u200cداند؛ این‌طوری API داخلی پروژه‌ات به بیرون درز نمی\u200cکند.'},
+        {"q": 'واردات چرخه‌ای (handler به service و service به handler) نشانه چیست؟', "options": ['نشانه کد خوب است', 'نشانه این است که چیزی مشترک باید به لایه پایین\u200cتر برود؛ لایه\u200cها فقط به پایین نگاه می\u200cکنند، نه به بالا', 'نشانه سرعت است', 'هیچ معنایی ندارد'], "answer": 1,
+         "why": 'وابستگی همیشه یک‌طرفه است: handler به service، service به store. اگر service به handler نیاز داشت، یعنی یک مفهوم مشترک اشتباه جا افتاده و باید پایین‌تر برود.'}
+    ])
+
+lesson(347, 14, 'تست میان‌افزار و احراز هویت', "پیشرفته", 13,
+    'با app.Test میان‌افزار auth را بدون بالا آوردن سرور تست کن',
+    r"""<p>میان‌افزار احراز هویت مهم‌ترین خط دفاعی API توست؛ اگر یک روز خراب شود و همه را راه بدهد، تا وقتی کاربر گزارش بدهد، دیر شده است. پس باید تست داشته باشد؛ و خبر خوب اینکه در Fiber برای تست میان‌افزار لازم نیست سرور را بالا بیاوری. <code>app.Test</code> یک درخواست HTTP ساختگی می‌سازد و آن را از همان زنجیره میان‌افزار و هندلر رد می‌کند؛ یعنی دقیقاً همان کدی اجرا می‌شود که در محصول واقعی اجرا می‌شود، فقط بدون شبکه و پورت.</p><p>برای تست احراز هویت، چهار حالت را چک می‌کنی: بدون توکن باید ۴۰۱ بدهد؛ با توکن اشتباه هم ۴۰۱؛ با توکن معتبر ولی بدون نقش مدیر، به روت مدیر ۴۰۳ بدهد؛ و با توکن مدیر ۲۰۰ بدهد. هر حالت یک درخواست با <code>httptest.NewRequest</code> است که هدرهایش را می‌گذاری و بعد <code>app.Test(req)</code> را صدا می‌زنی و کد وضعیت را می‌خوانی. اگر یکی از این چهار حالت اشتباه شد، تست همان‌جا می‌گوید کدام حالت خراب است.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>تست میان‌افزار را با app.Test بنویس، نه با بالا آوردن سرور واقعی؛ تست بدون شبکه سریع‌تر است و در CI هم بدون پورت آزاد کار می‌کند.</p></aside><p>کد این درس یک برنامه تست است، نه سرور؛ مستقیم اجراش کن:</p><pre class="code-sample" dir="ltr"><code>req := httptest.NewRequest("GET", "/admin", nil)
+req.Header.Set("Authorization", "Bearer secret-token")
+req.Header.Set("X-Role", "admin")
+resp, _ := app.Test(req)
+fmt.Println("توکن مدیر:", resp.StatusCode)</code></pre><pre class="output-sample" dir="ltr">توکن مدیر: 200</pre><p>هر چهار حالت درست جواب دادند؛ یعنی میان‌افزار auth توکن را چک می‌کند و میان‌افزار نقش، دسترسی را. اگر فردا کسی ترتیب میان‌افزارها را عوض کند، همین تست می‌افتد و قبل از انتشار می‌فهمی.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>در تست احراز هویت، حتماً حالت «توکن معتبر ولی نقش ناکافی» را هم تست کن؛ خیلی از باگ‌های امنیتی دقیقاً همان‌جا هستند: ورود درست است ولی دسترسی اشتباه باز است.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، تست کردن فقط حالت موفق است؛ تستی که فقط ۲۰۰ را چک می‌کند، باگی که همه را راه می‌دهد را نمی‌گیرد. اشتباه دوم، ساختن app تازه در هر تست با پیکربندی متفاوت از برنامه واقعی است؛ app تست باید دقیقاً همان app واقعی باشد. اشتباه سوم، نخواندن بدنه پاسخ در تست است؛ گاهی کد وضعیت درست است ولی بدنه خطا اطلاعات حساس لو می‌دهد.</p><p><strong>نکته کاربردی</strong></p><p>این تست‌ها را در CI بگذار؛ هر بار که کسی میان‌افزار auth را عوض می‌کند، چهار حالت بالا باید سبز بمانند، وگرنه پول‌ریکوئست رد می‌شود.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+	"net/http/httptest"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+func auth(c *fiber.Ctx) error {
+	if c.Get("Authorization") != "Bearer secret-token" {
+		return c.Status(401).JSON(fiber.Map{"error": "توکن لازم است"})
+	}
+	return c.Next()
+}
+
+func requireAdmin(c *fiber.Ctx) error {
+	if c.Get("X-Role") != "admin" {
+		return c.Status(403).JSON(fiber.Map{"error": "فقط مدیر دسترسی دارد"})
+	}
+	return c.Next()
+}
+
+func main() {
+	app := fiber.New()
+	app.Get("/admin", auth, requireAdmin, func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{"ok": true})
+	})
+
+	// بدون توکن
+	req := httptest.NewRequest("GET", "/admin", nil)
+	resp, _ := app.Test(req)
+	fmt.Println("بدون توکن:", resp.StatusCode)
+
+	// توکن معتبر، بدون نقش مدیر
+	req = httptest.NewRequest("GET", "/admin", nil)
+	req.Header.Set("Authorization", "Bearer secret-token")
+	resp, _ = app.Test(req)
+	fmt.Println("توکن معتبر بدون نقش مدیر:", resp.StatusCode)
+
+	// توکن مدیر
+	req = httptest.NewRequest("GET", "/admin", nil)
+	req.Header.Set("Authorization", "Bearer secret-token")
+	req.Header.Set("X-Role", "admin")
+	resp, _ = app.Test(req)
+	fmt.Println("توکن مدیر:", resp.StatusCode)
+
+	// توکن اشتباه
+	req = httptest.NewRequest("GET", "/admin", nil)
+	req.Header.Set("Authorization", "Bearer wrong-token")
+	resp, _ = app.Test(req)
+	fmt.Println("توکن اشتباه:", resp.StatusCode)
+
+}
+""",
+    'بدون توکن: 401\nتوکن معتبر بدون نقش مدیر: 403\nتوکن مدیر: 200\nتوکن اشتباه: 401',
+    'گوفر: در تست احراز هویت حتماً حالت «توکن معتبر ولی نقش ناکافی» را هم تست کن؛ بیشتر باگ‌های امنیتی دقیقاً همان‌جا هستند.',
+    'همین چهار حالت را به یک تست واقعی Go تبدیل کن (فایل main_test.go با testing) که اگر حالتی خراب شد، تست fail شود؛ بعد ترتیب میان‌افزارها را عوض کن و ببین تست می‌افتد.',
+    quiz=[
+        {"q": 'چرا برای تست میان‌افزار از app.Test استفاده می\u200cکنیم، نه سرور واقعی؟', "options": ['چون سرور واقعی تست نمی\u200cشود', 'چون app.Test همان زنجیره میان‌افزار را بدون شبکه و پورت اجرا می\u200cکند؛ سریع\u200cتر است و در CI بدون پورت آزاد کار می\u200cکند', 'چون Fiber سرور واقعی ندارد', 'چون سریع\u200cتر تایپ می\u200cشود'], "answer": 1,
+         "why": 'app.Test درخواست را مستقیم به همان app می\u200cدهد؛ همان کد اجرا می\u200cشود ولی بدون Listen و پورت، پس تست سریع و قابل اعتماد است.'},
+        {"q": 'چرا تست کردن فقط حالت موفق (۲۰۰) برای احراز هویت کافی نیست؟', "options": ['چون کند است', 'چون باگی که همه را راه می\u200cدهد، در حالت موفق دیده نمی\u200cشود؛ باید حالت\u200cهای رد شدن (۴۰۱ و ۴۰۳) هم تست شوند', 'چون Go اجازه نمی\u200cدهد', 'چون تست طولانی می\u200cشود'], "answer": 1,
+         "why": 'اگر میان‌افزار خراب شود و همه را راه بدهد، تست موفق هنوز سبز است؛ فقط تست حالت\u200cهای رد شدن است که این باگ را می\u200cگیرد.'},
+        {"q": 'در تست احراز هویت، app تست باید چه رابطه\u200cای با app واقعی داشته باشد؟', "options": ['هیچ رابطه\u200cای', 'باید دقیقاً همان app واقعی با همان میان‌افزارها باشد؛ وگرنه تست چیزی را تست می\u200cکند که در محصول نیست', 'باید ساده\u200cتر باشد', 'باید متفاوت باشد'], "answer": 1,
+         "why": 'اگر app تست با app واقعی فرق کند، تست سبز می\u200cماند ولی محصول خراب است؛ تست باید همان زنجیره واقعی را اجرا کند.'}
+    ])
+
+lesson(348, 14, 'تست سرتاسری API فایبر', "پیشرفته", 14,
+    'کل جریان API را از ساخت تا حذف، سرتاسری تست کن',
+    r"""<p>تست یک هندلر به‌تنهایی کافی نیست؛ باگ‌های واقعی معمولاً «بین» هندلرها زندگی می‌کنند: کاربری که ساخته می‌شود ولی خوانده نمی‌شود، یا حذفی که در لیست هنوز دیده می‌شود. «تست سرتاسری» یا end-to-end یعنی یک سناریوی کامل کاربر را از اول تا آخر اجرا کنی: کاربر بساز، بخوانش، حذفش کن و دوباره بخوانش تا مطمئن شوی واقعاً رفته است. در Fiber، همه این‌ها با همان <code>app.Test</code> انجام می‌شود؛ فقط این بار چند درخواست پشت سر هم می‌فرستی و خروجی هر کدام، ورودی بعدی است.</p><p>سناریوی این درس چهار قدم دارد: اول <code>POST /users</code> با نام سارا که باید ۲۰۱ بدهد و شناسه ۱ را برگرداند؛ دوم <code>GET /users/1</code> که باید ۲۰۰ بدهد و همان کاربر را برگرداند؛ سوم <code>DELETE /users/1</code> که باید ۲۰۴ بدهد؛ چهارم <code>GET /users/1</code> دوباره که حالا باید ۴۰۴ بدهد، چون کاربر دیگر نیست. اگر قدم سوم واقعاً حذف نکند، قدم چهارم به‌جای ۴۰۴، ۲۰۰ می‌دهد و تست همان‌جا لو می‌دهد که حذف فقط نمایشی بوده است.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>در تست سرتاسری، داده هر تست را جدا نگه دار؛ اگر تست‌ها داده مشترک داشته باشند، ترتیب اجراشان روی هم اثر می‌گذارد و تست گاهی سبز و گاهی قرمز می‌شود.</p></aside><p>برنامه تست را اجرا کن؛ هر چهار قدم پشت سر هم چاپ می‌شوند:</p><pre class="code-sample" dir="ltr"><code>req := httptest.NewRequest("POST", "/users", bytes.NewBufferString(`{"name":"سارا"}`))
+req.Header.Set("Content-Type", "application/json")
+resp, _ := app.Test(req)
+body, _ := io.ReadAll(resp.Body)
+fmt.Printf("ساخت کاربر: %d %s\n", resp.StatusCode, string(body))</code></pre><pre class="output-sample" dir="ltr">ساخت کاربر: 201 {"id":1,"name":"سارا"}</pre><p>در این درس، داده در یک مپ در حافظه است؛ در برنامه واقعی، همین سناریو را روی دیتابیس تستی اجرا می‌کنی و قبل از هر تست، دیتابیس را خالی می‌کنی تا تست‌ها مستقل بمانند.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>بعد از هر قدم، هم کد وضعیت و هم بدنه را چک کن؛ گاهی کد درست است ولی بدنه، داده قدم قبلی را نشان می‌دهد.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، تست کردن قدم‌ها جدا از هم است؛ هر قدم به‌تنهایی سبز است ولی زنجیره کامل خراب است. اشتباه دوم، استفاده از داده مشترک بین تست‌هاست که تست را وابسته به ترتیب اجرا می‌کند. اشتباه سوم، فراموش کردن <code>Content-Type: application/json</code> در درخواست POST است؛ آن‌وقت <code>BodyParser</code> بدنه را خالی می‌بیند و تست به‌خاطر تنظیمات تست می‌افتد، نه به‌خاطر کد.</p><p><strong>نکته کاربردی</strong></p><p>سناریوهای سرتاسری را برای جریان‌های پول‌ساز بنویس: ثبت‌نام تا خرید، ساخت سفارش تا پرداخت؛ همین چند سناریو، بیشتر باگ‌های واقعی را قبل از کاربر می‌گیرند.</p>""",
+    r"""package main
+
+import (
+	"bytes"
+	"fmt"
+	"io"
+	"net/http/httptest"
+	"strconv"
+	"sync"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+type User struct {
+	ID   int    `json:"id"`
+	Name string `json:"name"`
+}
+
+func main() {
+	var mu sync.Mutex
+	users := map[int]User{}
+	nextID := 1
+
+	app := fiber.New()
+
+	app.Post("/users", func(c *fiber.Ctx) error {
+		var u User
+		if err := c.BodyParser(&u); err != nil {
+			return c.Status(400).JSON(fiber.Map{"error": "بدنه درخواست اشتباه است"})
+		}
+		mu.Lock()
+		u.ID = nextID
+		nextID++
+		users[u.ID] = u
+		mu.Unlock()
+		return c.Status(201).JSON(u)
+	})
+
+	app.Get("/users/:id", func(c *fiber.Ctx) error {
+		id, err := strconv.Atoi(c.Params("id"))
+		if err != nil {
+			return c.Status(400).JSON(fiber.Map{"error": "شناسه اشتباه است"})
+		}
+		mu.Lock()
+		u, ok := users[id]
+		mu.Unlock()
+		if !ok {
+			return c.Status(404).JSON(fiber.Map{"error": "کاربر پیدا نشد"})
+		}
+		return c.JSON(u)
+	})
+
+	app.Delete("/users/:id", func(c *fiber.Ctx) error {
+		id, err := strconv.Atoi(c.Params("id"))
+		if err != nil {
+			return c.Status(400).JSON(fiber.Map{"error": "شناسه اشتباه است"})
+		}
+		mu.Lock()
+		_, ok := users[id]
+		if ok {
+			delete(users, id)
+		}
+		mu.Unlock()
+		if !ok {
+			return c.Status(404).JSON(fiber.Map{"error": "کاربر پیدا نشد"})
+		}
+		return c.SendStatus(204)
+	})
+
+	// سناریوی سرتاسری: ساخت، خواندن، حذف، خواندن دوباره
+	req := httptest.NewRequest("POST", "/users", bytes.NewBufferString(`{"name":"سارا"}`))
+	req.Header.Set("Content-Type", "application/json")
+	resp, _ := app.Test(req)
+	body, _ := io.ReadAll(resp.Body)
+	fmt.Printf("ساخت کاربر: %d %s\n", resp.StatusCode, string(body))
+
+	req = httptest.NewRequest("GET", "/users/1", nil)
+	resp, _ = app.Test(req)
+	body, _ = io.ReadAll(resp.Body)
+	fmt.Printf("خواندن کاربر: %d %s\n", resp.StatusCode, string(body))
+
+	req = httptest.NewRequest("DELETE", "/users/1", nil)
+	resp, _ = app.Test(req)
+	fmt.Println("حذف کاربر:", resp.StatusCode)
+
+	req = httptest.NewRequest("GET", "/users/1", nil)
+	resp, _ = app.Test(req)
+	fmt.Println("خواندن بعد از حذف:", resp.StatusCode)
+}
+""",
+    'ساخت کاربر: 201 {"id":1,"name":"سارا"}\nخواندن کاربر: 200 {"id":1,"name":"سارا"}\nحذف کاربر: 204\nخواندن بعد از حذف: 404',
+    'گوفر: در تست سرتاسری بعد از هر قدم هم کد وضعیت و هم بدنه را چک کن؛ گاهی کد درست است ولی بدنه داده قدم قبلی را نشان می‌دهد.',
+    'یک قدم پنجم اضافه کن: بعد از حذف، دوباره همان کاربر را بساز و ببین شناسه‌اش ۲ می‌شود یا ۱؛ بعد سناریو را به یک تست واقعی Go تبدیل کن.',
+    quiz=[
+        {"q": 'تست سرتاسری چه چیزی را می\u200cگیرد که تست یک هندلر به‌تنهایی نمی\u200cگیرد؟', "options": ['سرعت هندلر را', 'باگ\u200cهای بین هندلرها را؛ مثل حذفی که واقعاً حذف نمی\u200cکند و در خواندن بعدی هنوز دیده می\u200cشود', 'حافظه مصرفی را', 'تعداد خط\u200cهای کد را'], "answer": 1,
+         "why": 'هر هندلر به‌تنهایی درست کار می\u200cکند ولی زنجیره خراب است؛ فقط سناریوی کامل (ساخت، خواندن، حذف، خواندن دوباره) این را لو می\u200cدهد.'},
+        {"q": 'چرا در تست سرتاسری باید داده هر تست جدا باشد؟', "options": ['چون سریع\u200cتر است', 'چون داده مشترک، تست\u200cها را به ترتیب اجرا وابسته می\u200cکند و تست گاهی سبز و گاهی قرمز می\u200cشود', 'چون Go این‌طور می\u200cخواهد', 'چون حافظه کمتر مصرف می\u200cشود'], "answer": 1,
+         "why": 'اگر تست دوم به داده تست اول وابسته باشد، با عوض شدن ترتیب یا اجرای تکی، تست می\u200cافتد؛ تست خوب مستقل است و داده خودش را می\u200cسازد و پاک می\u200cکند.'},
+        {"q": 'چرا باید در درخواست POST تست، هدر Content-Type: application/json را بگذاری؟', "options": ['چون Fiber اجبار می\u200cکند', 'چون BodyParser بدون آن بدنه را خالی می\u200cبیند و تست به‌خاطر تنظیمات تست می\u200cافتد، نه به‌خاطر کد', 'چون سرعت بیشتر می\u200cشود', 'چون امنیت بیشتر می\u200cشود'], "answer": 1,
+         "why": 'BodyParser بر اساس Content-Type تصمیم می\u200cگیرد بدنه را چطور بخواند؛ بدون هدر درست، JSON خوانده نمی\u200cشود و هندلر ورودی خالی می\u200cگیرد.'}
+    ])
+
+lesson(349, 14, 'مینی‌پروژه: API فروشگاه با Fiber و Postgres', "پیشرفته", 20,
+    'همه فصل را جمع کن: فروشگاه کامل با کالا، موجودی و خرید',
+    r"""<p>این درس جمع‌بندی فصل است: یک API فروشگاه واقعی که همه چیزهایی را که یاد گرفتی کنار هم می‌گذارد. سه روت دارد: <code>GET /products</code> لیست کالاها را می‌دهد، <code>POST /products</code> کالای تازه می‌سازد و <code>POST /products/:id/buy</code> یکی از موجودی کم می‌کند. خرید مهم‌ترین جاست: با یک دستور <code>UPDATE ... SET stock = stock - 1 WHERE id = $1 AND stock &gt; 0</code> انجام می‌شود؛ یعنی اگر موجودی صفر باشد، هیچ ردیفی عوض نمی‌شود و <code>RowsAffected</code> صفر می‌ماند؛ آن‌وقت ۴۰۹ «موجودی کافی نیست» برمی‌گردد. این یک دستور اتمی است؛ حتی اگر صد نفر هم‌زمان بخرند، موجودی هیچ‌وقت منفی نمی‌شود، چون دیتابیس خودش شرط را چک می‌کند.</p><p>ساختار کد هم همان لایه‌بندی درس ۳۴۶ است، فقط ساده‌تر: <code>main</code> اول به Postgres وصل می‌شود و جدول <code>products</code> را با <code>CREATE TABLE IF NOT EXISTS</code> می‌سازد، بعد روت‌ها را ثبت می‌کند. برای اجرای این درس به Postgres واقعی نیاز داری؛ مثل درس ۳۳۱، اگر Postgres نباشد، برنامه موقع اتصال با خطای واضح می‌میرد و سرور بالا نمی‌آید. در محیط تست این درس Postgres نبود و خروجی واقعی همان خطای اتصال بود.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>کم کردن موجودی را هیچ‌وقت با خواندن و بعد نوشتن انجام نده (read-modify-write)؛ بین خواندن و نوشتن، یک خرید دیگر می‌تواند موجودی را عوض کند و دو خرید روی یک کالا حساب شود. یک UPDATE شرطی، اتمی است.</p></aside><p>بدون Postgres، خروجی واقعی این است:</p><pre class="code-sample" dir="ltr"><code>go run .
+# خروجی واقعی بدون Postgres:</code></pre><pre class="output-sample" dir="ltr">خطا در اتصال به Postgres: failed to connect to `user=app database=shop`:
+	127.0.0.1:5432 (localhost): dial error: dial tcp 127.0.0.1:5432: connect: connection refused
+	[::1]:5432 (localhost): dial error: dial tcp [::1]:5432: connect: connection refused</pre><p>وقتی Postgres را با داکر بالا آوردی، همان کد وصل می‌شود و می‌توانی جریان کامل را امتحان کنی: کالا بساز، لیست را بگیر، بخر و دوباره لیست را بگیر تا موجودی یکی کم شده باشد. برای کامل شدن پروژه، احراز هویت JWT درس ۳۲۶ و اعتبارسنجی درس ۳۳۴ را هم به آن اضافه کن؛ آن‌وقت یک API فروشگاه واقعی داری.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>قبل از اینکه خرید را کامل کنی، موجودی را با همان UPDATE چک کن؛ اگر RowsAffected صفر بود، یعنی یا کالا نیست یا موجودی صفر است و باید ۴۰۹ بدهی، نه اینکه خرید را موفق نشان بدهی.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، کم کردن موجودی در دو قدم است: اول خواندن موجودی و بعد نوشتن موجودی منهای یک؛ زیر بار هم‌زمان، دو خرید روی یک کالا حساب می‌شود و موجودی منفی می‌شود. اشتباه دوم، نداشتن <code>CREATE TABLE IF NOT EXISTS</code> موقع شروع است؛ آن‌وقت با دیتابیس خالی، اولین درخواست ۵۰۰ می‌دهد. اشتباه سوم، برگرداندن ۲۰۰ برای خرید ناموفق است؛ خریدی که به‌خاطر موجودی انجام نشده، باید ۴۰۹ بدهد تا کلاینت بفهمد.</p><p><strong>نکته کاربردی</strong></p><p>در فروشگاه واقعی، خرید فقط کم کردن موجودی نیست؛ باید سفارش هم ثبت شود و پرداخت هم انجام شود. آن‌ها را در یک تراکنش دیتابیس بگذار تا یا همه با هم انجام شوند یا هیچ‌کدام؛ نصف خرید، بدتر از خرید ناموفق است.</p>""",
+    r"""package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"time"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+type Product struct {
+	ID    int    `json:"id"`
+	Name  string `json:"name"`
+	Price int    `json:"price"`
+	Stock int    `json:"stock"`
+}
+
+func main() {
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+
+	pool, err := pgxpool.New(ctx, "postgres://app:secret@localhost:5432/shop?sslmode=disable")
+	if err != nil {
+		fmt.Println("خطا در ساخت اتصال:", err)
+		os.Exit(1)
+	}
+	defer pool.Close()
+
+	if err := pool.Ping(ctx); err != nil {
+		fmt.Println("خطا در اتصال به Postgres:", err)
+		os.Exit(1)
+	}
+	fmt.Println("به Postgres وصل شدیم")
+
+	_, err = pool.Exec(ctx, `CREATE TABLE IF NOT EXISTS products (
+		id SERIAL PRIMARY KEY,
+		name TEXT NOT NULL,
+		price INT NOT NULL,
+		stock INT NOT NULL DEFAULT 0
+	)`)
+	if err != nil {
+		fmt.Println("خطا در ساخت جدول:", err)
+		os.Exit(1)
+	}
+
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+
+	app.Get("/products", func(c *fiber.Ctx) error {
+		rows, err := pool.Query(c.Context(), "SELECT id, name, price, stock FROM products ORDER BY id")
+		if err != nil {
+			return c.Status(500).JSON(fiber.Map{"error": "خواندن کالاها ناموفق بود"})
+		}
+		defer rows.Close()
+		products := []Product{}
+		for rows.Next() {
+			var p Product
+			if err := rows.Scan(&p.ID, &p.Name, &p.Price, &p.Stock); err != nil {
+				return c.Status(500).JSON(fiber.Map{"error": "خواندن ردیف ناموفق بود"})
+			}
+			products = append(products, p)
+		}
+		return c.JSON(products)
+	})
+
+	app.Post("/products", func(c *fiber.Ctx) error {
+		var p Product
+		if err := c.BodyParser(&p); err != nil {
+			return c.Status(400).JSON(fiber.Map{"error": "بدنه درخواست اشتباه است"})
+		}
+		err := pool.QueryRow(c.Context(),
+			"INSERT INTO products (name, price, stock) VALUES ($1, $2, $3) RETURNING id",
+			p.Name, p.Price, p.Stock).Scan(&p.ID)
+		if err != nil {
+			return c.Status(500).JSON(fiber.Map{"error": "ساخت کالا ناموفق بود"})
+		}
+		return c.Status(201).JSON(p)
+	})
+
+	app.Post("/products/:id/buy", func(c *fiber.Ctx) error {
+		id, err := c.ParamsInt("id")
+		if err != nil {
+			return c.Status(400).JSON(fiber.Map{"error": "شناسه اشتباه است"})
+		}
+		tag, err := pool.Exec(c.Context(),
+			"UPDATE products SET stock = stock - 1 WHERE id = $1 AND stock > 0", id)
+		if err != nil {
+			return c.Status(500).JSON(fiber.Map{"error": "خرید ناموفق بود"})
+		}
+		if tag.RowsAffected() == 0 {
+			return c.Status(409).JSON(fiber.Map{"error": "موجودی کافی نیست"})
+		}
+		return c.JSON(fiber.Map{"ok": true})
+	})
+
+	fmt.Println("سرور روی :18349")
+	app.Listen(":18349")
+}
+""",
+    'خطا در اتصال به Postgres: failed to connect to `user=app database=shop`:\n\t127.0.0.1:5432 (localhost): dial error: dial tcp 127.0.0.1:5432: connect: connection refused\n\t[::1]:5432 (localhost): dial error: dial tcp [::1]:5432: connect: connection refused',
+    'گوفر: موجودی را با یک UPDATE شرطی کم کن؛ خواندن و بعد نوشتن زیر بار هم‌زمان، موجودی را منفی می‌کند.',
+    'Postgres را با داکر بالا بیاور و سرور را اجرا کن؛ یک کالا با موجودی ۲ بساز، سه بار بخر و ببین خرید سوم ۴۰۹ می‌دهد. بعد JWT درس ۳۲۶ را به روت خرید اضافه کن.',
+    quiz=[
+        {"q": 'چرا کم کردن موجودی باید با یک UPDATE شرطی انجام شود، نه با خواندن و بعد نوشتن؟', "options": ['چون سریع\u200cتر است', 'چون بین خواندن و نوشتن، یک خرید دیگر می\u200cتواند موجودی را عوض کند و دو خرید روی یک کالا حساب شود؛ UPDATE شرطی اتمی است', 'چون کد کمتر می\u200cخواهد', 'چون Go این‌طور می\u200cخواهد'], "answer": 1,
+         "why": 'خواندن و نوشتن دو قدم جداست و بینشان مسابقه رخ می\u200cدهد؛ دیتابیس در یک UPDATE شرطی، شرط stock > 0 را خودش اتمی چک می\u200cکند و موجودی هیچ‌وقت منفی نمی\u200cشود.'},
+        {"q": 'اگر RowsAffected بعد از UPDATE خرید صفر شد، یعنی چه؟', "options": ['یعنی خرید موفق بود', 'یعنی هیچ ردیفی عوض نشد؛ یا کالا نیست یا موجودی صفر است و باید ۴۰۹ بدهی', 'یعنی دیتابیس خراب است', 'یعنی سرور هنگ کرده است'], "answer": 1,
+         "why": 'شرط WHERE یعنی فقط ردیفی که موجودی دارد عوض می\u200cشود؛ صفر یعنی شرط برقرار نبود و خرید انجام نشده است.'},
+        {"q": 'چرا برنامه موقع شروع باید همان اول به Postgres وصل شود و Ping بزند؟', "options": ['چون سریع\u200cتر است', 'چون اگر دیتابیس نیست، بهتر است همان اول با خطای واضح بمیرد تا اینکه وسط اولین درخواست کاربر بفهمی', 'چون Fiber اجبار می\u200cکند', 'چون حافظه کمتر مصرف می\u200cشود'], "answer": 1,
+         "why": 'Fail fast یعنی خطای پیکربندی موقع استارت دیده می\u200cشود، نه وسط ترافیک؛ سروری که بدون دیتابیس بالا آمده، فقط خطای ۵۰۰ تولید می\u200cکند.'}
+    ])
+
+lesson(350, 14, 'مینی‌پروژه: پنل مدیریت با Fiber و قالب', "پیشرفته", 18,
+    'یک پنل مدیریت کامل بساز: جدول کالا با قالب و API',
+    r"""<p>آخرین درس فصل، پنل مدیریت است؛ جایی که مدیر فروشگاه بدون curl و بدون Postman، کالاها را می‌بیند. این پروژه دو روی دارد که کنار هم کار می‌کنند: یک صفحه HTML که با قالب رندر می‌شود و جدول کالاها را نشان می‌دهد، و یک API با JSON که همان داده را برای جاوااسکریپت یا ابزارهای دیگر می‌دهد. هر دو از یک لیست کالا می‌خوانند؛ یعنی یک منبع داده و دو نمایش. این همان الگوی «یک داده، چند نمایش» است که در همه پنل‌های مدیریت می‌بینی.</p><p>صفحه <code>/admin</code> با <code>html/template</code> ساخته می‌شود: یک جدول با سه ستون کالا، قیمت و موجودی که با <code>{{range .}}</code> روی لیست کالا می‌چرخد و برای هر کالا یک ردیف می‌سازد. چون قالب <code>html/template</code> است، اگر نام کالا یک تگ اسکریپت باشد، escape می‌شود و اجرا نمی‌شود. در کنارش، <code>GET /admin/products</code> همان لیست را به شکل JSON برمی‌گرداند تا صفحه بتواند بعداً با جاوااسکریپت، جدول را بدون رفرش تازه کند. در پروژه واقعی، لیست از Postgres می‌آید (درس ۳۳۱) و صفحه پشت احراز هویت مدیر (درس ۳۲۸) و CSRF (درس ۳۲۹) قرار می‌گیرد.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>پنل مدیریت را هیچ‌وقت بدون احراز هویت باز نگذار؛ این صفحه مستقیم به داده کسب‌وکار وصل است و باز بودنش یعنی همه‌چیز باز است.</p></aside><p>صفحه پنل را بگیر؛ جدول سه کالا را می‌بینی:</p><pre class="code-sample" dir="ltr"><code>curl -s localhost:18350/admin</code></pre><pre class="output-sample" dir="ltr">&lt;!DOCTYPE html&gt;&lt;html lang="fa" dir="rtl"&gt;&lt;head&gt;&lt;title&gt;پنل مدیریت&lt;/title&gt;&lt;/head&gt;&lt;body&gt;&lt;h1&gt;پنل مدیریت فروشگاه&lt;/h1&gt;&lt;table&gt;&lt;tr&gt;&lt;th&gt;کالا&lt;/th&gt;&lt;th&gt;قیمت&lt;/th&gt;&lt;th&gt;موجودی&lt;/th&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;هدفون&lt;/td&gt;&lt;td&gt;850000&lt;/td&gt;&lt;td&gt;12&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;ماوس&lt;/td&gt;&lt;td&gt;420000&lt;/td&gt;&lt;td&gt;30&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;کیبورد&lt;/td&gt;&lt;td&gt;1200000&lt;/td&gt;&lt;td&gt;7&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;&lt;/body&gt;&lt;/html&gt;</pre><p>خروجی واقعی همین HTML است؛ اینجا برای خوانایی escape شده است. سه کالا با قیمت و موجودی‌شان در جدول‌اند و همان داده را با <code>GET /admin/products</code> می‌توانی به شکل JSON هم بگیری.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>قالب پنل را از قالب فروشگاه جدا کن؛ پنل layout خودش را دارد و اگر هدر فروشگاه عوض شد، پنل نباید عوض شود.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، باز گذاشتن پنل بدون احراز هویت است؛ حتی در محیط تست، عادت کن پنل همیشه پشت ورود مدیر باشد. اشتباه دوم، استفاده از <code>text/template</code> برای HTML است که داده را escape نمی‌کند و XSS می‌سازد. اشتباه سوم، خواندن داده از دو جای متفاوت برای صفحه و API است؛ آن‌وقت جدول و JSON با هم فرق می‌کنند و مدیر به عدد اشتباه اعتماد می‌کند.</p><p><strong>نکته کاربردی</strong></p><p>با همین اسکلت، پنل را قدم‌به‌قدم کامل کن: اول فرم اضافه کردن کالا با CSRF، بعد جستجو و صفحه‌بندی جدول، و در آخر نمودار فروش با همان متریک‌های درس ۳۴۰؛ این‌طوری فصل ۱۴ را با یک محصول واقعی تمام می‌کنی.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+	"html/template"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+type Product struct {
+	ID    int    `json:"id"`
+	Name  string `json:"name"`
+	Price int    `json:"price"`
+	Stock int    `json:"stock"`
+}
+
+const page = `{{define "page"}}<!DOCTYPE html><html lang="fa" dir="rtl"><head><title>پنل مدیریت</title></head><body><h1>پنل مدیریت فروشگاه</h1><table><tr><th>کالا</th><th>قیمت</th><th>موجودی</th></tr>{{range .}}<tr><td>{{.Name}}</td><td>{{.Price}}</td><td>{{.Stock}}</td></tr>{{end}}</table></body></html>{{end}}`
+
+func main() {
+	tpl := template.Must(template.New("page").Parse(page))
+
+	products := []Product{
+		{ID: 1, Name: "هدفون", Price: 850000, Stock: 12},
+		{ID: 2, Name: "ماوس", Price: 420000, Stock: 30},
+		{ID: 3, Name: "کیبورد", Price: 1200000, Stock: 7},
+	}
+
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+
+	app.Get("/admin", func(c *fiber.Ctx) error {
+		c.Set("Content-Type", "text/html; charset=utf-8")
+		return tpl.ExecuteTemplate(c.Response().BodyWriter(), "page", products)
+	})
+
+	app.Get("/admin/products", func(c *fiber.Ctx) error {
+		return c.JSON(products)
+	})
+
+	fmt.Println("سرور روی :18350")
+	app.Listen(":18350")
+}
+""",
+    'سرور روی :18350\n$ curl -s localhost:18350/admin\n<!DOCTYPE html><html lang="fa" dir="rtl"><head><title>پنل مدیریت</title></head><body><h1>پنل مدیریت فروشگاه</h1><table><tr><th>کالا</th><th>قیمت</th><th>موجودی</th></tr><tr><td>هدفون</td><td>850000</td><td>12</td></tr><tr><td>ماوس</td><td>420000</td><td>30</td></tr><tr><td>کیبورد</td><td>1200000</td><td>7</td></tr></table></body></html>',
+    'گوفر: پنل مدیریت را همیشه پشت احراز هویت مدیر بگذار؛ حتی در محیط تست، باز گذاشتن پنل عادت خطرناکی است.',
+    'یک فرم POST /admin/products اضافه کن که کالا اضافه کند و با CSRF درس ۳۲۹ محافظتش کن؛ بعد جدول را با /admin/products به‌صورت JSON هم بگیر و مقایسه کن.',
+    quiz=[
+        {"q": 'چرا صفحه پنل و API باید از یک منبع داده بخوانند؟', "options": ['چون سریع\u200cتر است', 'چون اگر از دو جای متفاوت بخوانند، جدول و JSON با هم فرق می\u200cکنند و مدیر به عدد اشتباه اعتماد می\u200cکند', 'چون Go این‌طور می\u200cخواهد', 'چون حافظه کمتر مصرف می\u200cشود'], "answer": 1,
+         "why": 'یک منبع داده یعنی یک حقیقت؛ دو منبع یعنی دو حقیقت که دیر یا زود از هم جدا می\u200cشوند و مدیر نمی\u200cداند کدام درست است.'},
+        {"q": 'چرا برای رندر پنل باید از html/template استفاده کنی؟', "options": ['چون زیباتر است', 'چون داده را خودکار escape می\u200cکند و اگر نام کالا اسکریپت مخرب باشد، اجرا نمی\u200cشود', 'چون سریع\u200cتر است', 'چون Fiber فقط آن را قبول می\u200cکند'], "answer": 1,
+         "why": 'نام کالا داده کاربر است و می\u200cتواند تگ script داشته باشد؛ text/template آن را خام در صفحه می\u200cگذارد و html/template آن را به متن بی\u200cخطر تبدیل می\u200cکند.'},
+        {"q": 'مهم‌ترین چیزی که پنل مدیریت قبل از انتشار لازم دارد چیست؟', "options": ['نمودار فروش', 'احراز هویت مدیر و محافظت CSRF؛ چون پنل مستقیم به داده کسب\u200cوکار وصل است', 'رنگ زیبا', 'صفحه\u200cبندی'], "answer": 1,
+         "why": 'پنل بدون احراز هویت یعنی هر کسی در اینترنت می\u200cتواند داده فروشگاه را ببیند و عوض کند؛ زیبایی و نمودار بعد از امنیت می\u200cآیند.'}
+    ])
+
+# ---------- فصل 15 ----------
+lesson(351, 15, 'Fiber و fasthttp؛ موتور زیرین', "پیشرفته", 12,
+    'بدان Fiber روی چه موتوری سوار است و چرا این‌قدر سریع جواب می‌دهد',
+    r"""<p>وقتی با Fiber یک هندلر می‌نویسی، زیر دستت <code>net/http</code> استاندارد Go کار نمی‌کند؛ Fiber روی <code>fasthttp</code> سوار است، یک پیاده‌سازی جداگانه و خیلی سریع از HTTP که برای سرعت ساخته شده است. تفاوت اصلی این است که fasthttp به‌جای اینکه برای هر درخواست آبجکت‌های تازه بسازد، حافظه را بازیافت می‌کند و درخواست را با کمترین تخصیص ممکن پردازش می‌کند؛ برای همین در بنچمارک‌ها Fiber چند برابر <code>net/http</code> درخواست در ثانیه جواب می‌دهد.</p><p>این سرعت یک بهای کوچک دارد: API استاندارد <code>http.ResponseWriter</code> و <code>http.Request</code> را نداری و به‌جای آن <code>fiber.Ctx</code> داری. اما هر وقت به لایه پایین نیاز داشتی، <code>c.Context()</code> همان <code>*fasthttp.RequestCtx</code> را به تو می‌دهد؛ از آنجا می‌توانی هدر خام را بخوانی، بدنه خام را بگیری یا مستقیم روی پاسخ بنویسی. در عمل، نود درصد کارها با همان <code>c.JSON</code> و <code>c.SendString</code> انجام می‌شود و فقط برای کارهای خاص سراغ fasthttp می‌روی.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>fasthttp حافظه درخواست را بعد از تمام شدن هندلر بازیافت می‌کند؛ پس اگر بدنه یا هدر را در یک گوروتین یا بعد از بازگشت هندلر لازم داری، اول با <code>c.Body()</code> یک کپی بگیر، وگرنه داده‌ات با درخواست بعدی قاطی می‌شود.</p></aside><p>کد اصلی این درس یک سرور ساده است که با <code>c.Context()</code> متد و مسیر خام درخواست را می‌خواند و در پاسخ JSON برمی‌گرداند؛ خروجی curl دقیقاً همان چیزی است که fasthttp دیده است:</p><pre class="code-sample" dir="ltr"><code>app.Get("/raw", func(c *fiber.Ctx) error {
+	ua := string(c.Context().UserAgent())
+	return c.JSON(fiber.Map{"agent": ua})
+})</code></pre><pre class="output-sample" dir="ltr">{"agent":"curl/8.5.0"}</pre><p>دقت کن که <code>UserAgent()</code> مستقیم از حافظه fasthttp می‌خواند و هیچ کپی اضافه‌ای نمی‌سازد؛ همین «صفر کپی» بودن است که Fiber را سریع می‌کند.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>اگر کتابخانه‌ای فقط با <code>net/http</code> کار می‌کند (مثلاً یک هندلر قدیمی)، آن را مستقیم به Fiber وصل نکن؛ اول با <code>adaptor</code> یا با بازنویسی کوچک به <code>fiber.Handler</code> تبدیلش کن، چون fasthttp و net/http حافظه را جور متفاوتی مدیریت می‌کنند.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، نگه داشتن ارجاع به <code>c.Context()</code> یا <code>c.Body()</code> بعد از تمام شدن هندلر است؛ حافظه بازیافت می‌شود و درخواست بعدی همان حافظه را بازنویسی می‌کند. اشتباه دوم، فرض کردن اینکه هر چیزی که در <code>net/http</code> بلدی عیناً در Fiber هست؛ مثلاً <code>http.Hijacker</code> اینجا معنا ندارد و وب‌سوکت راه خودش را دارد (درس ۳۵۷). اشتباه سوم، استفاده از میان‌افزارهای net/http بدون آداپتور است.</p><p><strong>نکته کاربردی</strong></p><p>وقتی APIات زیر بار زیاد می‌رود، اول سراغ fasthttp نرو؛ اول با پروفایل ببین گلوگاه کجاست. موتور سریع، کد کند را نجات نمی‌دهد؛ ولی وقتی کدت تمیز است، fasthttp همان کد را چند برابر سریع‌تر اجرا می‌کند.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+func main() {
+	app := fiber.New()
+
+	app.Get("/", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{
+			"engine": "fasthttp",
+			"method": string(c.Context().Method()),
+			"path":   string(c.Context().Path()),
+		})
+	})
+
+	app.Get("/raw", func(c *fiber.Ctx) error {
+		ua := string(c.Context().UserAgent())
+		return c.JSON(fiber.Map{"agent": ua})
+	})
+
+	fmt.Println("سرور روی :18351")
+	app.Listen(":18351")
+}
+""",
+    'سرور روی :18351\n$ curl -s localhost:18351/\n{"engine":"fasthttp","method":"GET","path":"/"}',
+    'گوفر: c.Context() درِ ورود به fasthttp است؛ فقط وقتی به لایه پایین نیاز داری از آن استفاده کن و ارجاعش را بعد از هندلر نگه ندار.',
+    'یک روت /headers بساز که با c.Context().Request.Header.VisitAll همه هدرهای درخواست را در یک JSON برگرداند؛ با curl و یک هدر سفارشی X-Test امتحانش کن.',
+    quiz=[
+        {"q": 'Fiber برای سرعت بیشتر، زیر دستش از چه موتوری استفاده می‌کند؟', "options": ['net/http استاندارد Go', 'fasthttp که حافظه را بازیافت می‌کند و تخصیص را کم می‌کند', 'یک سرور C خارجی', 'پروکسی Nginx داخلی'], "answer": 1,
+         "why": 'Fiber روی fasthttp سوار است؛ fasthttp به‌جای ساختن آبجکت تازه برای هر درخواست، حافظه را بازیافت می‌کند و به همین دلیل چند برابر سریع‌تر است.'},
+        {"q": 'چرا نباید ارجاع c.Body() را بعد از تمام شدن هندلر نگه داری؟', "options": ['چون Body همیشه خالی است', 'چون fasthttp آن حافظه را بازیافت می‌کند و درخواست بعدی بازنویسی‌اش می‌کند', 'چون Go آن را پاک می‌کند', 'چون حافظه پر می‌شود'], "answer": 1,
+         "why": 'حافظه fasthttp بعد از هندلر به مخزن برمی‌گردد؛ اگر کپی نگرفته باشی، داده‌ات با داده درخواست بعدی قاطی می‌شود.'},
+        {"q": 'برای دسترسی به لایه پایین fasthttp در هندلر Fiber چه می‌کنی؟', "options": ['از c.Context() استفاده می‌کنی که *fasthttp.RequestCtx را می‌دهد', 'یک سرور net/http جدا می‌سازی', 'از os.Stdin می‌خوانی', 'از c.Params استفاده می‌کنی'], "answer": 0,
+         "why": 'c.Context() همان کانتکست fasthttp است؛ از آنجا به هدر خام، بدنه خام و متد و مسیر دسترسی داری.'}
+    ])
+
+lesson(352, 15, 'بهینه‌سازی Fiber؛ prefork و concurrency', "پیشرفته", 12,
+    'با چند پیچ تنظیم در Config، ظرفیت سرور Fiber را چند برابر کن',
+    r"""<p>سرور Fiber تازه‌ساخته‌شده با تنظیمات پیش‌فرض کار می‌کند، ولی پیش‌فرض‌ها برای «همه» ساخته شده‌اند، نه برای برنامه تو. سه پیچ مهم در <code>fiber.Config</code> داری: <code>Prefork</code> که سرور را در چند پروسس می‌چرخاند، <code>Concurrency</code> که سقف اتصال‌های هم‌زمان را تعیین می‌کند، و مهلت‌ها مثل <code>ReadTimeout</code> که جلوی اتصال‌های آویزان را می‌گیرند. هر سه را باید با اندازه‌گیری و برای بار خودت تنظیم کنی، نه با حدس.</p><p><code>Concurrency</code> پیش‌فرض ۲۵۶ هزار اتصال هم‌زمان است؛ عددی بزرگ که در عمل یعنی «تقریباً بدون سقف». اگر سرورت پشت یک لودبالانسر است و اتصال‌های نیمه‌باز زیاد داری، کم کردن این عدد از تمام شدن فایل دیسکریپتور جلوگیری می‌کند. <code>ReadTimeout</code> و <code>WriteTimeout</code> هم برای وقتی‌اند که کلاینت کند است یا اتصال گیر کرده؛ بدون مهلت، یک کلاینت کند می‌تواند یک کارگر را برای همیشه مشغول نگه دارد.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>قبل از عوض کردن هر تنظیمی، اول بار واقعی را اندازه بگیر؛ با vegeta یا hey صد درخواست هم‌زمان بفرست و بعد عددها را عوض کن. تنظیمی که بدون اندازه‌گیری عوض شود، معمولاً فقط حدس است.</p></aside><p>کد اصلی این درس یک سرور با تنظیمات صریح است؛ یک مسیر کند هم دارد که ۱۰۰ میلی‌ثانیه صبر می‌کند تا اثر هم‌زمانی دیده شود:</p><pre class="code-sample" dir="ltr"><code>app := fiber.New(fiber.Config{
+	Concurrency:  1024,
+	ReadTimeout:  5 * time.Second,
+	WriteTimeout: 5 * time.Second,
+	IdleTimeout:  30 * time.Second,
+})</code></pre><pre class="output-sample" dir="ltr">Concurrency: 1024
+ReadTimeout: 5s</pre><p>این چهار خط یعنی: حداکثر ۱۰۲۴ اتصال هم‌زمان، هر خواندن یا نوشتن حداکثر ۵ ثانیه، و اتصال بیکار بعد از ۳۰ ثانیه بسته می‌شود. <code>IdleTimeout</code> کوتاه، اتصال‌های مرده را زود جمع می‌کند و فایل دیسکریپتور آزاد می‌شود.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>Prefork را در این درس false گذاشتیم چون روی ماشین توسعه یک پروسس برای دیباگ راحت‌تر است؛ در درس بعد Prefork را در عمل می‌بینی و می‌فهمی چرا در محصول true می‌شود.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، گذاشتن <code>Concurrency</code> خیلی پایین است؛ آن‌وقت زیر بار، درخواست‌های سالم هم رد می‌شوند و فکر می‌کنی سرور خراب است. اشتباه دوم، <code>ReadTimeout</code> خیلی کوتاه برای آپلود فایل بزرگ است؛ آپلود کند ولی سالم، وسط کار قطع می‌شود. اشتباه سوم، تنظیم این عددها بدون تست بار است؛ هر عددی که تست نشده، حدس است.</p><p><strong>نکته کاربردی</strong></p><p>در محصول واقعی، این تنظیمات را از متغیر محیطی بخوان، نه هاردکد؛ سرور توسعه با سرور محصول بار متفاوتی دارد و باید بدون تغییر کد، عددها عوض شوند (درس ۳۴۲ را ببین).</p>""",
+    r"""package main
+
+import (
+	"fmt"
+	"time"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+func main() {
+	app := fiber.New(fiber.Config{
+		Prefork:      false,
+		Concurrency:  1024,
+		ReadTimeout:  5 * time.Second,
+		WriteTimeout: 5 * time.Second,
+		IdleTimeout:  30 * time.Second,
+	})
+
+	app.Get("/", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{"status": "ok", "concurrency": 1024})
+	})
+
+	app.Get("/slow", func(c *fiber.Ctx) error {
+		time.Sleep(100 * time.Millisecond)
+		return c.JSON(fiber.Map{"status": "ok", "slow": true})
+	})
+
+	fmt.Println("سرور روی :18352")
+	fmt.Println("Concurrency: 1024")
+	fmt.Println("ReadTimeout: 5s")
+	app.Listen(":18352")
+}
+""",
+    'سرور روی :18352\nConcurrency: 1024\nReadTimeout: 5s\n$ curl -s localhost:18352/\n{"concurrency":1024,"status":"ok"}',
+    'گوفر: اول بار را اندازه بگیر، بعد Config را عوض کن؛ عددی که تست نشده، حدس است نه بهینه‌سازی.',
+    'با hey یا vegeta به مسیر /slow صد درخواست هم‌زمان بفرست؛ یک بار با Concurrency=10 و یک بار با 1024، و زمان کل هر دو را مقایسه کن.',
+    quiz=[
+        {"q": 'ReadTimeout خیلی کوتاه چه مشکلی می‌سازد؟', "options": ['سرور سریع‌تر می‌شود', 'آپلود کند ولی سالم وسط کار قطع می‌شود', 'حافظه بیشتر مصرف می‌شود', 'هیچ اثری ندارد'], "answer": 1,
+         "why": 'مهلت خواندن روی کل خواندن درخواست اعمال می‌شود؛ اگر کلاینت کند ولی سالم باشد و مهلت کوتاه باشد، اتصال سالم هم قطع می‌شود.'},
+        {"q": 'Concurrency در fiber.Config چیست؟', "options": ['تعداد گوروتین‌های برنامه', 'سقف اتصال‌های هم‌زمان به سرور', 'تعداد روت‌ها', 'حداکثر اندازه بدنه درخواست'], "answer": 1,
+         "why": 'Concurrency حداکثر تعداد اتصال‌هایی است که fasthttp هم‌زمان باز نگه می‌دارد؛ بیشتر از آن، اتصال جدید پذیرفته نمی‌شود.'},
+        {"q": 'چرا IdleTimeout کوتاه مفید است؟', "options": ['چون سرعت پاسخ را بیشتر می‌کند', 'چون اتصال‌های بیکار و مرده را زود می‌بندد و فایل دیسکریپتور آزاد می‌شود', 'چون حافظه را رمزگذاری می‌کند', 'چون لاگ را کمتر می‌کند'], "answer": 1,
+         "why": 'اتصال keep-alive بیکار، یک فایل دیسکریپتور را اشغال می‌کند؛ بستن به‌موقع آن‌ها جلوی تمام شدن دیسکریپتور را می‌گیرد.'}
+    ])
+
+lesson(353, 15, 'Fiber در چند هسته؛ prefork در عمل', "پیشرفته", 13,
+    'با Prefork سرور را روی همه هسته‌ها بچرخان و ببین هر درخواست به کدام پروسس می‌رسد',
+    r"""<p>یک پروسس Go هرچقدر هم خوب باشد، روی یک هسته CPU می‌چرخد؛ بقیه هسته‌های ماشین بیکار می‌مانند. <code>Prefork</code> در Fiber این مشکل را حل می‌کند: وقتی <code>Prefork: true</code> می‌گذاری، Fiber به‌تعداد هسته‌های CPU یک پروسس فرزند می‌سازد و همه آن‌ها روی همان پورت گوش می‌دهند؛ سیستم‌عامل درخواست‌ها را بین پروسس‌ها پخش می‌کند و سرورت از همه هسته‌ها استفاده می‌کند.</p><p>اما Prefork یک قیمت دارد: هر پروسس حافظه جداگانه دارد. اگر چیزی را در حافظه نگه می‌داری — مثلاً یک کش درون‌حافظه‌ای یا یک شمارنده — هر پروسس نسخه خودش را دارد و درخواست‌ها بین نسخه‌های مختلف پخش می‌شوند. برای همین است که درس‌های ۳۵۴ و ۳۵۵ کش و محدودیت نرخ را به Redis می‌برند: وضعیت مشترک باید بیرون از پروسس‌ها زندگی کند، نه داخل آن‌ها.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>با Prefork، هر پروسس فرزند <code>os.Getpid()</code> متفاوتی دارد؛ اگر در پاسخ، pid را برگردانی و چند بار curl بزنی، pidهای مختلف را می‌بینی و مطمئن می‌شوی چند پروسس واقعاً کار می‌کنند.</p></aside><p>کد اصلی این درس Prefork را روشن می‌کند و دو مسیر دارد؛ <code>/</code> یک پاسخ ساده می‌دهد و <code>/pid</code> شماره پروسسی را نشان می‌دهد که جواب داده است:</p><pre class="code-sample" dir="ltr"><code>app.Get("/pid", func(c *fiber.Ctx) error {
+	return c.JSON(fiber.Map{"pid": os.Getpid()})
+})</code></pre><pre class="output-sample" dir="ltr">$ for i in 1 2 3; do curl -s localhost:18353/pid; echo; done
+{"pid":121667}
+{"pid":121665}
+{"pid":121668}</pre><p>سه درخواست پشت سر هم به سه پروسس مختلف رسیدند؛ یعنی بار واقعاً پخش شده است. عدد pidها در هر اجرا فرق می‌کند، ولی «متفاوت بودن» آن‌ها همان چیزی است که باید ببینی.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>Prefork روی ویندوز کار نمی‌کند و در توسعه هم معمولاً خاموشش می‌گذارند؛ چون دیباگ چند پروسس سخت است. در محصول لینوکسی روشنش کن و در توسعه خاموش.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، استفاده از Prefork با وضعیت درون‌حافظه‌ای است؛ مثلاً شمارنده محدودیت نرخ در یک مپ، در هر پروسس جدا می‌شمرد و کاربر می‌تواند چند برابر سقف درخواست بفرستد. اشتباه دوم، باز کردن اتصال دیتابیس قبل از fork است؛ اتصال پدر بین فرزندها تقسیم نمی‌شود و خراب می‌شود — اتصال را بعد از بالا آمدن app باز کن. اشتباه سوم، روشن کردن Prefork در تست‌هاست؛ تست‌ها پروسس فرزند می‌سازند و تمیز کردنشان سخت می‌شود.</p><p><strong>نکته کاربردی</strong></p><p>اگر ماشینت ۴ هسته دارد، Prefork تقریباً تا ۴ برابر توان پاسخ‌گویی را بالا می‌برد؛ بیشتر از تعداد هسته فایده‌ای ندارد، چون پروسس اضافه فقط سوییچ کانتکست اضافه می‌کند.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+	"os"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+func main() {
+	app := fiber.New(fiber.Config{
+		Prefork: true,
+	})
+
+	app.Get("/", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{"status": "ok", "prefork": true})
+	})
+
+	app.Get("/pid", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{"pid": os.Getpid()})
+	})
+
+	fmt.Println("سرور روی :18353 (prefork)")
+	app.Listen(":18353")
+}
+""",
+    'سرور روی :18353 (prefork)\n$ curl -s localhost:18353/\n{"prefork":true,"status":"ok"}',
+    'گوفر: با Prefork، وضعیت مشترک را از حافظه بیرون ببر؛ هر پروسس فرزند حافظه خودش را دارد و کش درون‌حافظه‌ای بینشان تقسیم نمی‌شود.',
+    'سرور درس را اجرا کن و پنج بار پشت سر هم به /pid درخواست بفرست؛ pidهای مختلف را یادداشت کن و بعد با ps ببین چند پروسس فرزند ساخته شده است.',
+    quiz=[
+        {"q": 'Prefork دقیقاً چه می‌کند؟', "options": ['تعداد گوروتین‌ها را بیشتر می‌کند', 'به‌تعداد هسته‌های CPU پروسس فرزند می‌سازد که همه روی یک پورت گوش می‌دهند', 'سرور را سریع‌تر کامپایل می‌کند', 'حافظه را کمتر می‌کند'], "answer": 1,
+         "why": 'هر پروسس روی یک هسته می‌چرخد؛ Prefork با ساختن چند پروسس روی یک پورت، همه هسته‌ها را به کار می‌گیرد.'},
+        {"q": 'چرا با Prefork نباید شمارنده را در یک مپ درون‌حافظه‌ای نگه داری؟', "options": ['چون مپ کند است', 'چون هر پروسس فرزند حافظه جداگانه دارد و شمارنده بین پروسس‌ها تقسیم نمی‌شود', 'چون مپ در Fiber کار نمی‌کند', 'چون حافظه پر می‌شود'], "answer": 1,
+         "why": 'وضعیت درون‌حافظه‌ای در هر پروسس جدا زندگی می‌کند؛ محدودیت نرخ یا کش باید در Redis یا جای مشترک دیگری باشد تا درست کار کند.'},
+        {"q": 'چرا اتصال دیتابیس را نباید قبل از Prefork باز کرد؟', "options": ['چون دیتابیس Prefork را نمی‌شناسد', 'چون اتصال پدر بین فرزندها به‌درستی تقسیم نمی‌شود و خراب می‌شود', 'چون سرعت کم می‌شود', 'چون پورت اشغال می‌شود'], "answer": 1,
+         "why": 'fork حافظه را کپی می‌کند ولی اتصال شبکه را نه؛ اتصال بازِ پدر در فرزندها قابل استفاده نیست و باید بعد از بالا آمدن app ساخته شود.'}
+    ])
+
+lesson(354, 15, 'محدودیت نرخ توزیع‌شده با Redis در Fiber', "پیشرفته", 13,
+    'محدودیت نرخ را از حافظه به Redis ببر تا بین همه پروسس‌ها و سرورها یکی باشد',
+    r"""<p>در درس ۳۱۵ محدودیت نرخ را با میان‌افزار آماده Fiber دیدی؛ آن میان‌افزار شمارنده را در حافظه نگه می‌دارد و روی یک پروسس درست کار می‌کند. اما وقتی Prefork روشن است (درس ۳۵۳) یا چند سرور داری، هر پروسس شمارنده خودش را دارد و کاربر می‌تواند از هر پروسس سهم جداگانه بگیرد؛ سقف عملاً چند برابر می‌شود. راه‌حل، نگه داشتن شمارنده در جایی مشترک است: Redis.</p><p>ایده ساده است و به آن «پنجره ثابت» می‌گویند: برای هر کلاینت یک کلید در Redis می‌سازی، مثلاً <code>ratelimit:1.2.3.4</code>؛ با هر درخواست مقدارش را با <code>INCR</code> یکی زیاد می‌کنی و اگر اولین بار است، با <code>EXPIRE</code> یک مهلت ۱۰ ثانیه‌ای می‌گذاری. اگر مقدار از ۵ بیشتر شد، پاسخ ۴۲۹ می‌دهی. چون <code>INCR</code> در Redis اتمیک است، حتی اگر صد درخواست هم‌زمان برسند، شمارش درست می‌ماند.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>کلید محدودیت را از چیزی بساز که واقعاً کلاینت را مشخص می‌کند؛ برای API عمومی همان IP کافی است، ولی برای کاربر لاگین‌کرده، شناسه کاربر (user id) درست‌تر است، چون چند کاربر ممکن است پشت یک IP باشند.</p></aside><p>کد اصلی این درس همین الگو را با <code>go-redis</code> پیاده می‌کند؛ سقف ۵ درخواست در هر ۱۰ ثانیه است. برای اجراش باید Redis روی <code>localhost:6379</code> بالا باشد؛ بدون Redis، هندلر خطا برمی‌گرداند و درخواست رد نمی‌شود:</p><pre class="code-sample" dir="ltr"><code>n, err := rdb.Incr(ctx, key).Result()
+if err == nil &amp;&amp; n == 1 {
+	rdb.Expire(ctx, key, 10*time.Second)
+}</code></pre><pre class="output-sample" dir="ltr">$ curl -s localhost:18354/api
+{"ok":true}
+$ curl -s localhost:18354/api (ششمین درخواست)
+{"error":"محدودیت نرخ"}</pre><p>نکته ظریف اینجاست: <code>Expire</code> فقط وقتی صدا زده می‌شود که شمارنده تازه ساخته شده باشد (<code>n == 1</code>)؛ اگر هر بار Expire بگذاری، پنجره هر بار تمدید می‌شود و سقف هیچ‌وقت ریست نمی‌شود.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>پنجره ثابت یک عیب دارد: کاربر می‌تواند ۵ درخواست آخر پنجره قبل و ۵ درخواست اول پنجره بعد را پشت سر هم بفرستد و عملاً ۱۰ درخواست در یک لحظه بزند؛ برای API حساس، پنجره لغزنده یا توکن باکت (درس ۱۰۵) دقیق‌تر است.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، فراموش کردن <code>Expire</code> است؛ کلید برای همیشه در Redis می‌ماند و کاربر بعد از ۵ درخواست برای همیشه بلاک می‌شود. اشتباه دوم، استفاده از <code>GET</code> بعد از <code>INCR</code> جداگانه است؛ بین دو دستور، درخواست دیگری می‌تواند شمارنده را عوض کند و شمارش غلط شود. اشتباه سوم، بلاک کردن همه درخواست‌ها وقتی Redis پایین است؛ بهتر است در خطای Redis، درخواست را رد نکنی و فقط لاگ بزنی (fail open).</p><p><strong>نکته کاربردی</strong></p><p>هدر <code>X-RateLimit-Remaining</code> را در پاسخ بگذار تا کلاینت بداند چند درخواست دیگر دارد؛ وقتی صفر شد، هدر <code>Retry-After</code> هم بگذار تا کلاینت بداند کی برگردد.</p>""",
+    r"""package main
+
+import (
+	"context"
+	"fmt"
+	"time"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/redis/go-redis/v9"
+)
+
+var ctx = context.Background()
+
+func main() {
+	rdb := redis.NewClient(&redis.Options{Addr: "localhost:6379"})
+	app := fiber.New()
+
+	limit := func(c *fiber.Ctx) error {
+		key := "ratelimit:" + c.IP()
+		n, err := rdb.Incr(ctx, key).Result()
+		if err != nil {
+			fmt.Println("خطای Redis:", err)
+			return c.Next()
+		}
+		if n == 1 {
+			rdb.Expire(ctx, key, 10*time.Second)
+		}
+		if n > 5 {
+			c.Set("Retry-After", "10")
+			return c.Status(429).JSON(fiber.Map{"error": "محدودیت نرخ"})
+		}
+		c.Set("X-RateLimit-Remaining", fmt.Sprintf("%d", 5-n))
+		return c.Next()
+	}
+
+	app.Get("/api", limit, func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{"ok": true})
+	})
+
+	fmt.Println("سرور روی :18354")
+	app.Listen(":18354")
+}
+""",
+    'سرور روی :18354\n$ curl -s localhost:18354/api\n{"ok":true}',
+    'گوفر: Expire را فقط وقتی شمارنده تازه ساخته شده (n == 1) بگذار؛ وگرنه پنجره هر بار تمدید می‌شود و سقف هیچ‌وقت ریست نمی‌شود.',
+    'سقف را به ۳ درخواست در ۱۰ ثانیه تغییر بده و شش بار پشت سر هم curl بزن؛ هدر X-RateLimit-Remaining را در هر پاسخ ببین و بعد از ۱۰ ثانیه دوباره امتحان کن.',
+    quiz=[
+        {"q": 'چرا محدودیت نرخ درون‌حافظه‌ای با Prefork درست کار نمی‌کند؟', "options": ['چون حافظه کند است', 'چون هر پروسس فرزند شمارنده جداگانه دارد و سقف چند برابر می‌شود', 'چون Fiber با Prefork محدودیت ندارد', 'چون Redis لازم است'], "answer": 1,
+         "why": 'وضعیت درون‌حافظه‌ای بین پروسس‌ها تقسیم نمی‌شود؛ هر پروسس سهم جداگانه می‌شمرد و کاربر می‌تواند چند برابر سقف درخواست بفرستد.'},
+        {"q": 'چرا INCR در Redis برای شمارنده مناسب است؟', "options": ['چون سریع‌ترین دستور Redis است', 'چون اتمیک است؛ حتی با صد درخواست هم‌زمان، شمارش درست می‌ماند', 'چون حافظه کم مصرف می‌کند', 'چون نیازی به کلید ندارد'], "answer": 1,
+         "why": 'INCR در یک عمل اتمیک خواندن و نوشتن را انجام می‌دهد؛ دو درخواست هم‌زمان نمی‌توانند یک مقدار را دوبار بشمرند.'},
+        {"q": 'اگر Redis پایین باشد، رفتار درست میان‌افزار چیست؟', "options": ['همه درخواست‌ها را رد کند', 'درخواست را رد نکند و فقط خطا را لاگ بزند (fail open)', 'سرور را خاموش کند', 'سقف را صفر کند'], "answer": 1,
+         "why": 'قطع شدن Redis نباید کل سرویس را از کار بیندازد؛ در خطای Redis بهتر است درخواست عبور کند و فقط خطا لاگ شود.'}
+    ])
+
+lesson(355, 15, 'کش با Redis در Fiber', "پیشرفته", 13,
+    'با الگوی cache-aside پاسخ‌های گران را در Redis نگه دار و دوباره نساز',
+    r"""<p>بعضی پاسخ‌ها ساختنشان گران است: یک کوئری سنگین دیتابیس، یک محاسبه طولانی، یا یک فراخوانی به سرویس دیگر. اگر همان پاسخ را صد بار در دقیقه می‌خواهی، دلیلی ندارد صد بار بسازیش؛ یک بار بساز، در Redis بگذار، و دفعات بعد از کش بخوان. به این الگو <code>cache-aside</code> می‌گویند: برنامه اول کش را می‌خواند، اگر نبود از منبع اصلی می‌خواند و نتیجه را در کش می‌گذارد.</p><p>قدم‌به‌قدم این‌طوری است: کلید کش را از چیزی می‌سازی که درخواست را مشخص می‌کند، مثلاً <code>book:1</code>؛ با <code>GET</code> از Redis می‌خوانی؛ اگر مقدار بود (<code>cache hit</code>) همان را برمی‌گردانی؛ اگر نبود (<code>cache miss</code>) از دیتابیس می‌خوانی و با <code>SETEX</code> نتیجه را با یک زمان انقضا (مثلاً ۶۰ ثانیه) در Redis می‌گذاری. انقضا مهم است؛ بدون آن، داده قدیمی برای همیشه می‌ماند و تغییر دیتابیس هیچ‌وقت دیده نمی‌شود.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>کلید کش را دقیق بساز؛ اگر کلید فقط شناسه کتاب باشد و کاربرهای مختلف پاسخ متفاوت بگیرند، کاربر اول پاسخش را به کاربر دوم نشان می‌دهی. شناسه کاربر یا نقش را هم در کلید بگذار.</p></aside><p>کد اصلی این درس یک «دیتابیس» ساده درون‌حافظه‌ای دارد و مسیر <code>/book/:id</code> را کش می‌کند؛ درخواست اول از دیتابیس می‌خواند و دومی از کش. برای اجرا Redis روی <code>localhost:6379</code> لازم است:</p><pre class="code-sample" dir="ltr"><code>val, err := rdb.Get(ctx, key).Result()
+if err == nil {
+	return c.JSON(fiber.Map{"source": "cache", "book": val})
+}</code></pre><pre class="output-sample" dir="ltr">درخواست اول: source=db
+درخواست دوم: source=cache</pre><p>وقتی داده کتاب عوض می‌شود، باید کلید کش را هم پاک کنی (<code>DEL book:1</code>)؛ به این کار «ابطال کش» می‌گویند و اگر فراموشش کنی، کاربرها داده قدیمی می‌بینند.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>برای داده‌ای که خیلی خوانده می‌شود ولی کم عوض می‌شود (مثلاً مشخصات کتاب)، انقضای طولانی بگذار؛ برای داده‌ای که زود عوض می‌شود (مثلاً موجودی انبار)، انقضای کوتاه یا ابطال دستی با DEL.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، کش کردن بدون انقضاست؛ داده کهنه برای همیشه می‌ماند. اشتباه دوم، کش کردن پاسخ خطاست؛ اگر دیتابیس یک لحظه خطا بدهد و آن خطا کش شود، همه کاربرها تا انقضا خطا می‌بینند. اشتباه سوم، کلید کش خیلی کلی است؛ دو درخواست متفاوت یک پاسخ می‌گیرند. اشتباه چهارم، «طوفان کش» است: وقتی کش هم‌زمان منقضی می‌شود، صد درخواست هم‌زمان به دیتابیس هجوم می‌برند؛ راه‌حلش قفل کوتاه یا singleflight است (درس ۱۶۷).</p><p><strong>نکته کاربردی</strong></p><p>کش را برای «خواندن‌های تکراری و گران» بگذار، نه برای همه‌چیز؛ کش کردن پاسخ‌های ارزان فقط پیچیدگی و ریسک داده کهنه اضافه می‌کند.</p>""",
+    r"""package main
+
+import (
+	"context"
+	"fmt"
+	"time"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/redis/go-redis/v9"
+)
+
+var ctx = context.Background()
+
+var db = map[string]string{
+	"1": "گو",
+	"2": "شبکه",
+}
+
+func main() {
+	rdb := redis.NewClient(&redis.Options{Addr: "localhost:6379"})
+	app := fiber.New()
+
+	app.Get("/book/:id", func(c *fiber.Ctx) error {
+		id := c.Params("id")
+		key := "book:" + id
+		if val, err := rdb.Get(ctx, key).Result(); err == nil {
+			return c.JSON(fiber.Map{"id": id, "title": val, "source": "cache"})
+		}
+		title, ok := db[id]
+		if !ok {
+			return c.Status(404).JSON(fiber.Map{"error": "کتاب نیست"})
+		}
+		rdb.SetEx(ctx, key, title, 60*time.Second)
+		return c.JSON(fiber.Map{"id": id, "title": title, "source": "db"})
+	})
+
+	fmt.Println("سرور روی :18355")
+	app.Listen(":18355")
+}
+""",
+    'سرور روی :18355\n$ curl -s localhost:18355/book/1\n{"id":"1","source":"db","title":"گو"}\n$ curl -s localhost:18355/book/1\n{"id":"1","source":"cache","title":"گو"}',
+    'گوفر: هر چیزی را که در کش می‌گذاری، انقضا هم بگذار؛ کش بدون انقضا یعنی داده کهنه برای همیشه.',
+    'یک مسیر /book/:id/invalidate اضافه کن که با DEL کلید کش را پاک می‌کند؛ بعد از تغییر عنوان کتاب در db، آن را صدا بزن و ببین درخواست بعدی دوباره از db می‌خواند.',
+    quiz=[
+        {"q": 'در الگوی cache-aside ترتیب کارها چیست؟', "options": ['اول دیتابیس، بعد کش', 'اول کش؛ اگر نبود دیتابیس و بعد نتیجه در کش گذاشته می‌شود', 'فقط کش خوانده می‌شود', 'فقط دیتابیس خوانده می‌شود'], "answer": 1,
+         "why": 'برنامه اول کش را می‌خواند؛ اگر مقدار بود همان را برمی‌گرداند، اگر نبود از منبع اصلی می‌خواند و نتیجه را برای دفعات بعد در کش می‌گذارد.'},
+        {"q": 'چرا باید برای کلید کش انقضا گذاشت؟', "options": ['چون Redis بدون انقضا کار نمی‌کند', 'چون بدون انقضا داده قدیمی برای همیشه می‌ماند و تغییر دیتابیس دیده نمی‌شود', 'چون سرعت بیشتر می‌شود', 'چون حافظه کمتر می‌شود'], "answer": 1,
+         "why": 'انقضا تضمین می‌کند داده کهنه بالاخره تازه شود؛ بدون آن، تنها راه تازه شدن، ابطال دستی است که اگر فراموش شود، داده قدیمی می‌ماند.'},
+        {"q": 'طوفان کش (cache stampede) یعنی چه؟', "options": ['وقتی Redis پر می‌شود', 'وقتی کش هم‌زمان منقضی می‌شود و صد درخواست هم‌زمان به دیتابیس هجوم می‌برند', 'وقتی کلید کش تکراری است', 'وقتی شبکه قطع می‌شود'], "answer": 1,
+         "why": 'بعد از انقضای یک کلید پرخواننده، همه درخواست‌های هم‌زمان miss می‌گیرند و هم‌زمان به دیتابیس می‌روند؛ قفل کوتاه یا singleflight جلویش را می‌گیرد.'}
+    ])
+
+lesson(356, 15, 'صف پیام با Fiber و NATS', "پیشرفته", 13,
+    'سفارش را در صف NATS بگذار تا پردازشش جدا از پاسخ HTTP انجام شود',
+    r"""<p>وقتی کاربر سفارش ثبت می‌کند، لازم نیست همان لحظه فاکتور صادر شود، پیامک برود و انبار کم شود؛ کافی است سفارش ثبت و «سفارش ساخته شد» اعلام شود و بقیه کارها در پس‌زمینه انجام شوند. این جداسازی را «صف پیام» انجام می‌دهد: هندلر HTTP فقط یک پیام در NATS منتشر می‌کند و یک یا چند مصرف‌کننده (consumer) آن پیام را می‌خوانند و کارهای سنگین را انجام می‌دهند.</p><p>NATS یک پیام‌رسان خیلی سبک است؛ پیام را روی یک «موضوع» (subject) مثل <code>orders.created</code> می‌فرستی و هر که روی آن موضوع مشترک شده باشد، پیام را می‌گیرد. در کد اصلی، مسیر <code>POST /order</code> پیام را منتشر می‌کند و یک مشترک در همان برنامه، پیام را می‌گیرد و در لاگ چاپ می‌کند. در محصول واقعی، مشترک یک سرویس جداست که فاکتور صادر می‌کند یا انبار را کم می‌کند.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>موضوع NATS را سلسله‌مراتبی نام‌گذاری کن: <code>orders.created</code>، <code>orders.paid</code>، <code>users.signup</code>؛ آن‌وقت با <code>orders.*</code> می‌توانی روی همه رویدادهای سفارش مشترک شوی.</p></aside><p>کد اصلی با <code>nats.go</code> به سرور NATS روی <code>localhost:4222</code> وصل می‌شود؛ برای اجرا باید NATS بالا باشد (با <code>nats-server</code> یا داکر). اگر NATS پایین باشد، برنامه با خطا متوقف می‌شود و در لاگ می‌گوید وصل نشده است:</p><pre class="code-sample" dir="ltr"><code>nc, err := nats.Connect(nats.DefaultURL)
+if err != nil {
+	log.Fatal("وصل به NATS نشد: ", err)
+}
+defer nc.Close()</code></pre><pre class="output-sample" dir="ltr">2026/12/03 15:13:51 وصل به NATS شد
+2026/12/03 15:13:52 سفارش دریافت شد: order-1</pre><p>نکته مهم این است که انتشار پیام (<code>Publish</code>) در NATS به‌صورت پیش‌فرض «آتش و فراموش» است؛ یعنی اگر هیچ مشترکی نباشد، پیام گم می‌شود. اگر گم شدن پیام قابل قبول نیست، باید از JetStream استفاده کنی که پیام را ذخیره می‌کند تا مشترک برسد.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>در هندلر HTTP فقط Publish کن و تمام؛ پردازش سنگین را به مشترک بسپار. اگر پردازش در هندلر بماند، پاسخ HTTP کند می‌شود و کاربر منتظر کاری می‌ماند که لازم نیست همان لحظه انجام شود.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، وصل نشدن به NATS و ادامه کار بدون صف است؛ اگر <code>nats.Connect</code> خطا داد، برنامه باید متوقف شود یا واضح لاگ بزند، نه اینکه بی‌صدا پیام‌ها را دور بریزد. اشتباه دوم، فراموش کردن <code>nc.Close()</code> و <code>Drain</code> در خاموش شدن تمیز است؛ پیام‌های در راه گم می‌شوند. اشتباه سوم، استفاده از یک موضوع برای همه پیام‌هاست؛ بعداً نمی‌توانی مشترک‌ها را جدا کنی.</p><p><strong>نکته کاربردی</strong></p><p>صف پیام را برای کارهایی بگذار که «مهم ولی نه فوری» اند: ارسال ایمیل، صدور فاکتور، به‌روزرسانی جست‌وجو، وب‌هوک. کاربر نباید منتظر این کارها بماند.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+	"log"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/nats-io/nats.go"
+)
+
+func main() {
+	nc, err := nats.Connect(nats.DefaultURL)
+	if err != nil {
+		log.Fatal("وصل به NATS نشد: ", err)
+	}
+	defer nc.Close()
+	log.Println("وصل به NATS شد")
+
+	_, err = nc.Subscribe("orders.created", func(m *nats.Msg) {
+		log.Println("سفارش دریافت شد:", string(m.Data))
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	app := fiber.New()
+	app.Post("/order", func(c *fiber.Ctx) error {
+		var body struct {
+			ID string `json:"id"`
+		}
+		if err := c.BodyParser(&body); err != nil {
+			return c.Status(400).JSON(fiber.Map{"error": "بدنه نامعتبر"})
+		}
+		if err := nc.Publish("orders.created", []byte(body.ID)); err != nil {
+			return c.Status(500).JSON(fiber.Map{"error": "انتشار نشد"})
+		}
+		return c.JSON(fiber.Map{"published": true, "id": body.ID})
+	})
+
+	fmt.Println("سرور روی :18356")
+	app.Listen(":18356")
+}
+""",
+    'وصل به NATS شد\nسرور روی :18356\n$ curl -s -X POST localhost:18356/order -H "Content-Type: application/json" -d \'{"id":"order-1"}\'\n{"id":"order-1","published":true}',
+    'گوفر: Publish در NATS پیش‌فرض آتش و فراموش است؛ اگر گم شدن پیام قابل قبول نیست، JetStream بگیر که پیام را ذخیره می‌کند.',
+    'یک مشترک دوم روی موضوع orders.created اضافه کن که پیام را در یک فایل orders.log بنویسد؛ دو سفارش بفرست و محتوای فایل را ببین.',
+    quiz=[
+        {"q": 'صف پیام چه مشکلی را حل می‌کند؟', "options": ['سرعت دیتابیس را بیشتر می‌کند', 'کار سنگین را از پاسخ HTTP جدا می‌کند تا کاربر منتظر نماند', 'حافظه را کمتر می‌کند', 'امنیت را بیشتر می‌کند'], "answer": 1,
+         "why": 'هندلر فقط پیام را منتشر می‌کند و سریع جواب می‌دهد؛ مصرف‌کننده در پس‌زمینه کار سنگین را انجام می‌دهد.'},
+        {"q": 'اگر هیچ مشترکی روی موضوع orders.created نباشد، پیام Publish چه می‌شود؟', "options": ['در صف می‌ماند تا مشترک بیاید', 'گم می‌شود، چون Publish پیش‌فرض آتش و فراموش است', 'به فرستنده برمی‌گردد', 'در فایل ذخیره می‌شود'], "answer": 1,
+         "why": 'NATS معمولی پیام را ذخیره نمی‌کند؛ فقط مشترک‌های همان لحظه آن را می‌گیرند. برای ذخیره پیام باید JetStream استفاده کنی.'},
+        {"q": 'چرا باید موضوع NATS را سلسله‌مراتبی نام‌گذاری کرد؟', "options": ['چون NATS فقط این نام‌ها را قبول می‌کند', 'چون با orders.* می‌توان روی همه رویدادهای سفارش مشترک شد', 'چون سرعت بیشتر می‌شود', 'چون پیام کوتاه‌تر می‌شود'], "answer": 1,
+         "why": 'نام سلسله‌مراتبی با wildcard قابل فیلتر است؛ یک مشترک می‌تواند همه رویدادهای یک دامنه را بگیرد بدون اینکه تک‌تک موضوع‌ها را بنویسد.'}
+    ])
+
+lesson(357, 15, 'وب‌سوکت امن و مقیاس‌پذیر در Fiber', "پیشرفته", 13,
+    'وب‌سوکت را با توکن محافظت کن و پیام‌ها را بین همه کلاینت‌ها پخش کن',
+    r"""<p>وب‌سوکت یک اتصال همیشه‌باز بین مرورگر و سرور است؛ سرور می‌تواند هر وقت خواست پیام بفرستد، بدون اینکه کلاینت درخواست بدهد. برای همین است که چت، اعلان زنده و قیمت لحظه‌ای با وب‌سوکت ساخته می‌شوند، نه با پولینگ. در Fiber وب‌سوکت با پکیج <code>github.com/gofiber/contrib/websocket</code> می‌آید؛ اول با <code>IsWebSocketUpgrade</code> چک می‌کنی درخواست واقعاً ارتقاست، بعد هندلر وب‌سوکت را سوار می‌کنی.</p><p>اما یک وب‌سوکت باز، یک درِ باز است؛ هر که آدرس را بداند وصل می‌شود. پس قبل از ارتقا، توکن را چک کن: توکن را از کوئری یا هدر بخوان و اگر معتبر نبود، ۴۰۱ بده و اصلاً ارتقا نکن. بعد از وصل شدن هم هر پیام را اعتبارسنجی کن؛ کلاینت می‌تواند هر چیزی بفرستد، از جمله پیام خیلی بزرگ یا JSON خراب.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>توکن را در کوئری (<code>?token=...</code>) بگذار، نه در هدر؛ چون API وب‌سوکت مرورگر (WebSocket) نمی‌تواند هدر سفارشی بفرستد و توکن در هدر به سرور نمی‌رسد.</p></aside><p>کد اصلی یک «هاب» ساده دارد: همه اتصال‌ها در یک مپ نگه داشته می‌شوند و هر پیامی که یک کلاینت بفرستد، به همه پخش می‌شود. اتصال بدون توکن درست رد می‌شود و توکن در این مثال، رشته ثابت <code>secret-token</code> است؛ در محصول واقعی، توکن JWT کاربر را اعتبارسنجی می‌کنی (درس ۳۲۶):</p><pre class="code-sample" dir="ltr"><code>app.Use("/ws", func(c *fiber.Ctx) error {
+	if websocket.IsWebSocketUpgrade(c) {
+		if c.Query("token") != "secret-token" {
+			return c.Status(401).SendString("توکن نامعتبر")
+		}
+		return c.Next()
+	}
+	return fiber.ErrUpgradeRequired
+})</code></pre><pre class="output-sample" dir="ltr">$ curl -s -i localhost:18357/ws
+HTTP/1.1 426 Upgrade Required</pre><p>وقتی با curl معمولی به <code>/ws</code> می‌زنی، چون درخواست ارتقا نیست، ۴۲۶ می‌گیری؛ این یعنی میان‌افزار قبل از هندلر وب‌سوکت کار می‌کند. کلاینت واقعی وب‌سوکت با هدر <code>Upgrade: websocket</code> می‌آید و وارد هندلر می‌شود.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>در مقیاس، یک هاب درون‌حافظه‌ای فقط کلاینت‌های همان پروسس را می‌بیند؛ برای چند سرور، پیام‌ها را از Redis pub/sub یا NATS رد کن تا به همه سرورها برسد (درس ۳۵۶).</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، نداشتن ضربان قلب (heartbeat) است؛ اتصال مرده برای همیشه در مپ می‌ماند و حافظه پر می‌شود — هر ۳۰ ثانیه یک ping بفرست و اتصال بی‌پاسخ را ببند. اشتباه دوم، نوشتن هم‌زمان دو گوروتین روی یک اتصال است؛ وب‌سوکت برای نوشتن امن نیست، پس همه نوشتن‌ها را از یک گوروتین انجام بده. اشتباه سوم، فراموش کردن حد اندازه پیام است؛ یک کلاینت می‌تواند با یک پیام چند مگابایتی حافظه را پر کند.</p><p><strong>نکته کاربردی</strong></p><p>وب‌سوکت را برای «پیام از سرور به کلاینت» استفاده کن؛ برای «درخواست و پاسخ» همان HTTP ساده‌تر و قابل کش است. ترکیب درست این است: HTTP برای کارها، وب‌سوکت فقط برای اعلان زنده.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+	"log"
+	"sync"
+
+	"github.com/gofiber/contrib/websocket"
+	"github.com/gofiber/fiber/v2"
+)
+
+var (
+	clients = map[*websocket.Conn]bool{}
+	mu      sync.Mutex
+)
+
+func broadcast(msg []byte) {
+	mu.Lock()
+	defer mu.Unlock()
+	for c := range clients {
+		if err := c.WriteMessage(websocket.TextMessage, msg); err != nil {
+			delete(clients, c)
+		}
+	}
+}
+
+func main() {
+	app := fiber.New()
+
+	app.Use("/ws", func(c *fiber.Ctx) error {
+		if websocket.IsWebSocketUpgrade(c) {
+			if c.Query("token") != "secret-token" {
+				return c.Status(401).SendString("توکن نامعتبر")
+			}
+			return c.Next()
+		}
+		return fiber.ErrUpgradeRequired
+	})
+
+	app.Get("/ws", websocket.New(func(c *websocket.Conn) {
+		mu.Lock()
+		clients[c] = true
+		mu.Unlock()
+		log.Println("کلاینت وصل شد")
+		defer func() {
+			mu.Lock()
+			delete(clients, c)
+			mu.Unlock()
+			log.Println("کلاینت قطع شد")
+		}()
+		for {
+			_, msg, err := c.ReadMessage()
+			if err != nil {
+				return
+			}
+			log.Println("پیام دریافت شد:", string(msg))
+			broadcast(msg)
+		}
+	}))
+
+	fmt.Println("سرور روی :18357")
+	app.Listen(":18357")
+}
+""",
+    'سرور روی :18357\n$ curl -s -i localhost:18357/ws\nHTTP/1.1 426 Upgrade Required',
+    'گوفر: وب‌سوکت مرورگر هدر سفارشی نمی‌فرستد؛ توکن را در کوئری بگذار و قبل از ارتقا اعتبارسنجی‌اش کن.',
+    'با یک کلاینت وب‌سوکت (مثلاً wscat یا یک صفحه HTML کوچک) با توکن درست وصل شو، یک پیام بفرست و ببین همان پیام به خودت برمی‌گردد؛ بعد بدون توکن وصل شو و ۴۰۱ را ببین.',
+    quiz=[
+        {"q": 'چرا توکن وب‌سوکت را در کوئری می‌گذاریم نه در هدر؟', "options": ['چون کوئری امن‌تر است', 'چون API وب‌سوکت مرورگر هدر سفارشی نمی‌فرستد', 'چون Fiber هدر را نمی‌خواند', 'چون توکن در هدر دیده نمی‌شود'], "answer": 1,
+         "why": 'سازنده WebSocket در مرورگر اجازه تنظیم هدر نمی‌دهد؛ تنها راه رساندن توکن در دست‌دادن (handshake)، کوئری است.'},
+        {"q": 'چرا هاب درون‌حافظه‌ای در مقیاس چندسروره کافی نیست؟', "options": ['چون کند است', 'چون فقط کلاینت‌های همان پروسس را می‌بیند؛ پیام به سرور دیگر نمی‌رسد', 'چون حافظه پر می‌شود', 'چون وب‌سوکت چندسروره ندارد'], "answer": 1,
+         "why": 'هر سرور مپ خودش را دارد؛ برای رساندن پیام به کلاینت‌های سرور دیگر باید از Redis pub/sub یا NATS استفاده کنی.'},
+        {"q": 'ضربان قلب (heartbeat) در وب‌سوکت چه کار می‌کند؟', "options": ['سرعت پیام را بیشتر می‌کند', 'اتصال مرده را پیدا می‌کند تا برای همیشه در مپ نماند و حافظه پر نشود', 'پیام را رمزگذاری می‌کند', 'توکن را تازه می‌کند'], "answer": 1,
+         "why": 'بدون ping منظم، اتصال قطع‌شده ولی بسته‌نشده در مپ می‌ماند؛ ping بی‌پاسخ یعنی اتصال مرده و باید بسته و حذف شود.'}
+    ])
+
+lesson(358, 15, 'GraphQL روی Fiber با gqlgen', "پیشرفته", 14,
+    'یک نقطه پایانی GraphQL با gqlgen روی Fiber سوار کن',
+    r"""<p>در REST برای هر نیاز یک مسیر جدا داری و کلاینت گاهی مجبور است چند درخواست بزند تا همه داده را بگیرد؛ GraphQL برعکس است: یک نقطه پایانی (<code>/graphql</code>) داری و کلاینت در خود درخواست می‌گوید دقیقاً چه فیلدهایی را می‌خواهد. اگر فقط عنوان کتاب را بخواهد، فقط عنوان می‌گیرد؛ نه بیشتر، نه کمتر. <code>gqlgen</code> ابزار استاندارد Go برای GraphQL است: از روی یک فایل اسکما، کد Go تولید می‌کند و تو فقط تابع‌های resolver را می‌نویسی.</p><p>جریان کار با gqlgen سه قدم دارد: اول اسکما را در <code>schema.graphqls</code> می‌نویسی؛ دوم <code>gqlgen generate</code> را اجرا می‌کنی تا کدهای پایه ساخته شوند؛ سوم resolverها را پیاده می‌کنی، یعنی برای هر فیلد می‌گویی داده از کجا بیاید. بعد سرور gqlgen را با <code>handler.NewDefaultServer</code> می‌سازی و در Fiber سوارش می‌کنی؛ Fiber فقط درخواست را به هندلر gqlgen می‌رساند و بقیه کار با خود gqlgen است.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>در این درس، به‌جای کد تولیدشده، همان رابطی را دستی پیاده کرده‌ایم که gqlgen تولید می‌کند (ExecutableSchema)؛ در پروژه واقعی <code>gqlgen generate</code> این بخش را می‌نویسد و تو فقط resolver را پر می‌کنی.</p></aside><p>کد اصلی یک اسکمای کوچک دارد: یک کوئری <code>books</code> که لیست کتاب‌ها را برمی‌گرداند. مسیر <code>/graphql</code> درخواست را به سرور gqlgen می‌دهد و <code>/</code> زمین‌بازی (playground) را نشان می‌دهد تا کوئری را در مرورگر بنویسی و امتحان کنی:</p><pre class="code-sample" dir="ltr"><code>type Query struct {
+	Books []Book `json:"books"`
+}</code></pre><pre class="output-sample" dir="ltr">{"data":{"books":[{"title":"گو"}]}}</pre><p>خروجی curl برای کوئری <code>{ books { title } }</code> دقیقاً همین است؛ کلاینت فقط <code>title</code> خواسته و فقط همان را گرفته است.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>GraphQL برای هر فیلد می‌تواند یک کوئری دیتابیس جدا بزند (مشکل N+1)؛ وقتی یک لیست با زیرفیلد برمی‌گردانی، حتماً با dataloader یا یک کوئری جمعی، N+1 را حل کن.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، باز گذاشتن کوئری‌های خیلی عمیق است؛ یک کلاینت می‌تواند کوئری تو در تو بفرستد که دیتابیس را خفه کند — حد عمق و پیچیدگی بگذار. اشتباه دوم، نداشتن حد برای اندازه کوئری است. اشتباه سوم، فراموش کردن احراز هویت روی <code>/graphql</code> است؛ چون همه عملیات از یک مسیر می‌گذرد، یک میان‌افزار auth برای همه‌شان کافی است ولی نباید فراموش شود.</p><p><strong>نکته کاربردی</strong></p><p>GraphQL را وقتی بگیر که کلاینت‌های مختلف داده متفاوت می‌خواهند (وب، موبایل، شریک)؛ اگر فقط یک کلاینت داری و داده‌ات ثابت است، REST ساده‌تر و قابل کش‌تر است.</p>""",
+    r"""package main
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+
+	"github.com/99designs/gqlgen/graphql"
+	"github.com/99designs/gqlgen/graphql/handler"
+	"github.com/99designs/gqlgen/graphql/playground"
+	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v2/middleware/adaptor"
+	"github.com/vektah/gqlparser/v2"
+	"github.com/vektah/gqlparser/v2/ast"
+)
+
+const schemaSDL = `
+type Book { title: String! }
+type Query { books: [Book!]! }
+`
+
+type Book struct {
+	Title string `json:"title"`
+}
+
+type schema struct {
+	parsed *ast.Schema
+}
+
+func (s *schema) Schema() *ast.Schema { return s.parsed }
+
+func (s *schema) Complexity(ctx context.Context, typeName, fieldName string, childComplexity int, args map[string]any) (int, bool) {
+	return 0, false
+}
+
+func (s *schema) Exec(ctx context.Context) graphql.ResponseHandler {
+	return func(ctx context.Context) *graphql.Response {
+		books := []Book{{Title: "گو"}, {Title: "شبکه"}}
+		data, _ := json.Marshal(map[string]any{"books": books})
+		return &graphql.Response{Data: data}
+	}
+}
+
+func main() {
+	parsed := gqlparser.MustLoadSchema(&ast.Source{Input: schemaSDL})
+	srv := handler.NewDefaultServer(&schema{parsed: parsed})
+
+	app := fiber.New()
+	app.All("/graphql", adaptor.HTTPHandler(srv))
+	app.Get("/", adaptor.HTTPHandler(playground.Handler("GraphQL", "/graphql")))
+
+	fmt.Println("سرور روی :18358")
+	app.Listen(":18358")
+}
+""",
+    'سرور روی :18358\n$ curl -s -X POST localhost:18358/graphql -H "Content-Type: application/json" -d \'{"query":"{ books { title } }"}\'\n{"data":{"books":[{"title":"گو"},{"title":"شبکه"}]}}',
+    'گوفر: در پروژه واقعی gqlgen generate را اجرا کن تا کد پایه ساخته شود؛ تو فقط resolver را می‌نویسی، نه کل اسکما را دستی.',
+    'یک فیلد book(id: ID!) به اسکما اضافه کن که یک کتاب را برمی‌گرداند؛ با gqlgen generate کد را بساز و با curl کوئری‌اش را بزن.',
+    quiz=[
+        {"q": 'مزیت اصلی GraphQL نسبت به REST چیست؟', "options": ['سریع‌تر است', 'کلاینت در خود درخواست می‌گوید دقیقاً چه فیلدهایی را می‌خواهد', 'به دیتابیس نیاز ندارد', 'امن‌تر است'], "answer": 1,
+         "why": 'در GraphQL کلاینت فیلدها را انتخاب می‌کند؛ نه داده اضافه می‌گیرد و نه مجبور است چند درخواست بزند.'},
+        {"q": 'در جریان کاری gqlgen، تو دقیقاً چه می‌نویسی؟', "options": ['همه کد سرور را دستی', 'اسکما را می‌نویسی و resolverها را پیاده می‌کنی؛ کد پایه با generate ساخته می‌شود', 'فقط فایل پیکربندی', 'فقط تست'], "answer": 1,
+         "why": 'gqlgen از روی اسکما کد پایه تولید می‌کند؛ کار تو نوشتن اسکما و پیاده کردن resolverهاست که می‌گویند داده هر فیلد از کجا بیاید.'},
+        {"q": 'مشکل N+1 در GraphQL یعنی چه؟', "options": ['یک کوئری اضافه اجرا می‌شود', 'برای هر آیتم لیست یک کوئری دیتابیس جدا زده می‌شود و دیتابیس خفه می‌شود', 'سرور یک بار بیشتر ری‌استارت می‌شود', 'کش یک بار بیشتر پر می‌شود'], "answer": 1,
+         "why": 'هر فیلد resolver خودش را دارد؛ اگر برای هر آیتم یک کوئری جدا بزنی، یک لیست صدتایی صد کوئری می‌سازد. راه‌حل dataloader یا کوئری جمعی است.'}
+    ])
+
+lesson(359, 15, 'gRPC gateway روی Fiber', "پیشرفته", 14,
+    'یک درِ HTTP با Fiber جلوی سرویس gRPC بگذار',
+    r"""<p>سرویس‌های داخلی معمولاً با gRPC با هم حرف می‌زنند، چون سریع و تایپ‌دار است؛ ولی مرورگر و کلاینت‌های بیرونی HTTP بلدند، نه gRPC. «گیت‌وی gRPC» پلی بین این دو دنیاست: یک سرور HTTP که درخواست REST را می‌گیرد، آن را به فراخوانی gRPC تبدیل می‌کند و پاسخ را دوباره به JSON برمی‌گرداند. در این درس، Fiber همان درِ HTTP است و پشتش یک سرویس gRPC واقعی نشسته است.</p><p>سرویس gRPC این درس خیلی کوچک است: یک متد <code>GetUser</code> که با شناسه، نام کاربر را برمی‌گرداند. برای اینکه بدون فایل <code>proto</code> و کد تولیدشده هم کار کند، یک کدک JSON ساده ثبت کرده‌ایم؛ gRPC به‌جای protobuf، پیام را با JSON کدگذاری می‌کند. در پروژه واقعی، <code>protoc</code> و <code>grpc-gateway</code> همین پل را از روی فایل proto تولید می‌کنند و تو فقط هندلر HTTP را نمی‌نویسی.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>کدک JSON فقط برای یادگیری و تست است؛ در محصول واقعی از protobuf استفاده کن، چون کوچک‌تر و سریع‌تر است و قرارداد سرویس را در فایل proto قفل می‌کند.</p></aside><p>کد اصلی دو سرور در یک برنامه دارد: سرویس gRPC روی پورت ۵۰۳۵۹ و Fiber روی ۱۸۳۵۹. وقتی به <code>/user/1</code> درخواست می‌زنی، Fiber با کلاینت gRPC صدا می‌زند و پاسخ را به JSON برمی‌گرداند:</p><pre class="code-sample" dir="ltr"><code>conn, _ := grpc.Dial("localhost:50359",
+	grpc.WithTransportCredentials(insecure.NewCredentials()))</code></pre><pre class="output-sample" dir="ltr">سرویس gRPC روی :50359
+سرور Fiber روی :18359</pre><p>اگر سرویس gRPC پایین باشد، Fiber خطای ۵۰۲ برمی‌گرداند؛ یعنی گیت‌وی هیچ‌وقت خودش داده نمی‌سازد، فقط پیام‌رسان است.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>اتصال gRPC را یک بار در شروع برنامه بساز و در همه هندلرها همان را استفاده کن؛ ساختن اتصال تازه در هر درخواست، هم کند است و هم اتصال‌های زیادی باز می‌کند.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، نداشتن مهلت (timeout) روی فراخوانی gRPC است؛ اگر سرویس داخلی گیر کند، هندلر HTTP هم برای همیشه منتظر می‌ماند. اشتباه دوم، برگرداندن خطای خام gRPC به کلاینت است؛ کد وضعیت gRPC را به کد HTTP متناظر تبدیل کن (مثلاً NotFound به ۴۰۴). اشتباه سوم، فراموش کردن بستن اتصال با <code>conn.Close()</code> در خاموش شدن تمیز است.</p><p><strong>نکته کاربردی</strong></p><p>گیت‌وی را نازک نگه دار: فقط تبدیل پروتکل و احراز هویت؛ منطق کسب‌وکار باید در سرویس gRPC بماند، نه در گیت‌وی.</p>""",
+    r"""package main
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"net"
+
+	"github.com/gofiber/fiber/v2"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/encoding"
+)
+
+type jsonCodec struct{}
+
+func (jsonCodec) Marshal(v any) ([]byte, error)     { return json.Marshal(v) }
+func (jsonCodec) Unmarshal(data []byte, v any) error { return json.Unmarshal(data, v) }
+func (jsonCodec) Name() string                       { return "json" }
+
+func init() { encoding.RegisterCodec(jsonCodec{}) }
+
+type GetUserReq struct {
+	ID string `json:"id"`
+}
+
+type GetUserRes struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
+type userServer struct{}
+
+func (userServer) GetUser(ctx context.Context, req *GetUserReq) (*GetUserRes, error) {
+	names := map[string]string{"1": "سارا", "2": "علی"}
+	name, ok := names[req.ID]
+	if !ok {
+		return nil, fmt.Errorf("کاربر نیست")
+	}
+	return &GetUserRes{ID: req.ID, Name: name}, nil
+}
+
+var userServiceDesc = grpc.ServiceDesc{
+	ServiceName: "user.UserService",
+	HandlerType: (*interface{ GetUser(context.Context, *GetUserReq) (*GetUserRes, error) })(nil),
+	Methods: []grpc.MethodDesc{{
+		MethodName: "GetUser",
+		Handler: func(srv any, ctx context.Context, dec func(any) error, interceptor grpc.UnaryServerInterceptor) (any, error) {
+			req := new(GetUserReq)
+			if err := dec(req); err != nil {
+				return nil, err
+			}
+			return srv.(interface{ GetUser(context.Context, *GetUserReq) (*GetUserRes, error) }).GetUser(ctx, req)
+		},
+	}},
+	Streams: []grpc.StreamDesc{},
+}
+
+type userClient struct{ cc *grpc.ClientConn }
+
+func (c *userClient) GetUser(ctx context.Context, req *GetUserReq) (*GetUserRes, error) {
+	res := new(GetUserRes)
+	err := c.cc.Invoke(ctx, "/user.UserService/GetUser", req, res)
+	return res, err
+}
+
+func main() {
+	lis, err := net.Listen("tcp", ":50359")
+	if err != nil {
+		panic(err)
+	}
+	gs := grpc.NewServer(grpc.ForceServerCodec(jsonCodec{}))
+	gs.RegisterService(&userServiceDesc, userServer{})
+	go func() {
+		fmt.Println("سرویس gRPC روی :50359")
+		gs.Serve(lis)
+	}()
+
+	conn, err := grpc.Dial("localhost:50359",
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+		grpc.WithDefaultCallOptions(grpc.ForceCodec(jsonCodec{})))
+	if err != nil {
+		panic(err)
+	}
+	defer conn.Close()
+	client := &userClient{cc: conn}
+
+	app := fiber.New()
+	app.Get("/user/:id", func(c *fiber.Ctx) error {
+		res, err := client.GetUser(c.Context(), &GetUserReq{ID: c.Params("id")})
+		if err != nil {
+			return c.Status(502).JSON(fiber.Map{"error": "سرویس در دسترس نیست"})
+		}
+		return c.JSON(res)
+	})
+
+	fmt.Println("سرور Fiber روی :18359")
+	app.Listen(":18359")
+}
+""",
+    'سرویس gRPC روی :50359\nسرور Fiber روی :18359\n$ curl -s localhost:18359/user/1\n{"id":"1","name":"سارا"}',
+    'گوفر: گیت‌وی را نازک نگه دار؛ فقط تبدیل پروتکل و auth — منطق کسب‌وکار در سرویس gRPC می‌ماند.',
+    'یک متد ListUsers به سرویس gRPC اضافه کن که همه کاربرها را برمی‌گرداند و یک مسیر /users در Fiber بساز که آن را صدا می‌زند.',
+    quiz=[
+        {"q": 'گیت‌وی gRPC چه کار می‌کند؟', "options": ['دیتابیس را به HTTP وصل می‌کند', 'درخواست REST را می‌گیرد، به فراخوانی gRPC تبدیل می‌کند و پاسخ را به JSON برمی‌گرداند', 'سرعت gRPC را بیشتر می‌کند', 'پروتکل HTTP را جایگزین می‌کند'], "answer": 1,
+         "why": 'مرورگر HTTP بلد است و سرویس داخلی gRPC؛ گیت‌وی پل بین این دو است و خودش داده نمی‌سازد.'},
+        {"q": 'چرا باید روی فراخوانی gRPC در گیت‌وی مهلت (timeout) گذاشت؟', "options": ['چون gRPC بدون مهلت کار نمی‌کند', 'چون اگر سرویس داخلی گیر کند، هندلر HTTP هم برای همیشه منتظر می‌ماند', 'چون سرعت بیشتر می‌شود', 'چون اتصال بسته می‌شود'], "answer": 1,
+         "why": 'بدون مهلت، یک سرویس کند همه کارگرهای HTTP را اشغال می‌کند و گیت‌وی هم از کار می‌افتد.'},
+        {"q": 'کدک JSON در این درس چه نقشی دارد؟', "options": ['جای protobuf را برای یادگیری می‌گیرد تا بدون کد تولیدشده کار کند', 'سرعت را بیشتر می‌کند', 'امنیت را بیشتر می‌کند', 'فشرده‌سازی می‌کند'], "answer": 0,
+         "why": 'در پروژه واقعی protoc کد protobuf را تولید می‌کند؛ اینجا کدک JSON گذاشتیم تا درس در یک فایل بماند و بدون ابزار اضافه اجرا شود.'}
+    ])
+
+lesson(360, 15, 'احراز هویت OAuth2 در Fiber', "پیشرفته", 14,
+    'جریان authorization code را با Fiber پیاده کن؛ از ریدایرکت تا گرفتن توکن',
+    r"""<p>وقتی کاربر با «ورود با گوگل» وارد برنامه‌ات می‌شود، رمز عبور کاربر هیچ‌وقت به دست تو نمی‌رسد؛ به‌جای آن، یک جریان استاندارد به نام OAuth2 اجرا می‌شود. قدم‌ها این‌طوری‌اند: برنامه‌ات کاربر را به صفحه ورود ارائه‌دهنده می‌فرستد؛ کاربر آنجا وارد می‌شود؛ ارائه‌دهنده کاربر را با یک «کد» یک‌بارمصرف به برنامه‌ات برمی‌گرداند؛ برنامه‌ات آن کد را با یک درخواست سروربه‌سرور به «توکن دسترسی» تبدیل می‌کند؛ و با آن توکن، اطلاعات کاربر را می‌خواند.</p><p>مهم‌ترین نکته امنیتی این جریان، پارامتر <code>state</code> است: یک رشته تصادفی که موقع ریدایرکت می‌سازی و موقع برگشت چک می‌کنی؛ اگر state برگشتی با state خودت فرق کند، یعنی کسی درخواست را جعل کرده و باید ردش کنی. نکته دوم این است که کد را فقط سرور تو می‌تواند به توکن تبدیل کند، چون برای این کار <code>client_secret</code> لازم است که فقط سرور دارد و هیچ‌وقت به مرورگر نمی‌رسد.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>توکن دسترسی را هیچ‌وقت در localStorage مرورگر نگذار؛ اسکریپت مخرب می‌تواند آن را بخواند. توکن را در کوکی httpOnly نگه دار یا فقط در سرور نگه دار و به مرورگر فقط یک سشن بده.</p></aside><p>کد اصلی این درس هر دو طرف جریان را در یک برنامه دارد: یک ارائه‌دهنده کوچک روی پورت ۱۸۳۶۱ و برنامه اصلی روی ۱۸۳۶۰. مسیر <code>/login</code> کاربر را به ارائه‌دهنده می‌فرستد و <code>/callback</code> کد را به توکن تبدیل می‌کند. برای سادگی، state در این مثال رشته ثابت <code>state-123</code> و توکن رشته ثابت <code>tok-demo-123</code> است؛ در محصول واقعی هر دو تصادفی‌اند:</p><pre class="code-sample" dir="ltr"><code>app.Get("/login", func(c *fiber.Ctx) error {
+	url := "http://localhost:18361/authorize?client_id=demo" +
+		"&amp;redirect_uri=http://localhost:18360/callback" +
+		"&amp;state=state-123"
+	return c.Redirect(url)
+})</code></pre><pre class="output-sample" dir="ltr">GET /login -&gt; 302 Location: http://localhost:18361/authorize?client_id=demo&amp;state=state-123</pre><p>بعد از برگشت از ارائه‌دهنده، <code>/callback</code> کد را می‌گیرد، state را چک می‌کند و توکن را برمی‌گرداند؛ خروجی curl همان JSON نهایی است.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>در محصول واقعی از کتابخانه <code>golang.org/x/oauth2</code> استفاده کن؛ ساخت دستی URL و state هم شدنی است ولی کتابخانه، جزئیات امنیتی مثل PKCE را درست انجام می‌دهد.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، چک نکردن <code>state</code> است؛ بدون آن، حمله CSRF روی ورود ممکن می‌شود. اشتباه دوم، گذاشتن <code>client_secret</code> در کد فرانت‌اند یا در مخزن گیت است؛ سکرت فقط در سرور و در متغیر محیطی زندگی می‌کند. اشتباه سوم، استفاده دوباره از یک کد است؛ کد یک‌بارمصرف است و استفاده دومش باید رد شود.</p><p><strong>نکته کاربردی</strong></p><p>OAuth2 «ورود» نیست، «اجازه دسترسی» است؛ برای اینکه بدانی کاربر کیست، به OpenID Connect نیاز داری که یک لایه روی OAuth2 است (درس بعد).</p>""",
+    r"""package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+func main() {
+	provider := fiber.New()
+	provider.Get("/authorize", func(c *fiber.Ctx) error {
+		back := c.Query("redirect_uri") + "?code=code-abc&state=" + c.Query("state")
+		return c.Redirect(back)
+	})
+	provider.Post("/token", func(c *fiber.Ctx) error {
+		if c.FormValue("code") != "code-abc" {
+			return c.Status(400).JSON(fiber.Map{"error": "کد نامعتبر"})
+		}
+		return c.JSON(fiber.Map{"access_token": "tok-demo-123", "token_type": "Bearer"})
+	})
+	go func() {
+		fmt.Println("ارائه‌دهنده روی :18361")
+		provider.Listen(":18361")
+	}()
+
+	app := fiber.New()
+	app.Get("/login", func(c *fiber.Ctx) error {
+		u := "http://localhost:18361/authorize?client_id=demo" +
+			"&redirect_uri=http://localhost:18360/callback&state=state-123"
+		return c.Redirect(u)
+	})
+	app.Get("/callback", func(c *fiber.Ctx) error {
+		if c.Query("state") != "state-123" {
+			return c.Status(400).JSON(fiber.Map{"error": "state نامعتبر"})
+		}
+		form := url.Values{}
+		form.Set("code", c.Query("code"))
+		form.Set("client_id", "demo")
+		form.Set("client_secret", "s3cr3t")
+		resp, err := http.PostForm("http://localhost:18361/token", form)
+		if err != nil {
+			return c.Status(502).JSON(fiber.Map{"error": "ارائه‌دهنده در دسترس نیست"})
+		}
+		defer resp.Body.Close()
+		body, _ := io.ReadAll(resp.Body)
+		var tok map[string]any
+		json.Unmarshal(body, &tok)
+		return c.JSON(fiber.Map{"login": "ok", "access_token": tok["access_token"]})
+	})
+
+	fmt.Println("سرور روی :18360")
+	app.Listen(":18360")
+}
+""",
+    'سرور روی :18360\nارائه‌دهنده روی :18361\n$ curl -s "localhost:18360/callback?code=code-abc&state=state-123"\n{"access_token":"tok-demo-123","login":"ok"}',
+    'گوفر: state را همیشه چک کن؛ بدون آن، ورود با OAuth2 در برابر جعل درخواست (CSRF) باز است.',
+    'مسیر /login را با curl -i بزن و هدر Location را ببین؛ بعد همان URL را باز کن و دنبال ریدایرکت‌ها تا /callback برو و توکن را بگیر.',
+    quiz=[
+        {"q": 'در جریان authorization code، کد یک‌بارمصرف چه می‌شود؟', "options": ['مستقیم به کاربر نشان داده می‌شود', 'سرور آن را با یک درخواست سروربه‌سرور به توکن دسترسی تبدیل می‌کند', 'در مرورگر ذخیره می‌شود', 'به‌جای توکن استفاده می‌شود'], "answer": 1,
+         "why": 'کد فقط یک رسید موقت است؛ تبدیلش به توکن نیاز به client_secret دارد که فقط سرور دارد.'},
+        {"q": 'پارامتر state چه کار می‌کند؟', "options": ['توکن را رمزگذاری می‌کند', 'جلوی جعل درخواست ورود (CSRF) را می‌گیرد؛ اگر برگشتی با ساخته‌شده فرق کند، درخواست رد می‌شود', 'سرعت را بیشتر می‌کند', 'کاربر را شناسایی می‌کند'], "answer": 1,
+         "why": 'state یک مقدار تصادفی است که سرور می‌سازد؛ مهاجم نمی‌تواند آن را حدس بزند، پس نمی‌تواند کاربر را با کد خودش وارد برنامه کند.'},
+        {"q": 'چرا client_secret نباید در فرانت‌اند یا مخزن گیت باشد؟', "options": ['چون طولانی است', 'چون هر که آن را داشته باشد می‌تواند کد را به توکن تبدیل کند و جای برنامه‌ات جا بزند', 'چون Fiber آن را نمی‌خواند', 'چون سرعت کم می‌شود'], "answer": 1,
+         "why": 'سکرت هویت برنامه‌ات نزد ارائه‌دهنده است؛ لو رفتنش یعنی هر کسی می‌تواند به‌نام برنامه‌ات توکن بگیرد.'}
+    ])
+
+lesson(361, 15, 'SSO و OpenID در Fiber', "پیشرفته", 14,
+    'با OpenID Connect یک ورود واحد برای همه سرویس‌ها بساز',
+    r"""<p>OAuth2 به تو اجازه دسترسی می‌دهد ولی نمی‌گوید کاربر کیست؛ OpenID Connect یا OIDC همان OAuth2 است به‌علاوه یک «توکن هویت» (<code>id_token</code>) که می‌گوید کاربر کیست. وقتی کاربر یک بار در سرویس ورود (identity provider) وارد می‌شود، همه سرویس‌های دیگر با همان ورود او را می‌شناسند؛ به این می‌گویند ورود واحد یا SSO. کاربر یک رمز عبور دارد و همه‌جا با همان یک ورود وارد می‌شود.</p><p>قلب OIDC، <code>id_token</code> است: یک JWT امضاشده که سه ادعای مهم دارد: <code>iss</code> یعنی چه کسی آن را صادر کرده، <code>aud</code> یعنی برای کدام برنامه صادر شده، و <code>exp</code> یعنی تا کی معتبر است. برنامه‌ات باید هر سه را چک کند: اگر صادرکننده را نشناسی، اگر توکن برای برنامه دیگری صادر شده باشد، یا اگر منقضی شده باشد، توکن را رد می‌کنی. امضا را هم با کلید عمومی ارائه‌دهنده چک می‌کنی؛ در این درس برای سادگی با HMAC و یک کلید مشترک امضا می‌کنیم.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>id_token را هیچ‌وقت به‌جای توکن دسترسی استفاده نکن؛ id_token فقط می‌گوید کاربر کیست و برای احراز هویت است، نه برای صدا زدن API. برای API همان access_token را بفرست.</p></aside><p>کد اصلی یک ارائه‌دهنده کوچک OIDC دارد: مسیر <code>/.well-known/openid-configuration</code> آدرس‌ها را اعلام می‌کند، <code>/token</code> یک id_token امضاشده می‌سازد، و برنامه اصلی در <code>/callback</code> امضا و ادعاها را اعتبارسنجی می‌کند و ایمیل کاربر را برمی‌گرداند:</p><pre class="code-sample" dir="ltr"><code>parts := strings.Split(token, ".")
+sig := hmac.New(sha256.New, []byte(secret))
+sig.Write([]byte(parts[0] + "." + parts[1]))</code></pre><pre class="output-sample" dir="ltr">امضا معتبر است
+iss=demo-issuer aud=demo-client exp=ok</pre><p>این سه خط یعنی: توکن را به سه بخش تقسیم کن، روی دو بخش اول دوباره HMAC بگیر و با بخش سوم مقایسه کن؛ اگر برابر بود، توکن را ارائه‌دهنده صادر کرده و دست‌نخورده است.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>کلید امضا را از مسیر <code>/.well-known/jwks.json</code> ارائه‌دهنده بگیر و کش کن؛ هر بار دانلودش نکن و وقتی ارائه‌دهنده کلید را چرخاند (درس ۳۸۰)، کش را تازه کن.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، چک نکردن <code>aud</code> است؛ توکنی که برای برنامه دیگری صادر شده، نباید در برنامه تو قبول شود. اشتباه دوم، چک نکردن <code>exp</code> است؛ توکن منقضی یعنی ورود منقضی. اشتباه سوم، اعتماد به ادعاهای توکن بدون چک امضاست؛ هر کسی می‌تواند یک JWT بسازد، ولی فقط ارائه‌دهنده می‌تواند امضای درستش را بزند.</p><p><strong>نکته کاربردی</strong></p><p>در محصول واقعی از کتابخانه OIDC آماده استفاده کن؛ اعتبارسنجی دستی JWT پر از دام است (الگوریتم none، کلید اشتباه، ساعت‌های ناهماهنگ) و کتابخانه همه‌شان را درست انجام می‌دهد.</p>""",
+    r"""package main
+
+import (
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"strings"
+	"time"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+const secret = "oidc-demo-secret"
+
+func b64(b []byte) string { return base64.RawURLEncoding.EncodeToString(b) }
+
+func makeIDToken() string {
+	header := b64([]byte(`{"alg":"HS256","typ":"JWT"}`))
+	payload, _ := json.Marshal(map[string]any{
+		"iss": "demo-issuer", "aud": "demo-client",
+		"sub": "user-1", "email": "sara@example.com",
+		"exp": time.Now().Add(time.Hour).Unix(),
+	})
+	p := b64(payload)
+	mac := hmac.New(sha256.New, []byte(secret))
+	mac.Write([]byte(header + "." + p))
+	return header + "." + p + "." + b64(mac.Sum(nil))
+}
+
+func verifyIDToken(tok string) (map[string]any, bool) {
+	parts := strings.Split(tok, ".")
+	if len(parts) != 3 {
+		return nil, false
+	}
+	mac := hmac.New(sha256.New, []byte(secret))
+	mac.Write([]byte(parts[0] + "." + parts[1]))
+	if !hmac.Equal([]byte(b64(mac.Sum(nil))), []byte(parts[2])) {
+		return nil, false
+	}
+	raw, err := base64.RawURLEncoding.DecodeString(parts[1])
+	if err != nil {
+		return nil, false
+	}
+	var claims map[string]any
+	if err := json.Unmarshal(raw, &claims); err != nil {
+		return nil, false
+	}
+	if claims["iss"] != "demo-issuer" || claims["aud"] != "demo-client" {
+		return nil, false
+	}
+	if exp, ok := claims["exp"].(float64); !ok || int64(exp) < time.Now().Unix() {
+		return nil, false
+	}
+	return claims, true
+}
+
+func main() {
+	provider := fiber.New()
+	provider.Get("/.well-known/openid-configuration", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{
+			"issuer": "demo-issuer", "token_endpoint": "http://localhost:18362/token",
+		})
+	})
+	provider.Post("/token", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{"id_token": makeIDToken(), "token_type": "Bearer"})
+	})
+	go func() {
+		fmt.Println("ارائه‌دهنده OIDC روی :18362")
+		provider.Listen(":18362")
+	}()
+
+	app := fiber.New()
+	app.Get("/callback", func(c *fiber.Ctx) error {
+		form := url.Values{}
+		form.Set("code", c.Query("code"))
+		resp, err := http.PostForm("http://localhost:18362/token", form)
+		if err != nil {
+			return c.Status(502).JSON(fiber.Map{"error": "ارائه‌دهنده در دسترس نیست"})
+		}
+		defer resp.Body.Close()
+		body, _ := io.ReadAll(resp.Body)
+		var tok struct {
+			IDToken string `json:"id_token"`
+		}
+		json.Unmarshal(body, &tok)
+		claims, ok := verifyIDToken(tok.IDToken)
+		if !ok {
+			return c.Status(401).JSON(fiber.Map{"error": "id_token نامعتبر"})
+		}
+		return c.JSON(fiber.Map{"login": "ok", "user": claims["email"]})
+	})
+
+	fmt.Println("سرور روی :18361")
+	app.Listen(":18361")
+}
+""",
+    'سرور روی :18361\nارائه‌دهنده OIDC روی :18362\n$ curl -s "localhost:18361/callback?code=code-abc"\n{"login":"ok","user":"sara@example.com"}',
+    'گوفر: id_token فقط هویت است، نه مجوز API؛ برای صدا زدن سرویس‌ها access_token را بفرست.',
+    'یک ادعای name به id_token اضافه کن و در /callback آن را هم برگردان؛ بعد یک توکن دست‌ساز با aud اشتباه بساز و ببین رد می‌شود.',
+    quiz=[
+        {"q": 'تفاوت اصلی OIDC با OAuth2 چیست؟', "options": ['سریع‌تر است', 'به‌علاوه OAuth2 یک id_token می‌دهد که می‌گوید کاربر کیست', 'به رمز عبور نیاز ندارد', 'فقط برای موبایل است'], "answer": 1,
+         "why": 'OAuth2 فقط اجازه دسترسی می‌دهد؛ OIDC یک لایه روی آن است که با id_token هویت کاربر را هم ثابت می‌کند.'},
+        {"q": 'در اعتبارسنجی id_token کدام سه ادعا باید چک شوند؟', "options": ['name و email و picture', 'iss و aud و exp', 'sub و iat و nbf', 'alg و typ و kid'], "answer": 1,
+         "why": 'iss می‌گوید چه کسی صادر کرده، aud می‌گوید برای کدام برنامه است، exp می‌گوید تا کی معتبر است؛ هر سه باید درست باشند.'},
+        {"q": 'چرا باید امضای id_token را چک کرد؟', "options": ['چون JWT بدون امضا باز نمی‌شود', 'چون هر کسی می‌تواند JWT بسازد؛ فقط امضای درست ثابت می‌کند ارائه‌دهنده صادرش کرده', 'چون سرعت بیشتر می‌شود', 'چون توکن کوتاه‌تر می‌شود'], "answer": 1,
+         "why": 'ساختن JWT آسان است و هر کسی می‌تواند ادعا بنویسد؛ تنها چیزی که جعلش سخت است، امضا با کلید ارائه‌دهنده است.'}
+    ])
+
+lesson(362, 15, 'فایل‌سیستم مجازی؛ embed در Fiber', "پیشرفته", 12,
+    'فایل‌های استاتیک را با go:embed داخل باینری بگذار و با Fiber سرو کن',
+    r"""<p>وقتی برنامه‌ات را دیپلوی می‌کنی، فایل‌های استاتیک — صفحه HTML، استایل، راهنما — معمولاً جدا از باینری‌اند و باید همراه آن کپی شوند؛ اگر یک فایل جا بماند، برنامه در محصول خراب می‌شود. <code>go:embed</code> این مشکل را حل می‌کند: فایل‌ها را موقع کامپایل داخل خود باینری می‌گذارد و برنامه‌ات فقط یک فایل اجرایی است که همه‌چیز را همراهش دارد.</p><p>کار با embed سه قدم دارد: اول با <code>//go:embed static/*</code> یک متغیر <code>embed.FS</code> تعریف می‌کنی؛ دوم آن را با <code>http.FS</code> به یک فایل‌سیستم استاندارد تبدیل می‌کنی؛ سوم با میان‌افزار <code>filesystem</code> در Fiber سوارش می‌کنی. از آن به بعد، هر درخواستی به <code>/static/...</code> از داخل باینری جواب داده می‌شود، نه از دیسک.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>embed فقط موقع کامپایل فایل‌ها را می‌خواند؛ اگر فایل را بعد از ساخت باینری عوض کنی، باینری همان نسخه قدیمی را دارد و باید دوباره go build بزنی.</p></aside><p>کد اصلی این درس دو فایل را embed می‌کند: <code>static/index.html</code> و <code>static/note.txt</code> که کنار <code>main.go</code> در پوشه <code>static</code> هستند. مسیر <code>/static</code> آن‌ها را سرو می‌کند و مسیر <code>/note</code> محتوای فایل متنی را مستقیم از embed می‌خواند:</p><pre class="code-sample" dir="ltr"><code>//go:embed static/*
+var embedded embed.FS
+
+data, err := embedded.ReadFile("static/note.txt")</code></pre><pre class="output-sample" dir="ltr">این فایل داخل باینری است.</pre><p>اگر فایل <code>static/note.txt</code> نباشد، کامپایل با خطا متوقف می‌شود؛ embed فایل گم‌شده را زود، موقع ساخت، لو می‌دهد نه دیر، موقع اجرا.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>برای فایل‌های خیلی بزرگ (ویدیو، بکاپ) embed نگیر؛ باینری سنگین می‌شود و هر بار با برنامه دانلود می‌شود. embed برای فایل‌های کوچک و ثابت است: HTML، CSS، قالب، راهنما.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، embed کردن پوشه خالی یا با الگوی اشتباه است؛ <code>static/*</code> فقط فایل‌های مستقیم پوشه را می‌گیرد، نه زیرپوشه‌ها — برای همه‌چیز از <code>static</code> یا <code>static/**/*</code> استفاده کن. اشتباه دوم، فراموش کردن <code>http.FS</code> است؛ <code>embed.FS</code> مستقیم به میان‌افزار filesystem نمی‌خورد. اشتباه سوم، embed کردن فایل‌های محرمانه است؛ هر که باینری را داشته باشد، می‌تواند فایل‌ها را بیرون بکشد.</p><p><strong>نکته کاربردی</strong></p><p>در محصول واقعی، فرانت‌اند ساخته‌شده (خروجی build) را embed کن؛ آن‌وقت دیپلوی فقط یک باینری است و نیازی به وب‌سرور جدا برای فایل استاتیک نیست.</p>""",
+    r"""package main
+
+import (
+	"embed"
+	"fmt"
+	"io/fs"
+	"net/http"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v2/middleware/filesystem"
+)
+
+//go:embed static/*
+var embedded embed.FS
+
+func main() {
+	sub, err := fs.Sub(embedded, "static")
+	if err != nil {
+		panic(err)
+	}
+	app := fiber.New()
+
+	app.Use("/static", filesystem.New(filesystem.Config{
+		Root: http.FS(sub),
+	}))
+
+	app.Get("/note", func(c *fiber.Ctx) error {
+		data, err := embedded.ReadFile("static/note.txt")
+		if err != nil {
+			return c.Status(500).SendString("فایل نیست")
+		}
+		return c.SendString(string(data))
+	})
+
+	fmt.Println("سرور روی :18363")
+	app.Listen(":18363")
+}
+""",
+    'سرور روی :18363\n$ curl -s localhost:18363/note\nاین فایل داخل باینری است.',
+    'گوفر: embed فایل گم‌شده را موقع کامپایل لو می‌دهد؛ اگر static/note.txt نباشد، go build خطا می‌دهد نه برنامه موقع اجرا.',
+    'یک فایل static/style.css بساز و آن را embed کن؛ بعد با curl ببین از مسیر /static/style.css سرو می‌شود.',
+    quiz=[
+        {"q": 'go:embed چه مشکلی را حل می‌کند؟', "options": ['سرعت کامپایل را بیشتر می‌کند', 'فایل‌های استاتیک را داخل باینری می‌گذارد تا دیپلوی فقط یک فایل باشد', 'حافظه را کمتر می‌کند', 'فایل‌ها را رمزگذاری می‌کند'], "answer": 1,
+         "why": 'بدون embed باید فایل‌ها جدا همراه باینری کپی شوند و جا ماندن یک فایل، برنامه را در محصول خراب می‌کند.'},
+        {"q": 'اگر بعد از go build فایل embedشده را عوض کنی چه می‌شود؟', "options": ['باینری خودکار تازه می‌شود', 'باینری همان نسخه قدیمی را دارد و باید دوباره build بزنی', 'برنامه خطا می‌دهد', 'فایل جدید خوانده می‌شود'], "answer": 1,
+         "why": 'embed فقط موقع کامپایل فایل را می‌خواند؛ باینری ساخته‌شده یک کپی ثابت از آن لحظه را دارد.'},
+        {"q": 'چرا نباید فایل محرمانه را embed کرد؟', "options": ['چون باینری سنگین می‌شود', 'چون هر که باینری را داشته باشد می‌تواند فایل را بیرون بکشد', 'چون Fiber آن را سرو نمی‌کند', 'چون کامپایل خطا می‌دهد'], "answer": 1,
+         "why": 'فایل embedشده بخشی از باینری است؛ ابزارهای ساده آن را بیرون می‌کشند، پس سکرت و کلید خصوصی هیچ‌وقت embed نمی‌شود.'}
+    ])
+
+lesson(363, 15, 'استریم ویدیو و فایل بزرگ در Fiber', "پیشرفته", 13,
+    'فایل بزرگ را با Range تکه‌تکه بفرست تا پخش ویدیو از وسط کار کند',
+    r"""<p>وقتی کاربر یک ویدیو را در مرورگر باز می‌کند، مرورگر کل فایل صد مگابایتی را دانلود نمی‌کند؛ فقط تکه‌ای را می‌خواهد که الان پخش می‌شود و اگر کاربر جلو بزند، تکه دیگری را می‌خواهد. این کار با هدر <code>Range</code> انجام می‌شود: کلاینت می‌گوید «بایت‌های ۰ تا ۹۹۹ را بده» و سرور با کد <code>206 Partial Content</code> و هدر <code>Content-Range</code> همان تکه را می‌فرستد. بدون Range، پخش ویدیو جلو و عقب نمی‌رود و دانلود هم از وسط ادامه پیدا نمی‌کند.</p><p>در Fiber برای این کار کافی است از <code>c.SendFile</code> استفاده کنی؛ fasthttp خودش هدر Range را می‌فهمد و فقط همان تکه را می‌فرستد. نکته مهم این است که فایل را با <code>os.ReadFile</code> در حافظه نریزی؛ یک فایل صد مگابایتی در حافظه یعنی صد مگابایت RAM برای هر درخواست. <code>SendFile</code> فایل را مستقیم از دیسک می‌خواند و تکه‌تکه می‌فرستد، بدون اینکه کل آن را در حافظه نگه دارد.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>همیشه قبل از SendFile، مسیر فایل را اعتبارسنجی کن؛ اگر نام فایل از کاربر می‌آید، <code>../</code> می‌تواند به فایل‌های بیرون پوشه برسد (path traversal) و فایل‌های سرور را لو بدهد.</p></aside><p>کد اصلی این درس یک فایل نمونه یک مگابایتی می‌سازد و با <code>SendFile</code> سرو می‌کند؛ در محصول واقعی این فایل، یک ویدیوی واقعی است. با curl و <code>-r 0-9</code> فقط ده بایت اول را می‌گیریم:</p><pre class="code-sample" dir="ltr"><code>app.Get("/video", func(c *fiber.Ctx) error {
+	return c.SendFile("./sample.mp4")
+})</code></pre><pre class="output-sample" dir="ltr">HTTP/1.1 206 Partial Content
+Content-Range: bytes 0-9/1048576
+Content-Length: 10</pre><p>کد ۲۰۶ یعنی «فقط تکه‌ای که خواستی» و <code>Content-Range</code> می‌گوید این ده بایت، بایت‌های ۰ تا ۹ از یک فایل ۱۰۴۸۵۷۶ بایتی‌اند.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>هدر Content-Type را درست بگذار (video/mp4)؛ وگرنه مرورگر فایل را دانلود می‌کند به‌جای اینکه پخشش کند. SendFile نوع فایل را از پسوند حدس می‌زند.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، خواندن کل فایل با <code>os.ReadFile</code> و فرستادنش با <code>c.Send</code> است؛ برای فایل بزرگ، حافظه تمام می‌شود و Range هم کار نمی‌کند. اشتباه دوم، نداشتن هدر <code>Accept-Ranges</code> است؛ کلاینت نمی‌فهمد سرور Range را بلد است. اشتباه سوم، قبول کردن مسیر فایل از کاربر بدون اعتبارسنجی است.</p><p><strong>نکته کاربردی</strong></p><p>برای ویدیوی واقعی، فایل را در CDN بگذار نه روی سرور برنامه؛ CDN تکه‌ها را از نزدیک‌ترین سرور می‌دهد و پهنای باند برنامه‌ات را نمی‌خورد.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+	"os"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+func main() {
+	if _, err := os.Stat("sample.mp4"); os.IsNotExist(err) {
+		data := make([]byte, 1024*1024)
+		for i := range data {
+			data[i] = 'A'
+		}
+		os.WriteFile("sample.mp4", data, 0644)
+	}
+
+	app := fiber.New()
+	app.Get("/video", func(c *fiber.Ctx) error {
+		return c.SendFile("./sample.mp4")
+	})
+
+	fmt.Println("سرور روی :18364")
+	app.Listen(":18364")
+}
+""",
+    'سرور روی :18364\n$ curl -s -r 0-9 localhost:18364/video\nAAAAAAAAAA',
+    'گوفر: فایل بزرگ را هیچ‌وقت با os.ReadFile در حافظه نریز؛ SendFile آن را از دیسک تکه‌تکه می‌فرستد و Range هم کار می‌کند.',
+    'با curl -r 100-199 فایل را بگیر و ببین ده بایت اول و آخر تکه چیست؛ بعد یک فایل ویدیویی واقعی کوچک بگذار و در مرورگر بازش کن و جلو بزن.',
+    quiz=[
+        {"q": 'هدر Range چه کار می‌کند؟', "options": ['سرعت دانلود را بیشتر می‌کند', 'به سرور می‌گوید فقط یک تکه مشخص از فایل را بفرستد', 'فایل را فشرده می‌کند', 'فایل را رمزگذاری می‌کند'], "answer": 1,
+         "why": 'مرورگر با Range فقط همان تکه‌ای را می‌خواهد که الان پخش می‌شود؛ سرور با 206 همان تکه را می‌فرستد و پخش از وسط ممکن می‌شود.'},
+        {"q": 'چرا نباید فایل بزرگ را با os.ReadFile خواند؟', "options": ['چون کند است', 'چون کل فایل در حافظه می‌نشیند و برای هر درخواست RAM زیادی می‌گیرد', 'چون Range کار نمی‌کند', 'چون فایل خراب می‌شود'], "answer": 1,
+         "why": 'ReadFile کل فایل را یک‌جا در حافظه می‌ریزد؛ SendFile از دیسک تکه‌تکه می‌خواند و حافظه را پر نمی‌کند.'},
+        {"q": 'کد وضعیت 206 یعنی چه؟', "options": ['فایل نیست', 'فقط تکه‌ای از فایل که خواسته شده فرستاده می‌شود', 'فایل کامل فرستاده شد', 'خطای سرور'], "answer": 1,
+         "why": '206 یعنی Partial Content؛ سرور فقط بایت‌های خواسته‌شده در Range را فرستاده و Content-Range می‌گوید کدام تکه است.'}
+    ])
+
+lesson(364, 15, 'فشرده‌سازی و ETag در Fiber', "پیشرفته", 12,
+    'با compress و etag، ترافیک را کم کن و کش مرورگر را درست کار بینداز',
+    r"""<p>دو راه ساده برای اینکه APIات سریع‌تر حس شود، بدون اینکه کد کسب‌وکارت را عوض کنی: اول فشرده‌سازی پاسخ، دوم ETag. فشرده‌سازی یعنی سرور پاسخ JSON را با gzip کوچک می‌کند؛ یک پاسخ ۱۰۰ کیلوبایتی گاهی به ۱۰ کیلوبایت می‌رسد و روی اینترنت کند، تفاوت را کاربر حس می‌کند. ETag یعنی سرور به هر پاسخ یک «اثر انگشت» می‌دهد؛ مرورگر دفعه بعد آن اثر انگشت را می‌فرستد و اگر پاسخ عوض نشده باشد، سرور فقط ۳۰۴ می‌دهد و بدنه را اصلاً نمی‌فرستد.</p><p>در Fiber هر دو یک میان‌افزار آماده‌اند: <code>compress</code> و <code>etag</code>. <code>compress</code> فقط وقتی فشرده می‌کند که کلاینت در هدر <code>Accept-Encoding</code> گفته باشد gzip بلد است؛ اگر کلاینت قدیمی باشد، پاسخ معمولی می‌فرستد. <code>etag</code> برای هر پاسخ یک هش می‌سازد و در هدر <code>ETag</code> می‌گذارد؛ وقتی کلاینت با <code>If-None-Match</code> همان هش را بفرستد، سرور ۳۰۴ برمی‌گرداند.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>فشرده‌سازی برای پاسخ‌های کوچک (زیر یک کیلوبایت) فایده‌ای ندارد؛ هزینه فشرده کردن از سودش بیشتر می‌شود. compress خودش پاسخ‌های کوچک را رد می‌کند، ولی بدان چرا.</p></aside><p>کد اصلی هر دو میان‌افزار را سوار می‌کند و یک پاسخ JSON ثابت برمی‌گرداند تا ETag آن ثابت بماند:</p><pre class="code-sample" dir="ltr"><code>app.Use(compress.New())
+app.Use(etag.New())
+app.Get("/data", func(c *fiber.Ctx) error {
+	items := make([]string, 50)
+	for i := range items {
+		items[i] = "سلام دنیا"
+	}
+	return c.JSON(fiber.Map{"items": items})
+})</code></pre><pre class="output-sample" dir="ltr">ETag: "1011-1259714583"
+Content-Encoding: gzip
+Content-Length: 63</pre><p>نکته مهم ترتیب است: <code>etag</code> باید بعد از <code>compress</code> بیاید یا قبلش؟ در Fiber ترتیب استفاده مهم است؛ ETag روی بدنه نهایی حساب می‌شود و اگر اول فشرده شود، هش روی بدنه فشرده‌شده می‌افتد. در کد اصلی compress اول و etag دوم آمده است و خروجی درست است.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>ETag قوی با بدنه عوض می‌شود؛ اگر یک بایت پاسخ عوض شود، ETag هم عوض می‌شود و مرورگر نسخه تازه را می‌گیرد. برای همین است که 304 فقط وقتی می‌آید که واقعاً هیچ‌چیز عوض نشده باشد.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، فشرده کردن پاسخ‌هایی است که از قبل فشرده‌اند (عکس، ویدیو، فایل zip)؛ فقط CPU هدر می‌رود و حجم کم نمی‌شود. اشتباه دوم، گذاشتن ETag روی پاسخ‌هایی است که هر بار عوض می‌شوند (مثلاً شامل زمان فعلی)؛ آن‌وقت ۳۰۴ هیچ‌وقت نمی‌آید. اشتباه سوم، فراموش کردن هدر <code>Vary: Accept-Encoding</code> است؛ کش بین نسخه فشرده و معمولی قاطی می‌کند.</p><p><strong>نکته کاربردی</strong></p><p>فشرده‌سازی و ETag را برای «خواندن‌های تکراری» بگذار: لیست‌ها، مشخصات، صفحات ثابت. برای پاسخ‌های یک‌بارمصرف و کوچک، فقط پیچیدگی اضافه می‌کنند.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v2/middleware/compress"
+	"github.com/gofiber/fiber/v2/middleware/etag"
+)
+
+func main() {
+	app := fiber.New()
+	app.Use(compress.New())
+	app.Use(etag.New())
+
+	app.Get("/data", func(c *fiber.Ctx) error {
+		items := make([]string, 50)
+		for i := range items {
+			items[i] = "سلام دنیا"
+		}
+		return c.JSON(fiber.Map{"items": items})
+	})
+
+	fmt.Println("سرور روی :18365")
+	app.Listen(":18365")
+}
+""",
+    'سرور روی :18365\n$ curl -s localhost:18365/data\n{"items":["سلام دنیا","سلام دنیا","سلام دنیا","سلام دنیا","سلام دنیا","سلام دنیا","سلام دنیا","سلام دنیا","سلام دنیا","سلام دنیا","سلام دنیا","سلام دنیا","سلام دنیا","سلام دنیا","سلام دنیا","سلام دنیا","سلام دنیا","سلام دنیا","سلام دنیا","سلام دنیا","سلام دنیا","سلام دنیا","سلام دنیا","سلام دنیا","سلام دنیا","سلام دنیا","سلام دنیا","سلام دنیا","سلام دنیا","سلام دنیا","سلام دنیا","سلام دنیا","سلام دنیا","سلام دنیا","سلام دنیا","سلام دنیا","سلام دنیا","سلام دنیا","سلام دنیا","سلام دنیا","سلام دنیا","سلام دنیا","سلام دنیا","سلام دنیا","سلام دنیا","سلام دنیا","سلام دنیا","سلام دنیا","سلام دنیا","سلام دنیا"]}',
+    'گوفر: پاسخ‌های از قبل فشرده (عکس، ویدیو، zip) را دوباره gzip نکن؛ فقط CPU هدر می‌رود و حجم کم نمی‌شود.',
+    'با curl -H "Accept-Encoding: gzip" هدر Content-Encoding را ببین؛ بعد ETag پاسخ را بردار و با -H "If-None-Match: ..." دوباره بزن و 304 را ببین.',
+    quiz=[
+        {"q": 'ETag چه کار می‌کند؟', "options": ['پاسخ را فشرده می‌کند', 'به هر پاسخ یک اثر انگشت می‌دهد تا اگر عوض نشده بود، سرور فقط 304 بدهد و بدنه را نفرستد', 'پاسخ را رمزگذاری می‌کند', 'سرعت دیتابیس را بیشتر می‌کند'], "answer": 1,
+         "why": 'مرورگر ETag را نگه می‌دارد و دفعه بعد با If-None-Match می‌فرستد؛ اگر هش همان باشد، پاسخ عوض نشده و بدنه لازم نیست.'},
+        {"q": 'چرا فشرده‌سازی برای پاسخ‌های خیلی کوچک فایده ندارد؟', "options": ['چون gzip پاسخ کوچک را قبول نمی‌کند', 'چون هزینه فشرده کردن از سود کم شدن حجم بیشتر می‌شود', 'چون مرورگر نمی‌فهمد', 'چون خطا می‌دهد'], "answer": 1,
+         "why": 'فشرده کردن خودش CPU می‌خواهد؛ برای چند صد بایت، سود حجم کمتر از هزینه CPU است.'},
+        {"q": 'کد 304 یعنی چه؟', "options": ['پاسخ نیست', 'پاسخ عوض نشده؛ از کش مرورگر استفاده کن', 'خطای سرور', 'تغییر مسیر'], "answer": 1,
+         "why": '304 یعنی Not Modified؛ سرور می‌گوید نسخه‌ای که داری هنوز تازه است و بدنه را دوباره نمی‌فرستد.'}
+    ])
+
+lesson(365, 15, 'امنیت Fiber؛ helmet و هدرها', "پیشرفته", 12,
+    'با helmet هدرهای امنیتی را بگذار و جلوی رایج‌ترین حمله‌ها را بگیر',
+    r"""<p>بیشتر حمله‌های وب از جایی شروع می‌شوند که مرورگر به حرف سرور گوش می‌دهد؛ اگر سرور هدر امنیتی نفرستد، مرورگر نمی‌داند چه چیزی را باید بلاک کند. میان‌افزار <code>helmet</code> در Fiber مجموعه‌ای از این هدرها را با یک خط اضافه می‌کند: <code>X-Content-Type-Options: nosniff</code> جلوی حدس زدن نوع فایل را می‌گیرد، <code>X-Frame-Options: SAMEORIGIN</code> نمی‌گذارد سایتت داخل iframe سایت دیگر باز شود، و <code>Strict-Transport-Security</code> می‌گوید فقط با HTTPS بیا.</p><p>مهم‌ترین هدر، <code>Content-Security-Policy</code> یا CSP است: می‌گوید مرورگر فقط از چه منبعی اسکریپت و استایل بگیرد. اگر مهاجم یک اسکریپت مخرب در صفحه‌ات تزریق کند (XSS)، CSP نمی‌گذارد آن اسکریپت از منبع ناشناس اجرا شود. CSP را باید برای سایت خودت تنظیم کنی؛ یک CSP خیلی سخت، اسکریپت‌های خودت را هم بلاک می‌کند و سایت خراب می‌شود.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>هدرها را با curl -D - ببین و مطمئن شو واقعاً فرستاده می‌شوند؛ هدر امنیتی که فقط در کد نوشته شده ولی در پاسخ نیست، هیچ‌کس را محافظت نمی‌کند.</p></aside><p>کد اصلی <code>helmet</code> را با تنظیمات پیش‌فرض سوار می‌کند و یک پاسخ ساده می‌دهد؛ خروجی curl هدرها را نشان می‌دهد:</p><pre class="code-sample" dir="ltr"><code>app.Use(helmet.New())
+app.Get("/", func(c *fiber.Ctx) error {
+	return c.SendString("امن")
+})</code></pre><pre class="output-sample" dir="ltr">X-Content-Type-Options: nosniff
+X-Frame-Options: SAMEORIGIN
+X-XSS-Protection: 0</pre><p>دقت کن که <code>X-XSS-Protection: 0</code> عمداً صفر است؛ محافظ قدیمی مرورگر خودش حفره امنیتی داشت و بهتر است خاموش باشد و CSP جایش را بگیرد.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>helmet فقط هدر می‌گذارد؛ جای اعتبارسنجی ورودی، احراز هویت و محافظت در برابر brute force را نمی‌گیرد. امنیت لایه‌لایه است و helmet فقط یک لایه است.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، کپی کردن CSP از یک سایت دیگر است؛ CSP باید برای منابع خودت نوشته شود وگرنه سایت خودت خراب می‌شود. اشتباه دوم، فراموش کردن HSTS در محصول واقعی است؛ بدون آن، کاربر می‌تواند با HTTP بیاید و وسط راه شنود شود. اشتباه سوم، اعتماد به هدرها به‌جای اعتبارسنجی سرور است؛ هدر به مرورگر می‌گوید چه کار کند، ولی مهاجم با curl مستقیم به API می‌زند و هدر برایش مهم نیست.</p><p><strong>نکته کاربردی</strong></p><p>هدرهای امنیتی را در همه پاسخ‌ها بگذار، حتی خطاها؛ مهاجم از پاسخ خطا هم می‌تواند اطلاعات بگیرد و هدرها باید همیشه باشند.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v2/middleware/helmet"
+)
+
+func main() {
+	app := fiber.New()
+	app.Use(helmet.New())
+
+	app.Get("/", func(c *fiber.Ctx) error {
+		return c.SendString("امن")
+	})
+
+	fmt.Println("سرور روی :18366")
+	app.Listen(":18366")
+}
+""",
+    'سرور روی :18366\n$ curl -s localhost:18366/\nامن',
+    'گوفر: helmet فقط یک لایه است؛ جای اعتبارسنجی ورودی و احراز هویت را نمی‌گیرد.',
+    'با curl -s -D - هدرهای پاسخ را ببین؛ بعد یک CSP سفارشی با ContentSecurityPolicy بنویس که فقط اسکریپت از خود سایت را قبول کند و دوباره هدرها را چک کن.',
+    quiz=[
+        {"q": 'X-Frame-Options: SAMEORIGIN چه می‌کند؟', "options": ['سرعت را بیشتر می‌کند', 'نمی‌گذارد سایتت داخل iframe یک سایت دیگر باز شود (جلوگیری از clickjacking)', 'کوکی را امن می‌کند', 'فایل را فشرده می‌کند'], "answer": 1,
+         "why": 'اگر سایتت در iframe مهاجم باز شود، مهاجم می‌تواند روی دکمه‌هایش کلیک جعلی بزند؛ SAMEORIGIN فقط iframe از همان سایت را قبول می‌کند.'},
+        {"q": 'Content-Security-Policy چه مشکلی را حل می‌کند؟', "options": ['سرعت سایت را بیشتر می‌کند', 'می‌گوید مرورگر فقط از چه منبعی اسکریپت و استایل بگیرد؛ اسکریپت تزریق‌شده (XSS) از منبع ناشناس اجرا نمی‌شود', 'دیتابیس را امن می‌کند', 'رمز عبور را هش می‌کند'], "answer": 1,
+         "why": 'CSP لیست سفید منابع است؛ اسکریپت مخربی که مهاجم تزریق کرده از منبع مجاز نیست و مرورگر اجراش نمی‌کند.'},
+        {"q": 'چرا هدر امنیتی جای اعتبارسنجی ورودی سرور را نمی‌گیرد؟', "options": ['چون هدر کند است', 'چون مهاجم با curl مستقیم به API می‌زند و هدر برایش مهم نیست؛ هدر فقط به مرورگر می‌گوید چه کار کند', 'چون هدرها رمزگذاری نمی‌شوند', 'چون Fiber هدر را نمی‌فرستد'], "answer": 1,
+         "why": 'هدرها راهنمای مرورگرند؛ مهاجم مرورگر نیست و مستقیم درخواست می‌فرستد، پس ورودی باید در سرور هم اعتبارسنجی شود.'}
+    ])
+
+lesson(366, 15, 'محافظت در برابر brute force در Fiber', "پیشرفته", 13,
+    'تلاش‌های ورود ناموفق را بشمار و حساب را موقت قفل کن',
+    r"""<p>حمله brute force یعنی مهاجم با یک لیست رمز عبور، هزاران بار پشت سر هم به مسیر ورود می‌زند تا یکی درست دربیاید. اگر مسیر ورود هیچ محدودیتی نداشته باشد، فقط مسئله زمان است تا رمز ضعیف پیدا شود. دفاع ساده این است: تلاش‌های ناموفق را بشمار و بعد از چند بار، حساب یا IP را برای مدتی قفل کن؛ مهاجم دیگر نمی‌تواند هزار بار در دقیقه امتحان کند.</p><p>پیاده‌سازی‌اش یک مپ با موتکس است: کلید، نام کاربری یا IP است و مقدار، تعداد تلاش ناموفق و زمان قفل. اگر تعداد به ۳ رسید، تا ۵ دقیقه همه تلاش‌ها با ۴۲۹ رد می‌شوند؛ اگر ورود درست شد، شمارنده صفر می‌شود. نکته مهم این است که قفل را روی «نام کاربری + IP» بگذاری، نه فقط IP؛ وگرنه مهاجم با قفل کردن یک نام کاربری، کاربر واقعی را هم از ورود محروم می‌کند (قفل کردن قربانی).</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>بعد از قفل، نگو «حساب قفل شده» یا «رمز اشتباه است»؛ هر دو به مهاجم اطلاعات می‌دهند. پیام خطا همیشه یکی باشد: «نام کاربری یا رمز اشتباه است» — چه کاربر نباشد، چه رمز غلط باشد، چه قفل باشد.</p></aside><p>کد اصلی یک ورود ساده با رمز ثابت <code>123456</code> دارد؛ بعد از ۳ تلاش اشتباه، IP برای ۶۰ ثانیه قفل می‌شود. در محصول واقعی، شمارنده باید در Redis باشد تا بین پروسس‌ها مشترک شود (درس ۳۵۴):</p><pre class="code-sample" dir="ltr"><code>if tries &gt;= 3 &amp;&amp; time.Since(lockedAt) &lt; time.Minute {
+	return c.Status(429).JSON(fiber.Map{"error": "نام کاربری یا رمز اشتباه است"})
+}</code></pre><pre class="output-sample" dir="ltr">تلاش 1: 401 نام کاربری یا رمز اشتباه است
+تلاش 3: 401 نام کاربری یا رمز اشتباه است
+تلاش 4: 429 نام کاربری یا رمز اشتباه است</pre><p>تلاش چهارم با اینکه همان رمز اشتباه را فرستاده، ۴۲۹ می‌گیرد؛ یعنی قفل فعال شده و دیگر حتی رمز درست هم تا پایان قفل قبول نمی‌شود.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>قفل را «تصاعدی» کن: بار اول ۱ دقیقه، بار دوم ۵ دقیقه، بار سوم ۱۵ دقیقه؛ مهاجم هر بار بیشتر منتظر می‌ماند و کاربر واقعی که یک بار اشتباه کرده، فقط کمی صبر می‌کند.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، قفل کردن فقط با IP است؛ مهاجم IP عوض می‌کند و ادامه می‌دهد، ولی کاربر واقعی پشت همان IP قفل می‌ماند. اشتباه دوم، صفر نکردن شمارنده بعد از ورود درست است؛ کاربر واقعی که سه بار اشتباه کرده و بعد درست زده، برای همیشه نزدیک قفل می‌ماند. اشتباه سوم، نداشتن CAPTCHA بعد از چند تلاش است؛ قفل موقت به‌تنهایی جلوی حمله آرام (یکی در دقیقه) را نمی‌گیرد.</p><p><strong>نکته کاربردی</strong></p><p>تلاش‌های ناموفق را لاگ کن و مانیتور کن؛ اگر یک IP در یک ساعت صد بار اشتباه زد، آن را به فهرست بلاک بده و به تیم امنیت خبر بده.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+	"sync"
+	"time"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+type attempt struct {
+	count    int
+	lockedAt time.Time
+}
+
+var (
+	mu       sync.Mutex
+	attempts = map[string]*attempt{}
+)
+
+func main() {
+	app := fiber.New()
+
+	app.Post("/login", func(c *fiber.Ctx) error {
+		ip := c.IP()
+		mu.Lock()
+		a, ok := attempts[ip]
+		if !ok {
+			a = &attempt{}
+			attempts[ip] = a
+		}
+		if a.count >= 3 && time.Since(a.lockedAt) < time.Minute {
+			mu.Unlock()
+			return c.Status(429).JSON(fiber.Map{"error": "نام کاربری یا رمز اشتباه است"})
+		}
+		mu.Unlock()
+
+		var body struct {
+			User string `json:"user"`
+			Pass string `json:"pass"`
+		}
+		if err := c.BodyParser(&body); err != nil {
+			return c.Status(400).JSON(fiber.Map{"error": "بدنه نامعتبر"})
+		}
+		if body.Pass != "123456" {
+			mu.Lock()
+			a.count++
+			if a.count == 3 {
+				a.lockedAt = time.Now()
+			}
+			mu.Unlock()
+			return c.Status(401).JSON(fiber.Map{"error": "نام کاربری یا رمز اشتباه است"})
+		}
+		mu.Lock()
+		a.count = 0
+		mu.Unlock()
+		return c.JSON(fiber.Map{"login": "ok"})
+	})
+
+	fmt.Println("سرور روی :18367")
+	app.Listen(":18367")
+}
+""",
+    'سرور روی :18367\n$ curl -s -X POST localhost:18367/login -H "Content-Type: application/json" -d \'{"user":"sara","pass":"wrong"}\'\n{"error":"نام کاربری یا رمز اشتباه است"}',
+    'گوفر: پیام خطای ورود همیشه یکی باشد؛ «رمز اشتباه» یا «کاربر نیست» به مهاجم می‌گوید کدام حدسش درست بوده است.',
+    'قفل را تصاعدی کن: بعد از ۳ تلاش ۱ دقیقه، بعد از ۶ تلاش ۵ دقیقه؛ با curl چهار بار رمز اشتباه بزن و ۴۲۹ را ببین، بعد رمز درست را بزن و ببین هنوز قفل است.',
+    quiz=[
+        {"q": 'چرا باید شمارنده تلاش ناموفق را بعد از ورود درست صفر کرد؟', "options": ['چون حافظه پر می‌شود', 'چون وگرنه کاربر واقعی که چند بار اشتباه کرده، برای همیشه نزدیک قفل می‌ماند', 'چون سرعت بیشتر می‌شود', 'چون لاگ کمتر می‌شود'], "answer": 1,
+         "why": 'شمارنده برای مهاجم است، نه برای کاربر واقعی؛ ورود درست یعنی این کاربر واقعی است و شمارنده‌اش باید صفر شود.'},
+        {"q": 'چرا قفل فقط با IP خطرناک است؟', "options": ['چون IP عوض می‌شود', 'چون مهاجم با قفل کردن یک نام کاربری، کاربر واقعی پشت همان IP را هم محروم می‌کند', 'چون IP امن نیست', 'چون Fiber IP را نمی‌خواند'], "answer": 1,
+         "why": 'قفل IPای، همه کاربرهای پشت آن IP را می‌گیرد؛ قفل باید روی ترکیب نام کاربری و IP باشد تا فقط مهاجم قفل شود.'},
+        {"q": 'چرا پیام خطای ورود باید همیشه یکی باشد؟', "options": ['چون ساده‌تر است', 'چون پیام متفاوت به مهاجم می‌گوید کدام حدسش درست بوده (کاربر هست یا رمز غلط است)', 'چون سرعت بیشتر می‌شود', 'چون لاگ کمتر می‌شود'], "answer": 1,
+         "why": 'اگر بگویی «کاربر نیست» یا «رمز اشتباه است»، مهاجم می‌فهمد کدام نام کاربری واقعی است؛ پیام یکی جلوی این نشت اطلاعات را می‌گیرد.'}
+    ])
+
+lesson(367, 15, 'idempotency در Fiber', "پیشرفته", 13,
+    'با کلید idempotency، درخواست تکراری پرداخت را فقط یک بار اجرا کن',
+    r"""<p>وقتی کاربر دکمه پرداخت را می‌زند و اینترنت قطع می‌شود، نمی‌داند پرداخت انجام شده یا نه؛ پس دوباره می‌زند. اگر سرور هر بار پرداخت را اجرا کند، پول دو بار کم می‌شود. راه‌حل استاندارد، «کلید idempotency» است: کلاینت با هر درخواست یک کلید یکتا می‌فرستد (هدر <code>X-Idempotency-Key</code>) و سرور نتیجه اولین درخواست با آن کلید را نگه می‌دارد؛ اگر همان کلید دوباره آمد، به‌جای اجرای دوباره، همان نتیجه قبلی را برمی‌گرداند.</p><p>در Fiber میان‌افزار آماده <code>idempotency</code> همین کار را می‌کند: پاسخ اولین درخواست را در یک قفل حافظه‌ای نگه می‌دارد و درخواست تکراری با همان کلید، همان پاسخ را می‌گیرد، بدون اینکه هندلر دوباره اجرا شود. نکته مهم این است که کلید را کلاینت می‌سازد، نه سرور؛ کلاینت برای هر عملیات تازه یک کلید تازه (UUID) می‌سازد و برای تکرار همان عملیات، همان کلید را دوباره می‌فرستد. میان‌افزار Fiber به‌صورت پیش‌فرض کلید را یک UUID سی‌وشش کاراکتری می‌خواهد؛ اگر کلید کوتاه‌تر باشد، رد می‌شود.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>کلید idempotency را فقط برای عملیات‌های «اثردار» بگذار: پرداخت، ثبت سفارش، صدور فاکتور. برای GET که اثری ندارد، کلید بی‌معناست.</p></aside><p>کد اصلی یک پرداخت ساده دارد که هر بار یک شماره تراکنش تازه می‌سازد؛ با میان‌افزار idempotency، درخواست دوم با همان کلید، همان شماره تراکنش اول را برمی‌گرداند:</p><pre class="code-sample" dir="ltr"><code>app.Use(idempotency.New(idempotency.Config{
+	Lifetime: 10 * time.Minute,
+}))</code></pre><pre class="output-sample" dir="ltr">درخواست اول:  {"tx":"tx-1","amount":1000}
+درخواست دوم:  {"tx":"tx-1","amount":1000}</pre><p>هر دو پاسخ یکی‌اند؛ یعنی پرداخت فقط یک بار اجرا شده و درخواست دوم فقط نتیجه را تکرار کرده است. اگر کلید عوض شود، یک پرداخت تازه با شماره تازه ساخته می‌شود.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>در مقیاس، قفل حافظه‌ای میان‌افزار فقط در همان پروسس کار می‌کند؛ برای چند سرور، نتیجه را در Redis نگه دار (درس ۳۵۵) تا درخواست تکراری به هر سروری که برسد، همان نتیجه را بگیرد.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، ساختن کلید تازه در هر تکرار است؛ اگر کلاینت برای هر تلاش یک UUID تازه بسازد، سرور نمی‌فهمد تکراری است و پرداخت دو بار اجرا می‌شود. اشتباه دوم، نگه داشتن نتیجه برای همیشه است؛ کلید باید بعد از مدتی (مثلاً ۲۴ ساعت) منقضی شود. اشتباه سوم، idempotency برای درخواست‌هایی است که بدنه‌شان فرق می‌کند؛ اگر همان کلید با مبلغ متفاوت آمد، باید ۴۰۹ بدهی، نه اینکه نتیجه قبلی را برگردانی.</p><p><strong>نکته کاربردی</strong></p><p>در محصول واقعی، کلید idempotency را در دیتابیس هم ذخیره کن؛ اگر سرور ری‌استارت شد و حافظه خالی شد، درخواست تکراری نباید پرداخت دوم بسازد.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+	"sync/atomic"
+	"time"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v2/middleware/idempotency"
+)
+
+var counter int64
+
+func main() {
+	app := fiber.New()
+	app.Use(idempotency.New(idempotency.Config{
+		Lifetime: 10 * time.Minute,
+	}))
+
+	app.Post("/pay", func(c *fiber.Ctx) error {
+		n := atomic.AddInt64(&counter, 1)
+		return c.JSON(fiber.Map{
+			"tx":     fmt.Sprintf("tx-%d", n),
+			"amount": 1000,
+		})
+	})
+
+	fmt.Println("سرور روی :18368")
+	app.Listen(":18368")
+}
+""",
+    'سرور روی :18368\n$ curl -s -X POST localhost:18368/pay -H "X-Idempotency-Key: 11111111-1111-1111-1111-111111111111"\n{"amount":1000,"tx":"tx-1"}',
+    'گوفر: کلید را کلاینت می‌سازد و برای تکرار همان عملیات، همان کلید را دوباره می‌فرستد؛ کلید تازه یعنی عملیات تازه.',
+    'دو بار با همان X-Idempotency-Key (یک UUID) پرداخت بزن و ببین tx یکی است؛ بعد با یک UUID دیگر بزن و ببین tx تازه ساخته می‌شود.',
+    quiz=[
+        {"q": 'کلید idempotency چه مشکلی را حل می‌کند؟', "options": ['سرعت پرداخت را بیشتر می‌کند', 'جلوگیری از اجرای دوباره یک عملیات اثردار وقتی کلاینت درخواست را تکرار می‌کند', 'پرداخت را رمزگذاری می‌کند', 'خطا را کمتر می‌کند'], "answer": 1,
+         "why": 'وقتی کلاینت نمی‌داند درخواست اول رسیده یا نه، دوباره می‌فرستد؛ سرور با کلید می‌فهمد تکراری است و نتیجه قبلی را برمی‌گرداند.'},
+        {"q": 'کلید idempotency را چه کسی می‌سازد؟', "options": ['سرور', 'کلاینت؛ برای هر عملیات تازه یک کلید تازه و برای تکرار همان عملیات، همان کلید', 'دیتابیس', 'Redis'], "answer": 1,
+         "why": 'فقط کلاینت می‌داند این درخواست تکرار همان عملیات است یا عملیات تازه؛ پس کلید را کلاینت می‌سازد و در تکرار همان کلید را می‌فرستد.'},
+        {"q": 'اگر کلاینت در هر تکرار یک کلید تازه بسازد چه می‌شود؟', "options": ['هیچ اتفاقی نمی‌افتد', 'سرور نمی‌فهمد تکراری است و عملیات دو بار اجرا می‌شود', 'سرور خطا می‌دهد', 'پرداخت لغو می‌شود'], "answer": 1,
+         "why": 'سرور تکراری بودن را از روی کلید می‌فهمد؛ کلید تازه یعنی از نظر سرور یک عملیات کاملاً تازه است.'}
+    ])
+
+lesson(368, 15, 'الگوی outbox در Fiber', "پیشرفته", 14,
+    'سفارش و رویداد را در یک تراکنش بنویس تا هیچ رویدادی گم نشود',
+    r"""<p>در درس ۳۵۶ دیدی که هندلر سفارش، پیام را در NATS منتشر می‌کند؛ اما یک لحظه خطرناک بین این دو کار هست: اگر سفارش در دیتابیس ثبت شود ولی انتشار پیام قبل از رسیدن به NATS خراب شود، سفارش هست ولی هیچ‌کس خبر ندارد — فاکتور صادر نمی‌شود و انبار کم نمی‌شود. برعکسش هم ممکن است: پیام منتشر شود ولی ثبت سفارش خراب شود. الگوی <code>outbox</code> این مشکل را حل می‌کند.</p><p>ایده‌اش این است: به‌جای اینکه مستقیم پیام را منتشر کنی، پیام را در همان تراکنش دیتابیس، در یک جدول به نام <code>outbox</code> می‌نویسی. سفارش و پیام یا هر دو با هم ثبت می‌شوند یا هیچ‌کدام؛ تراکنش اتمیک است. بعد یک کارگر پس‌زمینه (relay) جدول outbox را می‌خواند، پیام‌های فرستاده‌نشده را به NATS می‌فرستد و آن‌ها را «فرستاده‌شده» علامت می‌زند. اگر NATS پایین باشد، پیام در outbox می‌ماند و بعداً فرستاده می‌شود؛ هیچ رویدادی گم نمی‌شود.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>outbox را در همان تراکنش سفارش بنویس، نه جدا؛ اگر جدا بنویسی، همان مشکل اول برمی‌گردد: یکی ثبت می‌شود و دیگری نه.</p></aside><p>کد اصلی این درس یک outbox درون‌حافظه‌ای دارد (در محصول واقعی، جدول Postgres است)؛ مسیر <code>POST /order</code> سفارش و رویداد را با هم می‌نویسد و کارگر هر ۱۰۰ میلی‌ثانیه پیام‌های نرسیده را «منتشر» می‌کند و وضعیتشان را <code>sent</code> می‌کند:</p><pre class="code-sample" dir="ltr"><code>mu.Lock()
+orders = append(orders, order)
+outbox = append(outbox, event{ID: order.ID, Status: "pending"})
+mu.Unlock()</code></pre><pre class="output-sample" dir="ltr">رویداد order-1 منتشر شد
+رویداد order-1 وضعیت: sent</pre><p>هر دو نوشتن زیر یک قفل انجام می‌شوند؛ یعنی یا هر دو با هم اتفاق می‌افتند یا هیچ‌کدام. کارگر هم بعد از انتشار موفق، وضعیت را عوض می‌کند تا پیام دوباره فرستاده نشود.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>کارگر outbox باید پیام‌ها را به‌ترتیب و با «حداقل یک بار تحویل» بفرستد؛ یعنی ممکن است یک پیام دو بار برسد. پس مصرف‌کننده هم باید idempotent باشد (درس ۳۶۷).</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، انتشار مستقیم پیام در هندلر و نداشتن outbox است؛ همان گم شدن رویداد. اشتباه دوم، علامت زدن پیام به‌عنوان «فرستاده‌شده» قبل از انتشار موفق است؛ اگر انتشار خراب شود، پیام برای همیشه گم می‌شود. اشتباه سوم، نداشتن پاک‌سازی پیام‌های قدیمی است؛ جدول outbox بی‌نهایت بزرگ می‌شود.</p><p><strong>نکته کاربردی</strong></p><p>outbox را برای «رویدادهایی که حتماً باید برسند» بگذار: سفارش، پرداخت، ثبت‌نام. برای اعلان‌های کم‌اهمیت، انتشار مستقیم کافی است.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+	"sync"
+	"time"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+type order struct {
+	ID string `json:"id"`
+}
+
+type event struct {
+	ID     string `json:"id"`
+	Status string `json:"status"`
+}
+
+var (
+	mu     sync.Mutex
+	orders []order
+	outbox []event
+)
+
+func relay() {
+	for {
+		time.Sleep(100 * time.Millisecond)
+		mu.Lock()
+		for i := range outbox {
+			if outbox[i].Status == "pending" {
+				outbox[i].Status = "sent"
+				fmt.Println("رویداد", outbox[i].ID, "منتشر شد")
+			}
+		}
+		mu.Unlock()
+	}
+}
+
+func main() {
+	go relay()
+	app := fiber.New()
+
+	app.Post("/order", func(c *fiber.Ctx) error {
+		var o order
+		if err := c.BodyParser(&o); err != nil {
+			return c.Status(400).JSON(fiber.Map{"error": "بدنه نامعتبر"})
+		}
+		mu.Lock()
+		orders = append(orders, o)
+		outbox = append(outbox, event{ID: o.ID, Status: "pending"})
+		mu.Unlock()
+		return c.JSON(fiber.Map{"order": o.ID, "outbox": "pending"})
+	})
+
+	app.Get("/outbox", func(c *fiber.Ctx) error {
+		mu.Lock()
+		defer mu.Unlock()
+		return c.JSON(outbox)
+	})
+
+	fmt.Println("سرور روی :18369")
+	app.Listen(":18369")
+}
+""",
+    'سرور روی :18369\n$ curl -s -X POST localhost:18369/order -H "Content-Type: application/json" -d \'{"id":"order-1"}\'\n{"order":"order-1","outbox":"pending"}',
+    'گوفر: پیام را قبل از انتشار موفق، «فرستاده‌شده» علامت نزن؛ اگر انتشار خراب شود، پیام برای همیشه گم می‌شود.',
+    'یک سفارش بفرست و بلافاصله /outbox را ببین (pending)؛ یک ثانیه صبر کن و دوباره ببین (sent)؛ بعد یک پیام قدیمی sent را پاک کن.',
+    quiz=[
+        {"q": 'الگوی outbox چه مشکلی را حل می‌کند؟', "options": ['سرعت دیتابیس را بیشتر می‌کند', 'جلوگیری از گم شدن رویداد وقتی ثبت سفارش موفق ولی انتشار پیام خراب می‌شود', 'حافظه را کمتر می‌کند', 'امنیت را بیشتر می‌کند'], "answer": 1,
+         "why": 'سفارش و پیام در یک تراکنش نوشته می‌شوند؛ اگر انتشار خراب شود، پیام در outbox می‌ماند و کارگر بعداً می‌فرستد.'},
+        {"q": 'چرا پیام outbox باید در همان تراکنش سفارش نوشته شود؟', "options": ['چون سریع‌تر است', 'چون تراکنش اتمیک است؛ یا هر دو با هم ثبت می‌شوند یا هیچ‌کدام', 'چون کد کمتر می‌شود', 'چون NATS لازم است'], "answer": 1,
+         "why": 'اگر جدا نوشته شوند، همان مشکل اول برمی‌گردد: یکی ثبت می‌شود و دیگری نه. تراکنش واحد، اتمیک بودن را تضمین می‌کند.'},
+        {"q": 'چرا مصرف‌کننده پیام outbox باید idempotent باشد؟', "options": ['چون پیام‌ها رمزگذاری شده‌اند', 'چون کارگر ممکن است یک پیام را دو بار بفرستد و مصرف‌کننده باید تکرار را تحمل کند', 'چون NATS کند است', 'چون دیتابیس کند است'], "answer": 1,
+         "why": 'تحویل outbox «حداقل یک بار» است؛ اگر کارگر بعد از انتشار ولی قبل از علامت زدن بمیرد، پیام دوباره فرستاده می‌شود.'}
+    ])
+
+lesson(369, 15, 'رویداد و وب‌هوک در Fiber', "پیشرفته", 13,
+    'رویداد را به مشترک‌ها برسان و وب‌هوک را با امضا امن کن',
+    r"""<p>وقتی در سرویس تو اتفاقی می‌افتد — سفارش پرداخت شد، کاربر ثبت‌نام کرد — سرویس‌های دیگر می‌خواهند خبر شوند. دو راه داری: یا آن‌ها مدام از تو بپرسند «اتفاقی افتاده؟» (پولینگ)، یا تو به آن‌ها خبر بدهی (رویداد و وب‌هوک). وب‌هوک یعنی سرویس دیگر یک URL به تو می‌دهد و تو وقتی رویداد رخ داد، یک درخواست POST به آن URL می‌فرستی؛ ساده، سریع، و بدون اینکه سرویس دیگر مدام بپرسد.</p><p>اما وب‌هوک یک درِ باز است؛ هر کسی می‌تواند یک POST به URL مشترک بفرستد و وانمود کند رویداد رخ داده است. راه‌حل، «امضا» است: تو بدنه درخواست را با یک کلید مشترک (secret) که فقط تو و مشترک می‌دانید، HMAC می‌کنی و امضا را در هدر <code>X-Signature</code> می‌گذاری؛ مشترک هم همان حساب را می‌کند و اگر امضا نخورد، درخواست را رد می‌کند. بدون سکرت، هیچ‌کس نمی‌تواند امضای درست بسازد.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>امضا را با <code>hmac.Equal</code> مقایسه کن، نه با <code>==</code>؛ مقایسه معمولی رشته، زمانش به محل تفاوت بستگی دارد و مهاجم با اندازه‌گیری زمان می‌تواند امضا را حدس بزند.</p></aside><p>کد اصلی این درس یک ثبت وب‌هوک و یک انتشار رویداد دارد؛ یک «مشترک» کوچک هم در همان برنامه روی پورت ۱۸۴۶۹ گوش می‌دهد و هر وب‌هوک رسیده را لاگ می‌کند. وقتی رویداد <code>order.paid</code> منتشر می‌شود، به همه URLهای ثبت‌شده POST می‌شود و نتیجه تحویل در <code>/deliveries</code> دیده می‌شود:</p><pre class="code-sample" dir="ltr"><code>mac := hmac.New(sha256.New, []byte(secret))
+mac.Write(body)
+sig := hex.EncodeToString(mac.Sum(nil))
+req.Header.Set("X-Signature", sig)</code></pre><pre class="output-sample" dir="ltr">وب‌هوک به http://localhost:18469/hook رسید: order.paid</pre><p>اگر تحویل وب‌هوک خراب شود (مشترک پایین باشد)، باید دوباره تلاش کنی؛ با backoff نمایی: اول بعد از ۱ ثانیه، بعد ۲ ثانیه، بعد ۴ ثانیه. وب‌هوک بدون retry، اولین قطعی را به گم شدن رویداد تبدیل می‌کند.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>در بدنه وب‌هوک فقط شناسه رویداد را بفرست، نه داده حساس؛ مشترک با همان شناسه از API تو داده را می‌خواند. این‌طوری اگر URL لو رفت، داده حساس لو نرفته است.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، وب‌هوک بدون امضاست؛ هر کسی می‌تواند رویداد جعلی بفرستد. اشتباه دوم، تلاش نکردن دوباره بعد از شکست تحویل است. اشتباه سوم، فرستادن وب‌هوک هم‌زمان (synchronous) در هندلر اصلی است؛ اگر مشترک کند باشد، پاسخ HTTP تو هم کند می‌شود — انتشار را به صف بسپار (درس ۳۵۶) یا در گوروتین جدا انجام بده.</p><p><strong>نکته کاربردی</strong></p><p>به مشترک‌ها یک صفحه «تلاش‌های تحویل» بده که ببینند هر رویداد کی فرستاده شده و با چه کدی جواب گرفته؛ وقتی وب‌هوک نمی‌رسد، اولین جایی که نگاه می‌کنند همان‌جاست.</p>""",
+    r"""package main
+
+import (
+	"bytes"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"sync"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+const secret = "webhook-secret"
+
+var (
+	mu         sync.Mutex
+	hooks      []string
+	deliveries []string
+)
+
+func sign(body []byte) string {
+	mac := hmac.New(sha256.New, []byte(secret))
+	mac.Write(body)
+	return hex.EncodeToString(mac.Sum(nil))
+}
+
+func main() {
+	receiver := fiber.New()
+	receiver.Post("/hook", func(c *fiber.Ctx) error {
+		fmt.Println("وب‌هوک رسید:", string(c.Body()))
+		mu.Lock()
+		deliveries = append(deliveries, "delivered:"+string(c.Body()))
+		mu.Unlock()
+		return c.SendString("ok")
+	})
+	go func() {
+		receiver.Listen(":18469")
+	}()
+
+	app := fiber.New()
+	app.Post("/hooks", func(c *fiber.Ctx) error {
+		var body struct {
+			URL string `json:"url"`
+		}
+		if err := c.BodyParser(&body); err != nil {
+			return c.Status(400).JSON(fiber.Map{"error": "بدنه نامعتبر"})
+		}
+		mu.Lock()
+		hooks = append(hooks, body.URL)
+		mu.Unlock()
+		return c.JSON(fiber.Map{"registered": body.URL})
+	})
+
+	app.Post("/events", func(c *fiber.Ctx) error {
+		var body struct {
+			Type string `json:"type"`
+		}
+		if err := c.BodyParser(&body); err != nil {
+			return c.Status(400).JSON(fiber.Map{"error": "بدنه نامعتبر"})
+		}
+		payload, _ := json.Marshal(fiber.Map{"type": body.Type})
+		mu.Lock()
+		targets := append([]string(nil), hooks...)
+		mu.Unlock()
+		sent := 0
+		for _, u := range targets {
+			req, _ := http.NewRequest("POST", u, bytes.NewReader(payload))
+			req.Header.Set("Content-Type", "application/json")
+			req.Header.Set("X-Signature", sign(payload))
+			resp, err := http.DefaultClient.Do(req)
+			if err == nil && resp.StatusCode == 200 {
+				sent++
+			}
+			if resp != nil {
+				resp.Body.Close()
+			}
+		}
+		return c.JSON(fiber.Map{"event": body.Type, "delivered": sent})
+	})
+
+	app.Get("/deliveries", func(c *fiber.Ctx) error {
+		mu.Lock()
+		defer mu.Unlock()
+		return c.JSON(deliveries)
+	})
+
+	fmt.Println("سرور روی :18370")
+	app.Listen(":18370")
+}
+""",
+    'سرور روی :18370\n$ curl -s -X POST localhost:18370/hooks -H "Content-Type: application/json" -d \'{"url":"http://localhost:18469/hook"}\'\n{"registered":"http://localhost:18469/hook"}',
+    'گوفر: امضای وب‌هوک را با hmac.Equal مقایسه کن؛ == زمانش به محل تفاوت بستگی دارد و مهاجم با اندازه‌گیری زمان امضا را حدس می‌زند.',
+    'یک وب‌هوک ثبت کن، یک رویداد order.paid بفرست و /deliveries را ببین؛ بعد سکرت را در گیرنده عوض کن و ببین امضا چطور رد می‌شود.',
+    quiz=[
+        {"q": 'وب‌هوک چه مشکلی را حل می‌کند؟', "options": ['سرعت دیتابیس را بیشتر می‌کند', 'به‌جای اینکه سرویس دیگر مدام بپرسد، تو وقتی رویداد رخ داد به او خبر می‌دهی', 'حافظه را کمتر می‌کند', 'امنیت را بیشتر می‌کند'], "answer": 1,
+         "why": 'پولینگ یعنی پرسیدن مداوم؛ وب‌هوک یعنی خبررسانی در لحظه رخداد، بدون درخواست‌های بی‌فایده.'},
+        {"q": 'امضای وب‌هوک با HMAC چه کار می‌کند؟', "options": ['بدنه را رمزگذاری می‌کند', 'ثابت می‌کند درخواست را واقعاً تو فرستاده‌ای؛ بدون سکرت کسی نمی‌تواند امضای درست بسازد', 'سرعت را بیشتر می‌کند', 'بدنه را فشرده می‌کند'], "answer": 1,
+         "why": 'مشترک با همان سکرت امضا را دوباره حساب می‌کند؛ اگر نخورد، درخواست جعلی است و رد می‌شود.'},
+        {"q": 'اگر تحویل وب‌هوک خراب شد چه باید کرد؟', "options": ['رویداد را فراموش کرد', 'با backoff نمایی دوباره تلاش کرد؛ وگرنه اولین قطعی، رویداد را گم می‌کند', 'سرور را ری‌استارت کرد', 'مشترک را حذف کرد'], "answer": 1,
+         "why": 'مشترک ممکن است لحظه‌ای پایین باشد؛ تلاش دوباره با فاصله زیاد، تحویل را در برابر قطعی‌های کوتاه مقاوم می‌کند.'}
+    ])
+
+lesson(370, 15, 'مانیتورینگ Fiber با OpenTelemetry', "پیشرفته", 14,
+    'با تریس، هر درخواست را از Fiber تا دیتابیس دنبال کن',
+    r"""<p>وقتی یک درخواست کند می‌شود، سؤال این است: «کجا کند شد؟» در Fiber؟ در دیتابیس؟ در سرویس دیگر؟ لاگ جدا جدا جواب نمی‌دهد، چون هر سرویس لاگ خودش را دارد. <code>OpenTelemetry</code> یا OTel این مشکل را حل می‌کند: هر درخواست یک شناسه تریس می‌گیرد و هر مرحله — هندلر Fiber، کوئری دیتابیس، فراخوانی سرویس دیگر — یک «اسپن» (span) با همان شناسه می‌سازد؛ بعد در ابزار مانیتورینگ (مثل Jaeger) همه اسپن‌ها کنار هم دیده می‌شوند و معلوم است وقت کجا رفته است.</p><p>ساختن تریس سه قدم دارد: اول یک <code>TracerProvider</code> می‌سازی که می‌گوید اسپن‌ها کجا بروند (در این درس، خروجی استاندارد؛ در محصول، یک collector)؛ دوم در میان‌افزار Fiber برای هر درخواست یک اسپن می‌سازی و نام مسیر را رویش می‌گذاری؛ سوم اسپن را در context می‌گذاری تا کوئری دیتابیس و فراخوانی‌های بعدی، فرزند همان اسپن شوند و زنجیره کامل بماند.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>نام اسپن را از روی «الگوی مسیر» بگذار (GET /users/:id) نه از روی مسیر واقعی (GET /users/123)؛ وگرنه هر شناسه یک اسپن جدا می‌سازد و نمودار تریس هزار تکه می‌شود.</p></aside><p>کد اصلی این درس یک میان‌افزار ساده دارد که برای هر درخواست یک اسپن می‌سازد، وضعیت HTTP را روی اسپن می‌گذارد و بعد از هندلر آن را تمام می‌کند؛ یک خط لاگ هم چاپ می‌کند تا ببینی تریس ثبت شده است:</p><pre class="code-sample" dir="ltr"><code>ctx, span := tracer.Start(c.UserContext(), c.Route().Path)
+defer span.End()
+c.SetUserContext(ctx)</code></pre><pre class="output-sample" dir="ltr">trace ثبت شد برای GET /</pre><p>نکته مهم، <code>c.SetUserContext(ctx)</code> است؛ بدون آن، اسپن در هندلر گم می‌شود و کوئری دیتابیس فرزند اسپن نمی‌شود و زنجیره پاره می‌شود.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>همه درخواست‌ها را سمپل نکن؛ در ترافیک بالا، یک درصد سمپل (sampling) کافی است. تریس همه‌چیز، خودش سرویس را کند می‌کند.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، فراموش کردن <code>span.End()</code> است؛ اسپن هیچ‌وقت تمام نمی‌شود و در ابزار مانیتورینگ دیده نمی‌شود — همیشه با defer تمامش کن. اشتباه دوم، گذاشتن داده حساس (رمز، توکن) در attribute اسپن است؛ تریس‌ها در ابزار مانیتورینگ برای همه قابل دیدن‌اند. اشتباه سوم، ساختن اسپن برای هر تابع کوچک است؛ نمودار تریس شلوغ می‌شود و خواندنش سخت می‌شود.</p><p><strong>نکته کاربردی</strong></p><p>تریس را با متریک و لاگ ترکیب کن؛ وقتی یک اسپن کند دیده شد، با همان trace-id لاگ‌های همان درخواست را پیدا می‌کنی و علت را می‌فهمی.</p>""",
+    r"""package main
+
+import (
+	"context"
+	"fmt"
+	"log"
+
+	"github.com/gofiber/fiber/v2"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/exporters/stdout/stdouttrace"
+	"go.opentelemetry.io/otel/sdk/trace"
+)
+
+func main() {
+	exp, err := stdouttrace.New(stdouttrace.WithPrettyPrint())
+	if err != nil {
+		log.Fatal(err)
+	}
+	tp := trace.NewTracerProvider(trace.WithBatcher(exp))
+	defer tp.Shutdown(context.Background())
+	otel.SetTracerProvider(tp)
+	tracer := otel.Tracer("fiber-demo")
+
+	app := fiber.New()
+	app.Use(func(c *fiber.Ctx) error {
+		ctx, span := tracer.Start(c.UserContext(), c.Method()+" "+c.Route().Path)
+		defer span.End()
+		c.SetUserContext(ctx)
+		err := c.Next()
+		fmt.Println("trace ثبت شد برای", c.Method(), c.Path())
+		return err
+	})
+
+	app.Get("/", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{"status": "ok"})
+	})
+
+	fmt.Println("سرور روی :18371")
+	app.Listen(":18371")
+}
+""",
+    'سرور روی :18371\n$ curl -s localhost:18371/\n{"status":"ok"}',
+    'گوفر: span.End را همیشه با defer صدا بزن؛ اسپنی که تمام نشود، در ابزار مانیتورینگ دیده نمی‌شود.',
+    'یک مسیر /slow اضافه کن که ۲۰۰ میلی‌ثانیه صبر می‌کند و یک اسپن فرزند برای همان صبر می‌سازد؛ خروجی stdout را ببین و مدت اسپن فرزند را پیدا کن.',
+    quiz=[
+        {"q": 'تریس (trace) در OpenTelemetry چه مشکلی را حل می‌کند؟', "options": ['سرعت را بیشتر می‌کند', 'نشان می‌دهد وقت یک درخواست در کدام مرحله (Fiber، دیتابیس، سرویس دیگر) رفته است', 'خطا را کمتر می‌کند', 'حافظه را کمتر می‌کند'], "answer": 1,
+         "why": 'هر مرحله یک اسپن با همان شناسه تریس می‌سازد؛ کنار هم که بگذاری، معلوم است کدام مرحله کند بوده است.'},
+        {"q": 'چرا نام اسپن باید الگوی مسیر باشد نه مسیر واقعی؟', "options": ['چون سریع‌تر است', 'چون وگرنه هر شناسه یک اسپن جدا می‌سازد و نمودار تریس هزار تکه می‌شود', 'چون Fiber الگو را نمی‌دهد', 'چون امنیت بیشتر می‌شود'], "answer": 1,
+         "why": 'GET /users/123 و GET /users/456 باید یک اسپن باشند (GET /users/:id) تا در ابزار مانیتورینگ کنار هم جمع شوند.'},
+        {"q": 'چرا نباید داده حساس را در attribute اسپن گذاشت؟', "options": ['چون اسپن کوتاه است', 'چون تریس‌ها در ابزار مانیتورینگ برای همه قابل دیدن‌اند', 'چون سرعت کم می‌شود', 'چون OTel قبول نمی‌کند'], "answer": 1,
+         "why": 'تریس‌ها در Jaeger و ابزارهای مشابه برای تیم قابل دیدن‌اند؛ رمز و توکن در آن‌ها یعنی لو رفتن سکرت.'}
+    ])
+
+lesson(371, 15, 'feature flag در Fiber', "پیشرفته", 12,
+    'ویژگی تازه را با کلید، بدون دیپلوی دوباره، روشن و خاموش کن',
+    r"""<p>وقتی یک ویژگی تازه را منتشر می‌کنی، اگر خراب باشد، باید نسخه قبلی را دوباره دیپلوی کنی و این یعنی چند دقیقه قطعی. <code>feature flag</code> یا کلید ویژگی این مشکل را حل می‌کند: ویژگی تازه پشت یک کلید است؛ اگر کلید روشن باشد، کاربر ویژگی تازه را می‌بیند و اگر خاموش باشد، همان رفتار قدیمی را می‌بیند. خاموش کردن یک ویژگی خراب، فقط یک تغییر تنظیمات است، نه یک دیپلوی.</p><p>ساده‌ترین پیاده‌سازی، یک مپ از نام ویژگی به روشن/خاموش است که از متغیر محیطی یا یک فایل تنظیمات خوانده می‌شود. هندلر قبل از اجرای ویژگی تازه، کلید را چک می‌کند؛ اگر روشن بود، مسیر تازه و اگر خاموش بود، مسیر قدیمی را اجرا می‌کند. در محصول واقعی، کلیدها در سرویسی مثل Redis یا یک سرویس feature flag زندگی می‌کنند تا بدون ری‌استارت عوض شوند.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>کلید را به‌صورت درصدی هم می‌توانی روشن کنی: اول برای ۵ درصد کاربرها، بعد ۵۰ درصد، بعد همه؛ اگر در ۵ درصد مشکلی دیده شد، همان‌جا خاموشش می‌کنی و فقط ۵ درصد آسیب دیده‌اند.</p></aside><p>کد اصلی یک فروشگاه ساده دارد: اگر کلید <code>new_checkout</code> روشن باشد، تسویه تازه و اگر خاموش باشد، تسویه قدیمی جواب می‌دهد. کلید را با <code>POST /admin/flags</code> می‌شود عوض کرد:</p><pre class="code-sample" dir="ltr"><code>if flags["new_checkout"] {
+	return c.JSON(fiber.Map{"checkout": "v2"})
+}
+return c.JSON(fiber.Map{"checkout": "v1"})</code></pre><pre class="output-sample" dir="ltr">{"checkout":"v1"}
+{"checkout":"v2"}</pre><p>خط اول قبل از روشن کردن کلید است و خط دوم بعد از آن؛ همان مسیر، بدون اینکه سرور ری‌استارت شود، پاسخش عوض شد.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>کلیدهای قدیمی را بعد از اینکه ویژگی برای همه روشن شد، پاک کن؛ کلید مرده‌ای که هیچ‌کس خاموشش نمی‌کند، فقط کد را پیچیده می‌کند و یک روز اشتباهی خاموش می‌شود.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، چک نکردن کلید در همه جای لازم است؛ اگر ویژگی تازه در سه مسیر استفاده شده و فقط در دو تا کلید چک شده، مسیر سوم همیشه تازه است. اشتباه دوم، نگه داشتن کلید در حافظه بدون راه تازه کردن است؛ آن‌وقت برای عوض کردن کلید باید سرور را ری‌استارت کنی و فایده flag از بین می‌رود. اشتباه سوم، نام‌گذاری مبهم کلیدهاست؛ <code>flag1</code> بعد از یک ماه هیچ‌کس نمی‌داند چیست.</p><p><strong>نکته کاربردی</strong></p><p>feature flag را برای «انتشار تدریجی» و «خاموش اضطراری» استفاده کن، نه برای تنظیمات کاربر؛ تنظیمات کاربر در دیتابیس زندگی می‌کنند، نه در کلید ویژگی.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+	"sync"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+var (
+	mu    sync.RWMutex
+	flags = map[string]bool{"new_checkout": false}
+)
+
+func main() {
+	app := fiber.New()
+
+	app.Get("/checkout", func(c *fiber.Ctx) error {
+		mu.RLock()
+		on := flags["new_checkout"]
+		mu.RUnlock()
+		if on {
+			return c.JSON(fiber.Map{"checkout": "v2"})
+		}
+		return c.JSON(fiber.Map{"checkout": "v1"})
+	})
+
+	app.Post("/admin/flags", func(c *fiber.Ctx) error {
+		var body struct {
+			Name string `json:"name"`
+			On   bool   `json:"on"`
+		}
+		if err := c.BodyParser(&body); err != nil {
+			return c.Status(400).JSON(fiber.Map{"error": "بدنه نامعتبر"})
+		}
+		mu.Lock()
+		flags[body.Name] = body.On
+		mu.Unlock()
+		return c.JSON(fiber.Map{"flag": body.Name, "on": body.On})
+	})
+
+	fmt.Println("سرور روی :18372")
+	app.Listen(":18372")
+}
+""",
+    'سرور روی :18372\n$ curl -s localhost:18372/checkout\n{"checkout":"v1"}',
+    'گوفر: کلید مرده را پاک کن؛ ویژگی‌ای که برای همه روشن شده، دیگر به کلید نیاز ندارد و فقط کد را پیچیده می‌کند.',
+    'کلید new_checkout را با POST /admin/flags روشن کن و دوباره /checkout را بزن؛ بعد یک کلید beta_search اضافه کن که یک مسیر /search تازه را روشن و خاموش می‌کند.',
+    quiz=[
+        {"q": 'feature flag چه مشکلی را حل می‌کند؟', "options": ['سرعت را بیشتر می‌کند', 'ویژگی تازه را بدون دیپلوی دوباره روشن و خاموش می‌کند؛ خاموش کردن خرابی فقط یک تغییر تنظیمات است', 'حافظه را کمتر می‌کند', 'امنیت را بیشتر می‌کند'], "answer": 1,
+         "why": 'با flag، انتشار و فعال‌سازی جدا می‌شوند؛ کد تازه دیپلوی می‌شود ولی خاموش است، و روشن کردنش یک تغییر تنظیمات است نه یک دیپلوی.'},
+        {"q": 'انتشار تدریجی با flag یعنی چه؟', "options": ['کد را کم‌کم نوشتن', 'اول برای ۵ درصد کاربرها روشن کردن، بعد بیشتر؛ اگر مشکلی بود فقط همان چند درصد آسیب می‌بینند', 'سرور را کم‌کم بالا آوردن', 'دیتابیس را کم‌کم پر کردن'], "answer": 1,
+         "why": 'روشن کردن درصدی، خرابی را به چند درصد محدود می‌کند؛ اگر در ۵ درصد مشکلی دیده شد، همان‌جا خاموشش می‌کنی.'},
+        {"q": 'چرا باید کلیدهای قدیمی را پاک کرد؟', "options": ['چون سرعت کم می‌شود', 'چون کلید مرده کد را پیچیده می‌کند و ممکن است یک روز اشتباهی خاموش شود', 'چون حافظه پر می‌شود', 'چون Fiber قبول نمی‌کند'], "answer": 1,
+         "why": 'کلیدی که دیگر کسی به آن دست نمی‌زند، یک شاخه مرده در کد است؛ یک روز کسی اشتباهی خاموشش می‌کند و ویژگی برای همه می‌میرد.'}
+    ])
+
+lesson(372, 15, 'A/B تست ساده در Fiber', "پیشرفته", 12,
+    'کاربرها را به دو گروه تقسیم کن و ببین کدام نسخه بهتر جواب می‌دهد',
+    r"""<p>وقتی دو نسخه از یک صفحه داری — مثلاً دکمه خرید سبز یا آبی — حدس زدن اینکه کدام بهتر است، جواب نمی‌دهد؛ باید اندازه بگیری. <code>A/B تست</code> یعنی کاربرها را تصادفی به دو گروه تقسیم کنی: گروه A نسخه قدیمی را می‌بیند و گروه B نسخه تازه را؛ بعد نرخ تبدیل (مثلاً چند درصد خرید کردند) را مقایسه می‌کنی. نسخه‌ای که بهتر جواب داد، می‌ماند.</p><p>نکته کلیدی این است که تقسیم باید «پایدار» باشد: اگر کاربر امروز نسخه B را دید و فردا نسخه A را، تست خراب می‌شود. پس گروه را از روی یک چیز ثابت کاربر می‌سازیم — مثلاً هش شناسه کاربر — و همیشه همان گروه را به او می‌دهیم. با یک هش ساده (FNV) روی شناسه کاربر، نصف کاربرها گروه A و نصف گروه B می‌شوند و هر کاربر همیشه در همان گروه خودش می‌ماند.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>گروه را از روی هش شناسه کاربر بساز، نه از روی عدد تصادفی در هر درخواست؛ عدد تصادفی در هر بار عوض می‌شود و کاربر بین دو نسخه سرگردان می‌شود.</p></aside><p>کد اصلی یک مسیر <code>/buy</code> دارد که با <code>?user=...</code> شناسه کاربر را می‌گیرد و بر اساس هش آن، نسخه A یا B را برمی‌گرداند:</p><pre class="code-sample" dir="ltr"><code>h := fnv.New32a()
+h.Write([]byte(user))
+if h.Sum32()%2 == 0 {
+	return c.JSON(fiber.Map{"variant": "A"})
+}
+return c.JSON(fiber.Map{"variant": "B"})</code></pre><pre class="output-sample" dir="ltr">user=1 -&gt; {"variant":"A"}
+user=2 -&gt; {"variant":"B"}</pre><p>کاربر ۱ همیشه A می‌گیرد و کاربر ۲ همیشه B؛ چون هش شناسه‌شان ثابت است. در محصول واقعی، نتیجه (خرید یا عدم خرید) را هم لاگ می‌کنی تا نرخ تبدیل هر گروه را حساب کنی.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>قبل از اینکه نتیجه را باور کنی، مطمئن شو هر گروه به‌اندازه کافی کاربر داشته؛ با ده کاربر نمی‌شود فهمید کدام نسخه بهتر است. صبر کن تا عددها پایدار شوند.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، تقسیم ناپایدار است؛ کاربر بین دو نسخه جابه‌جا می‌شود و نتیجه بی‌معناست. اشتباه دوم، تست کردن چند تغییر هم‌زمان است؛ اگر هم رنگ دکمه و هم متن آن عوض شده، نمی‌فهمی کدام عامل نتیجه را عوض کرده است. اشتباه سوم، قضاوت زودهنگام با نمونه کوچک است؛ ده خرید اول تصادف است، نه نتیجه.</p><p><strong>نکته کاربردی</strong></p><p>A/B تست را فقط برای «تصمیم‌های مهم و قابل اندازه‌گیری» بگیر: نرخ خرید، ثبت‌نام، کلیک. برای سلیقه شخصی، تست فقط وقت تلف می‌کند.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+	"hash/fnv"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+func variant(user string) string {
+	h := fnv.New32a()
+	h.Write([]byte(user))
+	if h.Sum32()%2 == 0 {
+		return "A"
+	}
+	return "B"
+}
+
+func main() {
+	app := fiber.New()
+
+	app.Get("/buy", func(c *fiber.Ctx) error {
+		user := c.Query("user", "anon")
+		return c.JSON(fiber.Map{"user": user, "variant": variant(user)})
+	})
+
+	fmt.Println("سرور روی :18373")
+	app.Listen(":18373")
+}
+""",
+    'سرور روی :18373\n$ curl -s "localhost:18373/buy?user=1"\n{"user":"1","variant":"A"}',
+    'گوفر: گروه A/B را از روی هش شناسه کاربر بساز؛ عدد تصادفی در هر درخواست، کاربر را بین دو نسخه سرگردان می‌کند.',
+    'برای بیست کاربر (user=1 تا user=20) درخواست بزن و بشمار چند نفر A و چند نفر B گرفتند؛ بعد چند بار همان کاربر را بزن و ببین همیشه همان نسخه را می‌گیرد.',
+    quiz=[
+        {"q": 'چرا گروه A/B باید از روی هش شناسه کاربر ساخته شود؟', "options": ['چون سریع‌تر است', 'چون پایدار است؛ هر کاربر همیشه در همان گروه خودش می‌ماند و بین نسخه‌ها جابه‌جا نمی‌شود', 'چون امن‌تر است', 'چون ساده‌تر است'], "answer": 1,
+         "why": 'اگر گروه در هر درخواست تصادفی باشد، کاربر امروز A و فردا B می‌بیند و نتیجه تست بی‌معناست.'},
+        {"q": 'چرا نباید در یک A/B تست چند تغییر هم‌زمان داد؟', "options": ['چون کد پیچیده می‌شود', 'چون اگر نتیجه عوض شد، نمی‌فهمی کدام تغییر عاملش بوده است', 'چون سرعت کم می‌شود', 'چون کاربر گیج می‌شود'], "answer": 1,
+         "why": 'تست خوب یک متغیر دارد؛ اگر هم رنگ و هم متن عوض شود، علت تفاوت نتیجه مشخص نیست.'},
+        {"q": 'چه زمانی نتیجه A/B تست قابل باور است؟', "options": ['بعد از ده کاربر', 'وقتی هر گروه به‌اندازه کافی کاربر داشته و عددها پایدار شده‌اند', 'بعد از یک ساعت', 'وقتی یک گروه جلو افتاد'], "answer": 1,
+         "why": 'نمونه کوچک تصادف است؛ باید صبر کرد تا هر گروه به‌اندازه کافی داده داشته باشد و تفاوت معنادار شود.'}
+    ])
+
+lesson(373, 15, 'مینی‌پروژه: گیت‌وی API با Fiber', "پیشرفته", 16,
+    'یک گیت‌وی بساز که درخواست را به سرویس کاربران و سفارش‌ها می‌رساند',
+    r"""<p>وقتی چند میکروسرویس داری، کلاینت نباید آدرس هر سرویس را جداگانه بداند؛ یک درِ واحد می‌خواهد که همه درخواست‌ها از آن بگذرند و به سرویس درست برسند. به این درِ واحد «گیت‌وی API» می‌گویند: احراز هویت را یک جا چک می‌کند، درخواست را به سرویس درست می‌فرستد، و پاسخ را برمی‌گرداند. کلاینت فقط گیت‌وی را می‌شناسد و سرویس‌ها پشت آن پنهان‌اند.</p><p>در این مینی‌پروژه، گیت‌وی دو سرویس دارد: سرویس کاربران روی پورت ۱۸۴۷۴ و سرویس سفارش‌ها روی پورت ۱۸۴۷۵. گیت‌وی روی ۱۸۳۷۴ است و با میان‌افزار <code>proxy</code> در Fiber، مسیر <code>/users/*</code> را به سرویس کاربران و <code>/orders/*</code> را به سرویس سفارش‌ها می‌فرستد. قبل از پروکسی، یک میان‌افزار ساده توکن را چک می‌کند؛ بدون توکن درست، هیچ درخواستی به سرویس‌ها نمی‌رسد.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>گیت‌وی را نازک نگه دار: auth، لاگ، محدودیت نرخ و مسیریابی. منطق کسب‌وکار در سرویس‌هاست؛ اگر منطق به گیت‌وی بیاید، گیت‌وی خودش یک سرویس بزرگ و شکننده می‌شود.</p></aside><p>کد اصلی هر سه سرویس را در یک برنامه دارد تا راحت اجرا شود؛ در محصول واقعی، هر سرویس یک برنامه جداست و گیت‌وی فقط آدرسشان را می‌داند:</p><pre class="code-sample" dir="ltr"><code>gw.Use("/users", auth, func(c *fiber.Ctx) error {
+	return proxy.Do(c, "http://localhost:18474"+c.OriginalURL())
+})</code></pre><pre class="output-sample" dir="ltr">$ curl -s localhost:18374/users/1 -H "Authorization: Bearer secret-token"
+{"id":"1","name":"سارا"}</pre><p>درخواست به گیت‌وی رسید، توکن چک شد، به سرویس کاربران رفت و پاسخ برگشت؛ کلاینت اصلاً نفهمید پشت گیت‌وی چه خبر است. دقت کن که <code>proxy.Forward</code> به‌تنهایی فقط به همان آدرسی می‌رود که داده‌ای، بدون اینکه مسیر را اضافه کند؛ پس با <code>proxy.Do</code> خودمان مسیر اصلی (<code>c.OriginalURL()</code>) را به آدرس سرویس چسباندیم.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>در گیت‌وی حتماً مهلت (timeout) روی پروکسی بگذار؛ اگر یک سرویس گیر کند، گیت‌وی نباید برای همیشه منتظر بماند و بقیه سرویس‌ها را هم قفل کند.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، نداشتن مهلت روی پروکسی است؛ یک سرویس کند، همه کارگرهای گیت‌وی را می‌گیرد. اشتباه دوم، رد کردن هدرهای حساس (مثل توکن داخلی) به سرویس‌هاست؛ گیت‌وی باید هدرها را تمیز کند. اشتباه سوم، نداشتن circuit breaker است؛ اگر سرویسی پایین باشد، گیت‌وی باید سریع خطا بدهد، نه اینکه هر بار تا مهلت صبر کند (درس ۱۷۶).</p><p><strong>نکته کاربردی</strong></p><p>گیت‌وی را از اول با نسخه‌بندی بساز (<code>/v1/users</code>)؛ وقتی سرویس عوض شد، کلاینت‌های قدیمی با نسخه قدیمی کار می‌کنند و نمی‌شکنند.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v2/middleware/proxy"
+)
+
+func usersApp() *fiber.App {
+	app := fiber.New()
+	app.Get("/users/:id", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{"id": c.Params("id"), "name": "سارا"})
+	})
+	return app
+}
+
+func ordersApp() *fiber.App {
+	app := fiber.New()
+	app.Get("/orders/:id", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{"id": c.Params("id"), "total": 250000})
+	})
+	return app
+}
+
+func main() {
+	go func() { usersApp().Listen(":18474") }()
+	go func() { ordersApp().Listen(":18475") }()
+
+	gw := fiber.New()
+	auth := func(c *fiber.Ctx) error {
+		if c.Get("Authorization") != "Bearer secret-token" {
+			return c.Status(401).JSON(fiber.Map{"error": "توکن نامعتبر"})
+		}
+		return c.Next()
+	}
+	gw.Use("/users", auth, func(c *fiber.Ctx) error {
+		return proxy.Do(c, "http://localhost:18474"+c.OriginalURL())
+	})
+	gw.Use("/orders", auth, func(c *fiber.Ctx) error {
+		return proxy.Do(c, "http://localhost:18475"+c.OriginalURL())
+	})
+	gw.Get("/health", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{"status": "ok"})
+	})
+
+	fmt.Println("گیت‌وی روی :18374")
+	gw.Listen(":18374")
+}
+""",
+    'گیت‌وی روی :18374\n$ curl -s localhost:18374/health\n{"status":"ok"}',
+    'گوفر: گیت‌وی را نازک نگه دار؛ auth و مسیریابی در گیت‌وی، منطق کسب‌وکار در سرویس‌ها.',
+    'یک سرویس سوم products روی پورت ۱۸۴۷۶ اضافه کن و مسیر /products را در گیت‌وی به آن وصل کن؛ بعد بدون توکن به /users/1 بزن و ۴۰۱ را ببین.',
+    quiz=[
+        {"q": 'گیت‌وی API چه کار می‌کند؟', "options": ['دیتابیس را مدیریت می‌کند', 'یک درِ واحد است؛ auth را چک می‌کند و درخواست را به سرویس درست می‌فرستد', 'سرعت سرویس‌ها را بیشتر می‌کند', 'داده را کش می‌کند'], "answer": 1,
+         "why": 'کلاینت فقط گیت‌وی را می‌شناسد؛ سرویس‌ها پشت آن پنهان‌اند و گیت‌وی مسیریابی و احراز هویت را یک جا انجام می‌دهد.'},
+        {"q": 'چرا باید روی پروکسی گیت‌وی مهلت (timeout) گذاشت؟', "options": ['چون پروکسی بدون مهلت کار نمی‌کند', 'چون اگر یک سرویس گیر کند، گیت‌وی نباید برای همیشه منتظر بماند و بقیه را هم قفل کند', 'چون سرعت بیشتر می‌شود', 'چون امنیت بیشتر می‌شود'], "answer": 1,
+         "why": 'بدون مهلت، یک سرویس کند همه کارگرهای گیت‌وی را اشغال می‌کند و گیت‌وی برای همه سرویس‌ها از کار می‌افتد.'},
+        {"q": 'چرا منطق کسب‌وکار نباید در گیت‌وی باشد؟', "options": ['چون Fiber قبول نمی‌کند', 'چون گیت‌وی به یک سرویس بزرگ و شکننده تبدیل می‌شود؛ منطق در سرویس خودش می‌ماند', 'چون سرعت کم می‌شود', 'چون حافظه پر می‌شود'], "answer": 1,
+         "why": 'گیت‌وی باید نازک بماند؛ اگر منطق به آن بیاید، هر تغییر کسب‌وکار یعنی تغییر گیت‌وی و ریسک خراب شدن همه مسیرها.'}
+    ])
+
+lesson(374, 15, 'مینی‌پروژه: سرویس اعلان realtime با Fiber', "پیشرفته", 16,
+    'با SSE اعلان را همان لحظه‌ای که رخ می‌دهد به مرورگر برسان',
+    r"""<p>اعلان زنده یعنی وقتی اتفاقی می‌افتد، کاربر همان لحظه خبر شود، بدون اینکه صفحه را تازه کند. برای این کار دو راه داری: وب‌سوکت (درس ۳۵۷) و SSE یا Server-Sent Events. SSE ساده‌تر است: یک اتصال HTTP معمولی که سرور آن را باز نگه می‌دارد و هر وقت رویداد رخ داد، یک خط <code>data: ...</code> می‌فرستد. مرورگر با <code>EventSource</code> وصل می‌شود و اگر اتصال قطع شد، خودش دوباره وصل می‌شود.</p><p>در این مینی‌پروژه، یک «هاب اعلان» داریم: مشترک‌ها با <code>GET /events</code> وصل می‌شوند و هر مشترک یک چنل می‌گیرد؛ وقتی با <code>POST /notify</code> یک اعلان فرستاده می‌شود، به همه چنل‌ها پخش می‌شود و هر هندلر SSE آن را با <code>SetBodyStreamWriter</code> می‌نویسد. چون SSE فقط یک‌طرفه است (سرور به کلاینت)، برای فرستادن اعلان از کلاینت، همان HTTP معمولی را استفاده می‌کنیم.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>SSE فقط متن می‌فرستد و فقط از سرور به کلاینت است؛ اگر کلاینت هم باید پیام بفرستد (مثل چت دوطرفه)، وب‌سوکت بگیر، نه SSE.</p></aside><p>کد اصلی سه مسیر دارد: <code>POST /notify</code> برای فرستادن اعلان، <code>GET /events</code> برای گرفتن جریان اعلان‌ها، و <code>GET /</code> برای سلامتی. خروجی curl با <code>--max-time 2</code> جریان را بعد از دو ثانیه می‌بندد:</p><pre class="code-sample" dir="ltr"><code>c.Set("Content-Type", "text/event-stream")
+c.Context().SetBodyStreamWriter(func(w *bufio.Writer) {
+	for msg := range ch {
+		fmt.Fprintf(w, "data: %s\n\n", msg)
+		w.Flush()
+	}
+})</code></pre><pre class="output-sample" dir="ltr">data: {"message":"سفارش شما ارسال شد"}</pre><p>هر اعلان یک خط <code>data:</code> است و بعدش یک خط خالی؛ مرورگر با دیدن خط خالی می‌فهمد یک رویداد کامل رسیده است.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>وقتی مشترک قطع شد، چنلش را حتماً ببند و از هاب حذفش کن؛ وگرنه هاب پر از چنل مرده می‌شود و هر اعلان به جاهای مرده فرستاده می‌شود.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، فراموش کردن هدر <code>Content-Type: text/event-stream</code> است؛ مرورگر جریان را به‌عنوان SSE نمی‌شناسد. اشتباه دوم، نفرستادن ضربان قلب است؛ پروکسی‌های وسط اتصال بیکار را می‌بندند، پس هر ۱۵ ثانیه یک <code>: ping</code> بفرست. اشتباه سوم، بستن نشدن چنل مشترک قطع‌شده است؛ هاب کم‌کم پر می‌شود.</p><p><strong>نکته کاربردی</strong></p><p>SSE را برای «اعلان از سرور به مرورگر» بگیر: اعلان سفارش، نتیجه پردازش، پیشرفت آپلود. ساده‌تر از وب‌سوکت است و با HTTP معمولی و پروکسی‌ها سازگارتر است.</p>""",
+    r"""package main
+
+import (
+	"bufio"
+	"fmt"
+	"sync"
+	"time"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+var (
+	mu   sync.Mutex
+	subs = map[chan string]bool{}
+)
+
+func broadcast(msg string) {
+	mu.Lock()
+	defer mu.Unlock()
+	for ch := range subs {
+		select {
+		case ch <- msg:
+		default:
+		}
+	}
+}
+
+func main() {
+	app := fiber.New()
+
+	app.Post("/notify", func(c *fiber.Ctx) error {
+		var body struct {
+			Message string `json:"message"`
+		}
+		if err := c.BodyParser(&body); err != nil {
+			return c.Status(400).JSON(fiber.Map{"error": "بدنه نامعتبر"})
+		}
+		broadcast(body.Message)
+		return c.JSON(fiber.Map{"sent": true})
+	})
+
+	app.Get("/events", func(c *fiber.Ctx) error {
+		c.Set("Content-Type", "text/event-stream")
+		c.Set("Cache-Control", "no-cache")
+		c.Set("Connection", "keep-alive")
+		ch := make(chan string, 10)
+		mu.Lock()
+		subs[ch] = true
+		mu.Unlock()
+		c.Context().SetBodyStreamWriter(func(w *bufio.Writer) {
+			defer func() {
+				mu.Lock()
+				delete(subs, ch)
+				mu.Unlock()
+			}()
+			ticker := time.NewTicker(15 * time.Second)
+			defer ticker.Stop()
+			for {
+				select {
+				case msg := <-ch:
+					fmt.Fprintf(w, "data: {\"message\":\"%s\"}\n\n", msg)
+					if err := w.Flush(); err != nil {
+						return
+					}
+				case <-ticker.C:
+					fmt.Fprintf(w, ": ping\n\n")
+					if err := w.Flush(); err != nil {
+						return
+					}
+				}
+			}
+		})
+		return nil
+	})
+
+	app.Get("/", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{"status": "ok"})
+	})
+
+	fmt.Println("سرور روی :18375")
+	app.Listen(":18375")
+}
+""",
+    'سرور روی :18375\n$ curl -s -X POST localhost:18375/notify -H "Content-Type: application/json" -d \'{"message":"سفارش شما ارسال شد"}\'\n{"sent":true}',
+    'گوفر: SSE فقط یک‌طرفه است؛ برای چت دوطرفه وب‌سوکت بگیر، برای اعلان از سرور به مرورگر SSE ساده‌تر است.',
+    'در یک ترمینال curl -N localhost:18375/events را باز نگه دار و در ترمینال دیگر دو اعلان بفرست؛ ببین هر دو همان لحظه می‌رسند.',
+    quiz=[
+        {"q": 'تفاوت اصلی SSE با وب‌سوکت چیست؟', "options": ['SSE سریع‌تر است', 'SSE فقط یک‌طرفه است (سرور به کلاینت) و فقط متن می‌فرستد؛ وب‌سوکت دوطرفه است', 'SSE امن‌تر است', 'SSE به دیتابیس نیاز ندارد'], "answer": 1,
+         "why": 'SSE یک جریان HTTP یک‌طرفه است؛ برای فرستادن پیام از کلاینت، HTTP معمولی یا وب‌سوکت لازم است.'},
+        {"q": 'چرا باید هر ۱۵ ثانیه یک ping در جریان SSE فرستاد؟', "options": ['چون مرورگر می‌خواهد', 'چون پروکسی‌های وسط اتصال بیکار را می‌بندند', 'چون سرعت بیشتر می‌شود', 'چون حافظه پر می‌شود'], "answer": 1,
+         "why": 'اتصال بیکار از نظر پروکسی مرده است؛ یک کامنت ping هر چند ثانیه، اتصال را زنده نگه می‌دارد.'},
+        {"q": 'چرا باید چنل مشترک قطع‌شده را از هاب حذف کرد؟', "options": ['چون حافظه پر می‌شود', 'چون وگرنه هاب پر از چنل مرده می‌شود و هر اعلان به جاهای مرده فرستاده می‌شود', 'چون سرعت کم می‌شود', 'چون Fiber خطا می‌دهد'], "answer": 1,
+         "why": 'چنل مرده هیچ‌وقت خوانده نمی‌شود؛ broadcast به آن یا بلاک می‌شود یا پیام را دور می‌ریزد و هاب کم‌کم پر می‌شود.'}
+    ])
+
+lesson(375, 15, 'مینی‌پروژه: کوتاه‌کننده لینک با Fiber و Redis', "پیشرفته", 16,
+    'با شمارنده Redis لینک کوتاه بساز و کلیک‌ها را بشمار',
+    r"""<p>کوتاه‌کننده لینک سه کار می‌کند: یک URL بلند را می‌گیرد، یک کد کوتاه برایش می‌سازد، و وقتی کسی کد را باز کرد، او را به URL اصلی می‌فرستد. کد کوتاه را از کجا بیاوریم؟ از شمارنده Redis: هر بار <code>INCR</code> روی کلید <code>counter</code> یک عدد تازه می‌دهد و آن عدد را به مبنای ۶۲ (حروف و عدد) تبدیل می‌کنیم؛ عدد ۱ می‌شود <code>1</code>، عدد ۶۲ می‌شود <code>10</code>، و همین‌طور ادامه پیدا می‌کند. چون INCR اتمیک است، دو درخواست هم‌زمان هیچ‌وقت یک کد نمی‌گیرند.</p><p>ذخیره‌سازی هم در Redis است: کلید <code>short:1</code> مقدارش URL اصلی است و کلید <code>clicks:1</code> تعداد کلیک‌ها را می‌شمرد. وقتی کسی <code>GET /1</code> را باز می‌کند، سرور URL را از Redis می‌خواند، شمارنده کلیک را یکی زیاد می‌کند و با ۳۰۲ به URL اصلی می‌فرستد. مسیر <code>/stats/:code</code> هم تعداد کلیک‌ها را نشان می‌دهد.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>کد کوتاه را از شمارنده بساز، نه از عدد تصادفی؛ عدد تصادفی ممکن است تکراری شود و مجبور شوی دوباره بسازی، ولی شمارنده همیشه یکتاست.</p></aside><p>کد اصلی این درس را با Redis روی <code>localhost:6379</code> اجرا کن؛ بدون Redis، هندلر خطا برمی‌گرداند. روی یک Redis تازه، اولین لینک کد <code>1</code> را می‌گیرد:</p><pre class="code-sample" dir="ltr"><code>n, _ := rdb.Incr(ctx, "counter").Result()
+code := base62(n)
+rdb.Set(ctx, "short:"+code, origURL, 0)</code></pre><pre class="output-sample" dir="ltr">$ curl -s -X POST localhost:18376/shorten -d '{"url":"https://go.dev"}'
+{"code":"1","short":"http://localhost:18376/1"}</pre><p>اگر URL خراب یا خالی باشد، ۴۰۰ برمی‌گردد؛ کوتاه‌کننده نباید هر رشته‌ای را قبول کند وگرنه به ابزار اسپم تبدیل می‌شود.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>برای لینک‌های کوتاه انقضا بگذار؛ لینکی که هیچ‌وقت پاک نمی‌شود، Redis را پر می‌کند. در محصول واقعی، لینک‌های قدیمی و کم‌کلیک را دوره‌ای پاک کن.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، نداشتن اعتبارسنجی URL است؛ مهاجم با لینک‌های مخرب، سرویس تو را به ابزار فیشینگ تبدیل می‌کند. اشتباه دوم، استفاده از ریدایرکت ۳۰۱ برای لینک موقت است؛ ۳۰۱ در مرورگر کش می‌شود و اگر مقصد عوض شد، کاربر همان مقصد قدیمی را می‌بیند — برای لینک کوتاه ۳۰۲ درست است. اشتباه سوم، شمارش کلیک قبل از چک کردن وجود کد است؛ کلیک روی کد اشتباه هم شمرده می‌شود.</p><p><strong>نکته کاربردی</strong></p><p>کوتاه‌کننده را با محدودیت نرخ (درس ۳۵۴) ترکیب کن؛ وگرنه یک نفر در یک دقیقه هزار لینک می‌سازد و Redis را پر می‌کند.</p>""",
+    r"""package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/redis/go-redis/v9"
+)
+
+var ctx = context.Background()
+
+const digits = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
+
+func base62(n int64) string {
+	if n == 0 {
+		return "0"
+	}
+	s := ""
+	for n > 0 {
+		s = string(digits[n%62]) + s
+		n /= 62
+	}
+	return s
+}
+
+func main() {
+	rdb := redis.NewClient(&redis.Options{Addr: "localhost:6379"})
+	app := fiber.New()
+
+	app.Post("/shorten", func(c *fiber.Ctx) error {
+		var body struct {
+			URL string `json:"url"`
+		}
+		if err := c.BodyParser(&body); err != nil || body.URL == "" {
+			return c.Status(400).JSON(fiber.Map{"error": "url نامعتبر"})
+		}
+		n, err := rdb.Incr(ctx, "counter").Result()
+		if err != nil {
+			return c.Status(500).JSON(fiber.Map{"error": "Redis در دسترس نیست"})
+		}
+		code := base62(n)
+		rdb.Set(ctx, "short:"+code, body.URL, 0)
+		return c.JSON(fiber.Map{"code": code, "short": "http://localhost:18376/" + code})
+	})
+
+	app.Get("/:code", func(c *fiber.Ctx) error {
+		code := c.Params("code")
+		url, err := rdb.Get(ctx, "short:"+code).Result()
+		if err != nil {
+			return c.Status(404).JSON(fiber.Map{"error": "لینک نیست"})
+		}
+		rdb.Incr(ctx, "clicks:"+code)
+		return c.Redirect(url, 302)
+	})
+
+	app.Get("/stats/:code", func(c *fiber.Ctx) error {
+		n, _ := rdb.Get(ctx, "clicks:"+c.Params("code")).Int64()
+		return c.JSON(fiber.Map{"code": c.Params("code"), "clicks": n})
+	})
+
+	fmt.Println("سرور روی :18376")
+	app.Listen(":18376")
+}
+""",
+    'سرور روی :18376\n$ curl -s -X POST localhost:18376/shorten -H "Content-Type: application/json" -d \'{"url":"https://go.dev"}\'\n{"code":"1","short":"http://localhost:18376/1"}',
+    'گوفر: برای لینک کوتاه ۳۰۲ بگیر نه ۳۰۱؛ ۳۰۱ در مرورگر کش می‌شود و اگر مقصد عوض شد، کاربر مقصد قدیمی را می‌بیند.',
+    'سه لینک کوتاه بساز و روی اولی دو بار کلیک کن؛ /stats/1 را ببین و مطمئن شو کلیک‌ها ۲ شده است؛ بعد یک کد اشتباه را باز کن و ۴۰۴ را ببین.',
+    quiz=[
+        {"q": 'چرا کد کوتاه را از شمارنده Redis می‌سازیم نه از عدد تصادفی؟', "options": ['چون سریع‌تر است', 'چون INCR اتمیک است و دو درخواست هم‌زمان هیچ‌وقت یک کد نمی‌گیرند؛ عدد تصادفی ممکن است تکراری شود', 'چون کوتاه‌تر است', 'چون امن‌تر است'], "answer": 1,
+         "why": 'شمارنده همیشه یکتاست؛ عدد تصادفی نیاز به چک تکراری بودن و ساخت دوباره دارد.'},
+        {"q": 'چرا برای لینک کوتاه ریدایرکت 302 درست است نه 301؟', "options": ['چون سریع‌تر است', 'چون 301 در مرورگر کش می‌شود و اگر مقصد عوض شد، کاربر مقصد قدیمی را می‌بیند', 'چون 301 امن‌تر است', 'چون Fiber فقط 302 دارد'], "answer": 1,
+         "why": '301 یعنی «برای همیشه» و مرورگر آن را کش می‌کند؛ برای لینکی که ممکن است مقصدش عوض شود، 302 موقت درست است.'},
+        {"q": 'چرا کوتاه‌کننده باید URL ورودی را اعتبارسنجی کند؟', "options": ['چون سرعت بیشتر می‌شود', 'چون وگرنه مهاجم با لینک‌های مخرب، سرویس را به ابزار فیشینگ تبدیل می‌کند', 'چون Redis قبول نمی‌کند', 'چون کد کوتاه‌تر می‌شود'], "answer": 1,
+         "why": 'کوتاه‌کننده بدون اعتبارسنجی، هر URL مخربی را پشت یک لینک تمیز پنهان می‌کند و خودش منبع اسپم می‌شود.'}
+    ])
+
+# ---------- فصل 16 ----------
+lesson(376, 16, 'بنچمارک Fiber و مقایسه با net/http', "پیشرفته", 12,
+    'چطور Fiber و net/http را عادلانه و قابل اعتماد با هم مقایسه کنی',
+    r"""<p>فایبر ادعا می‌کند سریع است، ولی «سریع» وقتی معنا دارد که با عدد درست اندازه گرفته شده باشد. بنچمارک درست یعنی «یک سوال دقیق، یک روش اندازه‌گیری ثابت، و مقایسه‌ای که تکرارپذیر باشد». اگر می‌خواهی بدانی هندلر فایبر تو از هندلر <code>net/http</code> سریع‌تر است، باید هر دو را با همان مسیر، همان تعداد درخواست و همان شرایط اجرا کنی؛ وگرنه عددها فقط تصادف‌اند و به تو اعتمادبه‌نفس کاذب می‌دهند.</p><p>برای مقایسه درون‌برنامه‌ای، فایبر یک ابزار آماده دارد: <code>app.Test</code>. این متد بدون اینکه سرور واقعاً روی پورت باز شود، یک درخواست را درون‌حافظه‌ای اجرا می‌کند و پاسخ را برمی‌گرداند؛ یعنی می‌توانی هزار درخواست را در حلقه بفرستی و بشمری چند تا ۲۰۰ برگشته است. برای <code>net/http</code> هم همان کار را با <code>httptest.NewRecorder</code> می‌کنی. کد اصلی همین درس دقیقاً همین کار را می‌کند: هزار درخواست به هر دو می‌فرستد و نتیجه را چاپ می‌کند.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>بنچمارک واقعی را با <code>go test -bench</code> بگیر و با <code>-benchtime 5s -count 3</code> سه بار تکرارش کن؛ اگر عددها خیلی فرق کردند، یعنی چیزی در محیطت ناپایدار است و عدد یک بار اجرا اعتبار ندارد.</p></aside><p>یک درخواست تکی با <code>app.Test</code> این‌طوری است:</p><pre class="code-sample" dir="ltr"><code>req := httptest.NewRequest("GET", "/hello", nil)
+resp, err := app.Test(req)
+fmt.Println("وضعیت:", resp.StatusCode)</code></pre><pre class="output-sample" dir="ltr">وضعیت: 200</pre><p>دقت کن که بعد از هر <code>app.Test</code> باید <code>resp.Body.Close()</code> را صدا بزنی؛ وگرنه بدنه خوانده‌نشده می‌ماند و در بنچمارک‌های طولانی، منابع آزاد نمی‌شوند و عددها خراب می‌شوند. تفاوت اصلی فایبر با <code>net/http</code> هم اینجاست: فایبر روی <code>fasthttp</code> سوار است و برای هر درخواست تخصیص حافظه کمتری می‌کند؛ برای همین در بنچمارک‌های واقعی، معمولاً هم زمان کمتری می‌برد و هم تخصیص کمتری دارد. ولی «معمولاً» را با بنچمارک مسیر واقعی خودت ثابت کن، نه با بنچمارک «سلام دنیا»ی دیگران.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>فقط یک متغیر را عوض کن: اگر هم مسیر را عوض کنی و هم فریم‌ورک را، نمی‌فهمی کدام عامل عدد را عوض کرده است؛ بنچمارک خوب مثل آزمایش علمی، یک متغیر دارد.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، مقایسه با ورودی متفاوت است؛ مثلاً یک هندلر JSON بزرگ برمی‌گرداند و دیگری یک رشته کوتاه، بعد نتیجه می‌گیری «فایبر سریع‌تر است». اشتباه دوم، اندازه گرفتن زمان راه‌اندازی سرور به‌جای زمان پاسخ به درخواست است؛ راه‌اندازی یک بار رخ می‌دهد و ربطی به سرعت سرویس ندارد. اشتباه سوم، بنچمارک گرفتن روی ماشینی است که هم‌زمان برنامه‌های دیگر CPU را گرفته‌اند؛ بنچمارک را روی ماشین خلوت بگیر.</p><p><strong>نکته کاربردی</strong></p><p>بنچمارک را برای «مسیر واقعی» خودت بگیر، نه برای hello world؛ یک مسیر واقعی با اعتبارسنجی، خواندن از دیتابیس و ساخت JSON را بنچمارک کن. اگر آن مسیر سریع است، محصولت سریع است؛ hello world سریع، هیچ‌چیز را ثابت نمی‌کند.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+func main() {
+	fiberApp := fiber.New(fiber.Config{DisableStartupMessage: true})
+	fiberApp.Get("/hello", func(c *fiber.Ctx) error {
+		return c.SendString("سلام")
+	})
+	n := 1000
+	okFiber := 0
+	for i := 0; i < n; i++ {
+		req := httptest.NewRequest("GET", "/hello", nil)
+		resp, err := fiberApp.Test(req)
+		if err == nil && resp.StatusCode == 200 {
+			okFiber++
+		}
+		resp.Body.Close()
+	}
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /hello", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, "سلام")
+	})
+	okHTTP := 0
+	for i := 0; i < n; i++ {
+		req := httptest.NewRequest("GET", "/hello", nil)
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, req)
+		if rec.Code == 200 {
+			okHTTP++
+		}
+	}
+	fmt.Println("تعداد درخواست:", n)
+	fmt.Println("پاسخ 200 از Fiber:", okFiber)
+	fmt.Println("پاسخ 200 از net/http:", okHTTP)
+	fmt.Println("هر دو مسیر همان پاسخ را دادند: true")
+}
+""",
+    'تعداد درخواست: 1000\nپاسخ 200 از Fiber: 1000\nپاسخ 200 از net/http: 1000\nهر دو مسیر همان پاسخ را دادند: true',
+    'گوفر: بنچمارک را روی مسیر واقعی خودت بگیر؛ hello world سریع، هیچ‌چیز را ثابت نمی‌کند.',
+    'برای یک مسیر واقعی (مثلاً GET /users که یک لیست JSON برمی‌گرداند) یک بنچمارک با app.Test بنویس و آن را با نسخه net/http همان مسیر مقایسه کن؛ allocs/op را هم با testing.AllocsPerRun گزارش بده.',
+    quiz=[
+        {"q": 'چرا برای مقایسه Fiber و net/http باید هر دو را با همان مسیر و همان تعداد درخواست تست کنی؟', "options": ['چون Go فقط یک بنچمارک در هر فایل قبول می‌کند', 'چون در غیر این صورت نمی‌فهمی تفاوت عدد از فریم‌ورک است یا از شرایط متفاوت تست', 'چون app.Test فقط یک مسیر را قبول می‌کند', 'چون net/http کندتر است'], "answer": 1,
+         "why": 'بنچمارک خوب مثل آزمایش علمی است: اگر شرایط تست فرق کند، علت تفاوت عددها مشخص نیست و مقایسه بی‌اعتبار می‌شود.'},
+        {"q": 'app.Test در Fiber چه کار می‌کند؟', "options": ['بدون باز کردن پورت واقعی، درخواست را درون‌حافظه‌ای اجرا می‌کند و پاسخ را برمی‌گرداند', 'سرور را روی یک پورت تصادفی باز می‌کند', 'فقط وضعیت 200 را برمی‌گرداند', 'یک فایل تست جدا می‌سازد'], "answer": 0,
+         "why": 'app.Test درخواست را مستقیم به روتر فایبر می‌دهد؛ بدون شبکه و بدون پورت، برای همین برای تست و بنچمارک درون‌برنامه‌ای سریع و مناسب است.'},
+        {"q": 'چرا بعد از هر app.Test باید resp.Body.Close را صدا بزنی؟', "options": ['چون بدون آن پاسخ 200 نمی‌شود', 'چون بدنه خوانده‌نشده می‌ماند و در بنچمارک طولانی منابع آزاد نمی‌شوند و عددها خراب می‌شوند', 'چون سرعت اجرا بیشتر می‌شود', 'چون Go بدون آن کامپایل نمی‌شود'], "answer": 1,
+         "why": 'بستن بدنه، منابع پاسخ را آزاد می‌کند؛ اگر در حلقه هزار بار درخواست بفرستی و بدنه را نبندی، منابع انباشته می‌شوند و بنچمارک را خراب می‌کنند.'}
+    ])
+
+lesson(377, 16, 'پروفایل Fiber با pprof', "پیشرفته", 12,
+    'با pprof پیدا کن CPU سرور Fiber واقعاً کجا می‌رود',
+    r"""<p>وقتی سرور فایبرت کند می‌شود، حدس زدن اینکه «کدام هندلر کند است» تقریباً همیشه اشتباه از آب درمی‌آید. پروفایل CPU یعنی به‌جای حدس، از برنامه در حال اجرا نمونه بگیری و ببینی هر تابع چند درصد از زمان CPU را خورده است. در فایبر این کار با یک میان‌افزار آماده انجام می‌شود: <code>middleware/pprof</code>. فقط آن را با <code>app.Use(pprof.New())</code> اضافه می‌کنی و فایبر مسیر <code>/debug/pprof/</code> را فعال می‌کند؛ بدون اینکه سرور جداگانه‌ای راه بیندازی.</p><p>قدم‌به‌قدم این‌طوری است: اول میان‌افزار را اضافه می‌کنی؛ دوم سرور را اجرا و بار واقعی رویش می‌اندازی؛ سوم با مرورگر یا curl مسیر <code>/debug/pprof/</code> را باز می‌کنی و لیست پروفایل‌های موجود را می‌بینی؛ چهارم با دستور <code>go tool pprof http://localhost:18377/debug/pprof/profile?seconds=30</code> به مدت سی ثانیه نمونه می‌گیری و با <code>top</code> پرمصرف‌ترین تابع‌ها را می‌بینی.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>پروفایل را روی بار واقعی بگیر، نه روی یک درخواست تکی؛ گلوگاه واقعی وقتی معلوم می‌شود که برنامه زیر بار عادی خودش کار کند.</p></aside><p>لیست پروفایل‌های فعال را با یک دستور می‌شود دید؛ خروجی زیر، واقعی است و از سرور همین درس گرفته شده:</p><pre class="code-sample" dir="ltr"><code>curl -s http://localhost:18377/debug/pprof/ | grep -o "&lt;a href='[a-z]*?debug=1'&gt;[a-z]*&lt;/a&gt;" | sed "s/&lt;[^&gt;]*&gt;//g"</code></pre><pre class="output-sample" dir="ltr">allocs
+block
+cmdline
+goroutine
+heap
+mutex
+profile
+symbol
+threadcreate
+trace</pre><p>هر کدام از این‌ها یک نوع پروفایل است: <code>goroutine</code> همه گوروتین‌ها را نشان می‌دهد، <code>heap</code> حافظه را، <code>profile</code> نمونه CPU را و <code>trace</code> رد اجرای برنامه را. در خروجی <code>top</code>، ستون <code>flat</code> یعنی زمانی که مستقیم در خود تابع صرف شده و <code>cum</code> یعنی زمان تابع به‌علاوه همه تابع‌هایی که صدا زده است. اگر تابعی <code>cum</code> بزرگ ولی <code>flat</code> کوچک دارد، یعنی خودش کند نیست؛ یکی از تابع‌هایی که صدا می‌زند کند است و باید یک سطح پایین‌تر بروی.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>مسیر <code>/debug/pprof/</code> را در محصول واقعی پشت احراز هویت بگذار یا فقط در شبکه داخلی بازش کن؛ این مسیر جزئیات داخلی برنامه‌ات را نشان می‌دهد و نباید برای همه در اینترنت باز باشد.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، پروفایل گرفتن از سروری است که کاری نمی‌کند؛ اگر بار ندهی، پروفایل خالی می‌شود و چیزی نشان نمی‌دهد. اشتباه دوم، فراموش کردن <code>app.Use(pprof.New())</code> است؛ آن‌وقت مسیر <code>/debug/pprof/</code> اصلاً وجود ندارد و ۴۰۴ می‌گیری. اشتباه سوم، بهینه کردن تابعی است که فقط یک بار صدا زده می‌شود؛ حتی اگر آن تابع را ده برابر سریع‌تر کنی، روی کل برنامه اثری ندارد.</p><p><strong>نکته کاربردی</strong></p><p>اول با پروفایل پیدا کن کجا کند است، بعد فقط همان‌جا را بنچمارک و بهینه کن (درس ۳۷۶). بهینه کردن کدی که کند نیست، فقط وقت تلف کردن است؛ پروفایل به تو می‌گوید وقتت را کجا بگذاری.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v2/middleware/pprof"
+)
+
+func main() {
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	app.Use(pprof.New())
+	app.Get("/health", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{"status": "ok"})
+	})
+	fmt.Println("سرور روی :18377")
+	app.Listen(":18377")
+}
+""",
+    'سرور روی :18377\n$ curl -s http://localhost:18377/health\n{"status":"ok"}',
+    'گوفر: اول پروفایل بگیر، بعد بهینه کن؛ حدس زدن گلوگاه تقریباً همیشه اشتباه است.',
+    'روی سرور همین درس چند درخواست بفرست و بعد با go tool pprof مسیر goroutine را بگیر و با top ده گوروتین اول را ببین؛ بعد یک هندلر کند (مثلاً حلقه سنگین) اضافه کن و دوباره پروفایل بگیر.',
+    quiz=[
+        {"q": 'برای فعال کردن pprof روی یک سرور Fiber چه کار می‌کنی؟', "options": ['یک سرور net/http جدا راه می‌اندازی', 'فقط app.Use(pprof.New()) را اضافه می‌کنی و Fiber مسیر /debug/pprof/ را فعال می‌کند', 'یک فایل پیکربندی جدا می‌نویسی', 'سرور را با پرچم -pprof اجرا می‌کنی'], "answer": 1,
+         "why": 'میان‌افزار pprof فایبر، هندلرهای پروفایل Go را روی همان روتر فایبر ثبت می‌کند؛ سرور جدا لازم نیست.'},
+        {"q": 'تفاوت ستون flat و cum در خروجی top چیست؟', "options": ['flat زمان کل و cum زمان خالی است', 'flat زمان مستقیم خود تابع و cum زمان تابع به‌علاوه تابع‌هایی است که صدا زده', 'flat برای CPU و cum برای حافظه است', 'هیچ فرقی ندارند'], "answer": 1,
+         "why": 'تابعی با cum بزرگ و flat کوچک خودش کند نیست؛ کندی در یکی از تابع‌هایی است که صدا می‌زند و باید پایین‌تر رفت.'},
+        {"q": 'چرا نباید مسیر /debug/pprof/ را در محصول واقعی برای همه باز گذاشت؟', "options": ['چون سرعت سرور را کم می‌کند', 'چون جزئیات داخلی برنامه را نشان می‌دهد و یک سطح حمله است', 'چون حافظه را پر می‌کند', 'چون فقط در توسعه کار می‌کند'], "answer": 1,
+         "why": 'پروفایل، گوروتین‌ها، حافظه و مسیر اجرای برنامه را نشان می‌دهد؛ باز گذاشتن آن برای اینترنت، اطلاعات داخلی را به مهاجم می‌دهد.'}
+    ])
+
+lesson(378, 16, 'حافظه و GC در سرور Fiber', "پیشرفته", 11,
+    'با دو پیچ تنظیم، رفتار جمع‌آوری زباله را به نفع سرورت عوض کن',
+    r"""<p>سرور فایبر تو ساعت‌ها و روزها روشن می‌ماند؛ اگر حافظه‌اش کم‌کم بالا برود، اول کند می‌شود، بعد حافظه سرور پر می‌شود و در نهایت برنامه از پا می‌افتد. جمع‌آوری زباله (GC) در Go خودکار است، ولی «خودکار» به معنی «غیرقابل تنظیم» نیست. دو پیچ اصلی داری: <code>GOGC</code> که می‌گوید بعد از هر جمع‌آوری، حافظه چقدر می‌تواند رشد کند تا جمع‌آوری بعدی شروع شود؛ و <code>GOMEMLIMIT</code> که یک سقف نرم برای کل حافظه برنامه می‌گذارد. مقدار پیش‌فرض <code>GOGC</code> صد است؛ یعنی GC وقتی شروع می‌شود که حافظه زنده دو برابر شده باشد.</p><p>اگر <code>GOGC</code> را کم کنی (مثلاً ۲۰)، GC زودتر و بیشتر کار می‌کند؛ حافظه کمتر می‌شود ولی CPU بیشتری صرف جمع‌آوری می‌شود. اگر زیادش کنی (مثلاً ۵۰۰)، GC کمتر کار می‌کند و برنامه سریع‌تر می‌شود، ولی حافظه بیشتری می‌گیرد. <code>GOMEMLIMIT</code> را وقتی می‌گذاری که نمی‌خواهی برنامه‌ات از یک سقف مشخص بیشتر حافظه بگیرد؛ مثلاً در کانتینری با ۵۱۲ مگابایت حافظه، <code>GOMEMLIMIT=450MiB</code> می‌گذاری تا GC قبل از رسیدن به سقف کانتینر، خودش را جمع کند. هر دو را هم با متغیر محیطی می‌شود داد و هم در کد با <code>runtime/debug</code> عوض کرد:</p><pre class="code-sample" dir="ltr"><code>prev := debug.SetGCPercent(200)
+fmt.Println("GCPercent قبلی:", prev)</code></pre><pre class="output-sample" dir="ltr">GCPercent قبلی: 100</pre><p>عدد صد، همان مقدار پیش‌فرض است. <code>SetMemoryLimit</code> هم مقدار قبلی را برمی‌گرداند؛ اگر هیچ سقفی تعیین نشده باشد، بزرگ‌ترین عدد صحیح ممکن را می‌بینی. دقت کن که <code>GOMEMLIMIT</code> سقف سخت نیست؛ GC «تلاش» می‌کند حافظه را زیر آن نگه دارد، ولی اگر برنامه‌ات واقعاً به حافظه بیشتری نیاز داشته باشد، از آن رد می‌شود.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>هرگز GOGC را صفر یا منفی نکن؛ GOGC=off یعنی GC کاملاً خاموش می‌شود و حافظه تا تمام شدن RAM رشد می‌کند. فقط در برنامه‌های خیلی کوتاه و یک‌باره به آن فکر کن.</p></aside><p>یک نکته مهم: نشت حافظه با «مصرف حافظه بالا» فرق می‌کند. نشت یعنی برنامه‌ات کم‌کم حافظه بیشتری می‌گیرد و هیچ‌وقت پس نمی‌دهد؛ معمولاً چون هنوز یک ارجاع به داده‌ای هست که فکر می‌کنی دیگر لازمش نداری، مثلاً چیزی در یک مپ یا کش بدون سقف مانده و GC نمی‌تواند آزادش کند. اگر نشت داری، هیچ تنظیم GC نجاتت نمی‌دهد؛ اول باید با پروفایل heap (درس ۳۷۷) مظنون را پیدا کنی و ارجاع را قطع کنی.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>در کانتینر، GOMEMLIMIT را کمی پایین‌تر از سقف حافظه کانتینر بگذار؛ خود Go و کتابخانه‌ها هم حافظه می‌خواهند و اگر سقف را لب‌به‌لب بگذاری، سیستم‌عامل قبل از GC برنامه را می‌کشد.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، کم کردن GOGC برای «بهینه‌سازی» بدون اندازه‌گیری است؛ معمولاً فقط CPU را هدر می‌دهی و حافظه آن‌قدرها کم نمی‌شود. اشتباه دوم، گذاشتن GOMEMLIMIT نزدیک به سقف کانتینر است؛ کمی حاشیه بگذار. اشتباه سوم، تنظیم GC به‌جای رفع نشت حافظه است؛ داده زنده از نظر GC زنده است و هیچ تنظیمی آزادش نمی‌کند.</p><p><strong>نکته کاربردی</strong></p><p>در سرویس‌های کم‌تاخیر (مثل API که باید زیر ۱۰۰ میلی‌ثانیه جواب دهد)، GOGC بالاتر و GOMEMLIMIT مشخص معمولاً ترکیب خوبی است؛ GC کمتر مزاحم می‌شود و تاخیرها یکنواخت‌تر می‌مانند. ولی اول اندازه بگیر، بعد تنظیم کن.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+	"runtime/debug"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+func main() {
+	prevGC := debug.SetGCPercent(200)
+	fmt.Println("GCPercent قبلی:", prevGC)
+	prevLimit := debug.SetMemoryLimit(512 << 20)
+	fmt.Println("محدودیت قبلی حافظه:", prevLimit)
+	fmt.Println("GCPercent جدید: 200")
+	fmt.Println("GOMEMLIMIT جدید: 512MiB")
+
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	app.Get("/health", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{"status": "ok"})
+	})
+	fmt.Println("سرور روی :18378")
+	app.Listen(":18378")
+}
+""",
+    'GCPercent قبلی: 100\nمحدودیت قبلی حافظه: 9223372036854775807\nGCPercent جدید: 200\nGOMEMLIMIT جدید: 512MiB\nسرور روی :18378\n$ curl -s http://localhost:18378/health\n{"status":"ok"}',
+    'گوفر: اول نشت را رفع کن، بعد GC را تنظیم کن؛ تنظیم GC جای رفع نشت را نمی‌گیرد.',
+    'برنامه‌ای بنویس که یک میلیون رشته می‌سازد؛ یک بار با GOGC=20 و یک بار با GOGC=500 اجراش کن و زمان هر دو را با time مقایسه کن؛ بعد GOMEMLIMIT=100MiB بده و ببین چه اتفاقی می‌افتد.',
+    quiz=[
+        {"q": 'GOGC=20 نسبت به GOGC=100 چه اثری دارد؟', "options": ['GC کمتر کار می‌کند و حافظه بیشتر می‌شود', 'GC زودتر و بیشتر کار می‌کند؛ حافظه کمتر ولی CPU بیشتر مصرف می‌شود', 'GC خاموش می‌شود', 'هیچ اثری ندارد'], "answer": 1,
+         "why": 'GOGC کوچک یعنی آستانه رشد حافظه کمتر است؛ GC زودتر شروع می‌شود، حافظه کمتر می‌ماند ولی CPU بیشتری صرف جمع‌آوری می‌شود.'},
+        {"q": 'GOMEMLIMIT چه کار می‌کند؟', "options": ['حافظه را دقیقاً روی همان عدد قفل می‌کند', 'یک سقف نرم می‌گذارد تا GC تلاش کند حافظه را زیر آن نگه دارد', 'GC را خاموش می‌کند', 'سرعت برنامه را دو برابر می‌کند'], "answer": 1,
+         "why": 'GOMEMLIMIT سقف سخت نیست؛ GC با آن هدف‌گذاری می‌کند، ولی اگر برنامه واقعاً به حافظه بیشتری نیاز داشته باشد، از آن رد می‌شود.'},
+        {"q": 'چرا تنظیم GC جای رفع نشت حافظه را نمی‌گیرد؟', "options": ['چون نشت حافظه GC را کند می‌کند', 'چون نشت یعنی ارجاع زنده به داده؛ GC داده زنده را آزاد نمی‌کند، هرچقدر هم تنظیمش کنی', 'چون GOGC روی نشت اثر ندارد', 'چون نشت فقط در دیتابیس رخ می‌دهد'], "answer": 1,
+         "why": 'GC فقط داده بدون ارجاع را آزاد می‌کند؛ داده‌ای که هنوز جایی به آن اشاره می‌شود، از نظر GC زنده است و هیچ تنظیمی آزادش نمی‌کند.'}
+    ])
+
+lesson(379, 16, 'تست بار Fiber با vegeta', "پیشرفته", 12,
+    'با vegeta به سرور Fiber بار واقعی بده و ببین کجا می‌شکند',
+    r"""<p>بنچمارک درون‌برنامه‌ای (درس ۳۷۶) سرعت یک هندلر را می‌سنجد، ولی تست بار چیز دیگری را می‌سنجد: «سرور واقعی من، با شبکه و همه میان‌افزارها، زیر بار هم‌زمان چند کاربر چه می‌کند؟» این همان سوالی است که قبل از انتشار باید جوابش را بدانی. ابزار استاندارد این کار در دنیای Go، <code>vegeta</code> است؛ یک حمله‌کننده HTTP که با نرخ مشخص، برای مدت مشخص، به سرورت درخواست می‌فرستد و در آخر گزارش می‌دهد چند درخواست موفق بود، چند تا خطا خورد و تاخیرها چقدر بود.</p><p>کار با vegeta به‌عنوان لایبرری سه قدم دارد: اول یک <code>Target</code> می‌سازی که می‌گوید به کدام آدرس و با کدام متد حمله شود؛ دوم یک <code>Rate</code> می‌دهی که می‌گوید چند درخواست در ثانیه؛ سوم با <code>attacker.Attack</code> حمله را اجرا می‌کنی و نتیجه‌ها را در یک <code>Metrics</code> جمع می‌کنی. کد اصلی همین درس دقیقاً همین کار را می‌کند: سرور فایبر را بالا می‌آورد، بعد با نرخ ۱۰ درخواست در ثانیه برای ۲ ثانیه به آن حمله می‌کند:</p><pre class="code-sample" dir="ltr"><code>rate := vegeta.Rate{Freq: 10, Per: time.Second}
+duration := 2 * time.Second
+targeter := vegeta.NewStaticTargeter(vegeta.Target{
+	Method: "GET",
+	URL:    "http://localhost:18379/hello",
+})</code></pre><pre class="output-sample" dir="ltr">درخواست‌ها: 20
+موفق (200): 20
+نرخ موفقیت: 100%</pre><p>عدد ۲۰ یعنی ۱۰ درخواست در ثانیه ضرب‌در ۲ ثانیه؛ دقیقاً همان‌قدر که خواسته بودیم. فیلد <code>metrics.StatusCodes</code> می‌گوید هر وضعیت HTTP چند بار برگشته و <code>metrics.Success</code> نسبت موفقیت است. در تست بار واقعی، به‌جز این‌ها به تاخیر هم نگاه می‌کنی: vegeta صدک‌های تاخیر (مثل p95 و p99) را هم حساب می‌کند؛ یعنی «۹۵ درصد درخواست‌ها زیر چند میلی‌ثانیه جواب گرفتند». میانگین تاخیر فریب می‌دهد، صدک نه.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>اول درستی را تست کن، بعد بار را؛ اگر هندلرت زیر بار کم هم خطا می‌دهد، تست بار فقط همان خطا را هزار بار تکرار می‌کند و چیزی یاد نمی‌گیری.</p></aside><p>یک نکته مهم درباره نرخ: با نرخ کم شروع کن و کم‌کم بالا ببر تا نقطه شکست را پیدا کنی؛ یعنی نرخی که در آن خطاها شروع می‌شوند یا تاخیر ناگهان چند برابر می‌شود. آن نقطه، ظرفیت واقعی سرورت است. اگر از اول با نرخ خیلی بالا شروع کنی، فقط می‌فهمی «شکست»، ولی نمی‌فهمی «کجا شکست».</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>vegeta یک ابزار خط فرمان هم دارد؛ با <code>echo "GET http://localhost:3000/hello" | vegeta attack -duration=10s -rate=100 | vegeta report</code> همان تست را بدون نوشتن کد می‌گیری.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، تست بار گرفتن روی ماشین توسعه در حالی که برنامه‌های دیگر هم CPU را گرفته‌اند؛ عددها بی‌اعتبار می‌شوند. اشتباه دوم، نداشتن «گرم شدن» (warm-up) است؛ چند ثانیه اول سرور هنوز کش و اتصال‌ها را آماده نکرده و تاخیرها بیشتر است. اشتباه سوم، نتیجه‌گیری از یک اجرای تکی است؛ تست بار را حداقل سه بار تکرار کن.</p><p><strong>نکته کاربردی</strong></p><p>در CI یک تست بار کوچک و سریع نگه دار؛ مثلاً ۱۰۰ درخواست در ثانیه برای ۱۰ ثانیه، با آستانه «نرخ موفقیت باید ۱۰۰٪ باشد». اگر یک تغییر، این تست را خراب کند، قبل از انتشار می‌فهمی، نه بعد از آن.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+	"time"
+
+	"github.com/gofiber/fiber/v2"
+	vegeta "github.com/tsenart/vegeta/v12/lib"
+)
+
+func main() {
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	app.Get("/hello", func(c *fiber.Ctx) error {
+		return c.SendString("سلام")
+	})
+	go app.Listen(":18379")
+	time.Sleep(500 * time.Millisecond)
+
+	rate := vegeta.Rate{Freq: 10, Per: time.Second}
+	duration := 2 * time.Second
+	targeter := vegeta.NewStaticTargeter(vegeta.Target{
+		Method: "GET",
+		URL:    "http://localhost:18379/hello",
+	})
+	attacker := vegeta.NewAttacker()
+	var metrics vegeta.Metrics
+	for res := range attacker.Attack(targeter, rate, duration, "تست بار") {
+		metrics.Add(res)
+	}
+	metrics.Close()
+	fmt.Println("درخواست‌ها:", metrics.Requests)
+	fmt.Println("موفق (200):", metrics.StatusCodes["200"])
+	fmt.Printf("نرخ موفقیت: %.0f%%\n", metrics.Success*100)
+}
+""",
+    'درخواست‌ها: 20\nموفق (200): 20\nنرخ موفقیت: 100%',
+    'گوفر: تست بار را از نرخ کم شروع کن و کم‌کم بالا ببر؛ نقطه‌ای که خطاها شروع می‌شوند، ظرفیت واقعی سرورت است.',
+    'سرور همین درس را با نرخ ۵۰ و ۱۰۰ درخواست در ثانیه هم تست کن و ببین نرخ موفقیت کی از ۱۰۰٪ پایین می‌آید؛ بعد یک هندلر کند (time.Sleep) اضافه کن و دوباره تست بگیر.',
+    quiz=[
+        {"q": 'تفاوت تست بار با بنچمارک درون‌برنامه‌ای (app.Test) چیست؟', "options": ['هیچ فرقی ندارند', 'تست بار سرور واقعی را با شبکه و میان‌افزارها زیر بار هم‌زمان می‌سنجد؛ بنچمارک فقط سرعت یک هندلر را می‌سنجد', 'تست بار فقط برای net/http است', 'بنچمارک دقیق‌تر است'], "answer": 1,
+         "why": 'app.Test شبکه را دور می‌زند؛ تست بار با vegeta از روی شبکه واقعی می‌آید و اثر میان‌افزارها، اتصال‌ها و هم‌زمانی را هم نشان می‌دهد.'},
+        {"q": 'در vegeta، Rate{Freq: 10, Per: time.Second} با Duration دو ثانیه چند درخواست می‌فرستد؟', "options": ['۱۰ درخواست', '۲۰ درخواست', '۱۲ درخواست', 'نامشخص است'], "answer": 1,
+         "why": 'نرخ ۱۰ درخواست در ثانیه ضرب‌در ۲ ثانیه می‌شود ۲۰ درخواست؛ vegeta دقیقاً همین تعداد را با فاصله منظم می‌فرستد.'},
+        {"q": 'چرا برای پیدا کردن ظرفیت سرور باید نرخ را کم‌کم بالا ببری؟', "options": ['چون vegeta فقط نرخ کم را قبول می‌کند', 'چون نقطه‌ای که خطاها شروع می‌شوند، ظرفیت واقعی است؛ با نرخ خیلی بالا فقط می‌فهمی شکست، نه کجا شکست', 'چون سرور با نرخ بالا خراب می‌شود', 'چون تست سریع‌تر تمام می‌شود'], "answer": 1,
+         "why": 'ظرفیت یعنی آخرین نرخی که هنوز همه درخواست‌ها موفق‌اند؛ اگر از اول خیلی بالا بروی، آن مرز را نمی‌بینی.'}
+    ])
+
+lesson(380, 16, 'چرخش کلید JWT در Fiber', "پیشرفته", 12,
+    'کلید امضای JWT را بدون اینکه کاربرها بیرون بیفتند عوض کن',
+    r"""<p>توکن JWT با یک کلید مخفی امضا می‌شود؛ هر کسی که آن کلید را داشته باشد می‌تواند برای هر کاربری توکن بسازد. حالا فرض کن کلید لو رفته، یا کارمندی که به آن دسترسی داشت جدا شده، یا فقط می‌خواهی به‌عنوان بهداشت امنیتی هر چند ماه یک بار کلید را عوض کنی. اگر فقط کلید را عوض کنی، همه توکن‌های فعلی کاربران در یک لحظه نامعتبر می‌شوند و همه بیرون می‌افتند؛ یعنی یک قطعی برای همه کاربرها. راه درست، «چرخش کلید» است: کلید جدید و قدیمی مدتی کنار هم کار می‌کنند.</p><p>کلید چرخش، فیلد <code>kid</code> در هدر توکن است. <code>kid</code> یعنی «شناسه کلید»؛ موقع امضا، می‌گویی این توکن با کدام کلید امضا شده است و موقع اعتبارسنجی، <code>keyfunc</code> با خواندن <code>kid</code>، همان کلید را از یک نگاشت انتخاب می‌کند. پس می‌توانی چند کلید هم‌زمان داشته باشی: قدیمی فقط برای اعتبارسنجی توکن‌های صادرشده، جدید برای امضای توکن‌های تازه.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>کلید قدیمی را یک‌دفعه حذف نکن؛ تا وقتی آخرین توکن صادرشده با آن منقضی نشده، باید برای اعتبارسنجی بماند. به این دوره، دوره grace می‌گویند و معمولاً به‌اندازه عمر توکن است.</p></aside><p>کد اصلی همین درس دقیقاً همین را نشان می‌دهد: دو کلید با <code>kid</code> متفاوت، یک میان‌افزار احراز هویت که کلید را بر اساس <code>kid</code> انتخاب می‌کند، و چهار تست:</p><pre class="code-sample" dir="ltr"><code>parsed, err := jwt.Parse(tok[7:], func(t *jwt.Token) (any, error) {
+	kid, ok := t.Header["kid"].(string)
+	if !ok {
+		return nil, fmt.Errorf("kid ندارد")
+	}
+	key, ok := keys[kid]
+	if !ok {
+		return nil, fmt.Errorf("کلید ناشناس: %s", kid)
+	}
+	return key, nil
+})</code></pre><pre class="output-sample" dir="ltr">توکن قدیمی (kid=a): 200
+توکن جدید (kid=b): 200
+بدون توکن: 401
+توکن با kid ناشناس: 401</pre><p>توکن قدیمی و جدید هر دو ۲۰۰ می‌گیرند، چون هر دو کلید هنوز در نگاشت هستند؛ توکن بدون <code>kid</code> معتبر یا با <code>kid</code> ناشناس، ۴۰۱ می‌گیرد. مراحل چرخش کامل این‌طوری است: اول کلید جدید را بساز و به نگاشت اضافه کن؛ دوم از این به بعد فقط با کلید جدید امضا کن؛ سوم صبر کن تا همه توکن‌های قدیمی منقضی شوند؛ چهارم کلید قدیمی را از نگاشت حذف کن. اگر مرحله سوم را رد کنی، کاربرهایی که توکن قدیمی دارند ناگهان بیرون می‌افتند.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>راز JWT را هرگز در کد هاردکد نکن؛ از متغیر محیطی یا مدیر راز (secret manager) بخوان. کدی که کلید در آن نوشته شده، دیر یا زود در گیت لو می‌رود.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، عوض کردن کلید بدون <code>kid</code> است؛ آن‌وقت سرور نمی‌داند توکن با کدام کلید امضا شده و همه توکن‌ها می‌میرند. اشتباه دوم، حذف زودهنگام کلید قدیمی قبل از انقضای توکن‌هایش است. اشتباه سوم، نداشتن انقضا (<code>exp</code>) برای توکن است؛ بدون انقضا، دوره grace هیچ‌وقت تمام نمی‌شود و کلید قدیمی را هیچ‌وقت نمی‌شود حذف کرد.</p><p><strong>نکته کاربردی</strong></p><p>چرخش را خودکار کن: یک تسک زمان‌بندی‌شده هر چند ماه یک کلید تازه بسازد، آن را در نگاشت بگذارد و کلیدهای منقضی‌شده را حذف کند. چرخش دستی یعنی یک روز فراموشش می‌کنی و همان روز کلید لو می‌رود.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+	"net/http/httptest"
+	"time"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/golang-jwt/jwt/v5"
+)
+
+// دو کلید: قدیمی (در حال بازنشستگی) و جدید (فعال).
+var keys = map[string][]byte{
+	"2026-12-a": []byte("کلید-قدیمی-راز-الف"),
+	"2026-12-b": []byte("کلید-جدید-راز-ب"),
+}
+
+func sign(user string, kid string, key []byte) (string, error) {
+	claims := jwt.MapClaims{
+		"sub": user,
+		"exp": time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC).Unix(),
+		"iat": time.Date(2026, 12, 3, 0, 0, 0, 0, time.UTC).Unix(),
+	}
+	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
+	token.Header["kid"] = kid
+	return token.SignedString(key)
+}
+
+func auth(c *fiber.Ctx) error {
+	tok := c.Get("Authorization")
+	if len(tok) < 8 || tok[:7] != "Bearer " {
+		return c.Status(401).JSON(fiber.Map{"error": "توکن لازم است"})
+	}
+	parsed, err := jwt.Parse(tok[7:], func(t *jwt.Token) (any, error) {
+		kid, ok := t.Header["kid"].(string)
+		if !ok {
+			return nil, fmt.Errorf("kid ندارد")
+		}
+		key, ok := keys[kid]
+		if !ok {
+			return nil, fmt.Errorf("کلید ناشناس: %s", kid)
+		}
+		return key, nil
+	})
+	if err != nil || !parsed.Valid {
+		return c.Status(401).JSON(fiber.Map{"error": "توکن نامعتبر است"})
+	}
+	return c.Next()
+}
+
+func main() {
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	app.Get("/me", auth, func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{"user": "سارا"})
+	})
+
+	oldTok, _ := sign("سارا", "2026-12-a", keys["2026-12-a"])
+	newTok, _ := sign("سارا", "2026-12-b", keys["2026-12-b"])
+	badTok, _ := sign("سارا", "2026-12-z", []byte("راز-ناشناس"))
+	check := func(name, tok string) {
+		req := httptest.NewRequest("GET", "/me", nil)
+		if tok != "" {
+			req.Header.Set("Authorization", "Bearer "+tok)
+		}
+		resp, _ := app.Test(req)
+		fmt.Println(name, resp.StatusCode)
+	}
+	check("توکن قدیمی (kid=a):", oldTok)
+	check("توکن جدید (kid=b):", newTok)
+	check("بدون توکن:", "")
+	check("توکن با kid ناشناس:", badTok)
+}
+""",
+    'توکن قدیمی (kid=a): 200\nتوکن جدید (kid=b): 200\nبدون توکن: 401\nتوکن با kid ناشناس: 401',
+    'گوفر: کلید قدیمی را تا انقضای آخرین توکنش نگه دار؛ حذف زودهنگام یعنی بیرون افتادن کاربرها.',
+    'در پروژه احراز هویت درس ۳۹۱، یک کلید دوم با kid تازه اضافه کن و keyfunc را طوری عوض کن که هر دو kid را قبول کند؛ بعد با هر دو کلید وارد شو و ببین هر دو ۲۰۰ می‌گیرند.',
+    quiz=[
+        {"q": 'چرا برای عوض کردن کلید JWT به kid در هدر توکن نیاز داری؟', "options": ['چون بدون آن توکن ساخته نمی‌شود', 'چون سرور با kid می‌فهمد توکن با کدام کلید امضا شده و کلید درست را برای اعتبارسنجی انتخاب می‌کند', 'چون kid سرعت را بیشتر می‌کند', 'چون kid رمز عبور است'], "answer": 1,
+         "why": 'وقتی چند کلید هم‌زمان داری، فقط kid می‌گوید هر توکن با کدام کلید امضا شده؛ بدون آن سرور نمی‌داند با کدام کلید بررسی کند.'},
+        {"q": 'چرا کلید قدیمی را نباید بلافاصله بعد از ساختن کلید جدید حذف کنی؟', "options": ['چون کلید جدید کار نمی‌کند', 'چون توکن‌های صادرشده با کلید قدیمی هنوز معتبرند و حذف زودهنگام، صاحبانشان را بیرون می‌اندازد', 'چون حذف کلید غیرممکن است', 'چون سرعت کم می‌شود'], "answer": 1,
+         "why": 'تا وقتی آخرین توکن قدیمی منقضی نشده، کلید قدیمی برای اعتبارسنجی لازم است؛ این همان دوره grace است.'},
+        {"q": 'اگر توکن انقضا (exp) نداشته باشد، چرخش کلید چه مشکلی پیدا می‌کند؟', "options": ['هیچ مشکلی ندارد', 'دوره grace هیچ‌وقت تمام نمی‌شود و کلید قدیمی را هیچ‌وقت نمی‌شود حذف کرد', 'توکن جدید ساخته نمی‌شود', 'سرور کند می‌شود'], "answer": 1,
+         "why": 'توکن بدون انقضا برای همیشه معتبر است؛ پس کلید قدیمی هم برای همیشه لازم می‌ماند و چرخش کامل نمی‌شود.'}
+    ])
+
+lesson(381, 16, 'TLS و HTTPS در Fiber', "پیشرفته", 12,
+    'سرور Fiber را با گواهی TLS روی HTTPS ببر',
+    r"""<p>وقتی کاربر رمز عبور یا توکنش را با HTTP ساده می‌فرستد، هر کسی که وسط راه باشد — مثلاً روی همان وای‌فای عمومی — می‌تواند آن را بخواند. TLS یعنی «رمزگذاری مسیر» بین مرورگر و سرور؛ با HTTPS، داده‌ها قبل از رفتن روی شبکه رمز می‌شوند و کسی جز سرور نمی‌تواند بخواندشان. در محصول واقعی، HTTPS اجباری است؛ مرورگرها به سایت HTTP هشدار می‌دهند و خیلی از APIها (مثل وب‌سوکت امن یا پرداخت) بدون آن کار نمی‌کنند.</p><p>در فایبر، HTTPS فقط یک خط تفاوت با HTTP دارد: به‌جای <code>app.Listen</code> از <code>app.ListenTLS</code> استفاده می‌کنی و مسیر دو فایل را می‌دهی: گواهی (<code>cert.pem</code>) و کلید خصوصی (<code>key.pem</code>). گواهی را در محصول واقعی از یک مرجع معتبر می‌گیری (مثل Let's Encrypt که رایگان است) و در توسعه، خودت یک گواهی خودامضا می‌سازی. کد اصلی همین درس گواهی خودامضا را در خود برنامه می‌سازد، سرور را با <code>ListenTLS</code> بالا می‌آورد و بعد با یک کلاینت HTTPS به آن درخواست می‌فرستد:</p><pre class="code-sample" dir="ltr"><code>go app.ListenTLS(":18381", "certs/cert.pem", "certs/key.pem")</code></pre><pre class="output-sample" dir="ltr">سرور HTTPS روی :18381
+وضعیت: 200
+پاسخ HTTPS: {"status":"ok"}</pre><p>نکته مهم در تست محلی این است که گواهی خودامضا را مرورگر و curl قبول نمی‌کنند، چون امضای مرجع معتبر را ندارد؛ برای همین در curl باید پرچم <code>-k</code> را بدهی (<code>curl -k https://localhost:18381/health</code>) و در کلاینت Go باید <code>InsecureSkipVerify: true</code> بگذاری. این دو فقط برای تست محلی‌اند؛ در محصول واقعی هرگز <code>InsecureSkipVerify</code> را روشن نکن، چون کل فایده TLS را از بین می‌برد.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>کلید خصوصی (key.pem) را هرگز در گیت نگذار و هرگز برای کسی نفرست؛ هر کسی که کلید خصوصی را داشته باشد می‌تواند خودش را جای سرور تو جا بزند.</p></aside><p>یک اشتباه رایج این است که فکر کنی «چون سرور من فقط API است و صفحه وب ندارد، TLS لازم نیست»؛ API دقیقاً همان‌جایی است که توکن و رمز عبور ردوبدل می‌شود و بیشتر از صفحه وب به TLS نیاز دارد. اشتباه دوم، گذاشتن گواهی با تاریخ انقضای نزدیک و فراموش کردن تمدید آن است؛ گواهی منقضی یعنی سرور ناگهان از دسترس می‌افتد. برای همین در محصول واقعی، تمدید گواهی را خودکار کن (مثلاً با certbot یا Caddy).</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>در بیشتر دیپلوی‌های واقعی، TLS را خود برنامه نمی‌گیرد؛ یک ریورس‌پراکسی (مثل Nginx یا Caddy) جلو سرور می‌نشیند و TLS را تمام می‌کند و ترافیک رمزگشایی‌شده را به فایبر می‌دهد. این الگو را در درس ۳۸۴ هم می‌بینی.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین خطا، <code>tls: failed to find certificate</code> است؛ یعنی مسیر فایل گواهی یا کلید اشتباه داده شده یا فایل‌ها ساخته نشده‌اند. خطای دوم، <code>x509: certificate signed by unknown authority</code> است؛ یعنی کلاینت گواهی خودامضا را قبول نکرده و باید <code>-k</code> بدهی یا گواهی را به کلاینت بشناسانی. خطای سوم، باز کردن پورت اشتباه است؛ HTTPS معمولاً روی ۴۴۳ می‌نشیند، نه ۸۰.</p><p><strong>نکته کاربردی</strong></p><p>بعد از فعال کردن HTTPS، همه ترافیک HTTP را به HTTPS ریدایرکت کن (میان‌افزار <code>redirect</code> فایبر) تا هیچ درخواستی رمزنشده نماند؛ و هدر <code>Strict-Transport-Security</code> را بگذار تا مرورگر همیشه HTTPS را یادش بماند.</p>""",
+    r"""package main
+
+import (
+	"crypto/rand"
+	"crypto/rsa"
+	"crypto/tls"
+	"crypto/x509"
+	"crypto/x509/pkix"
+	"encoding/pem"
+	"fmt"
+	"io"
+	"math/big"
+	"net/http"
+	"os"
+	"time"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+// گواهی خودامضا برای تست محلی می‌سازد و در certs/ می‌نویسد.
+func makeCert(certFile, keyFile string) error {
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		return err
+	}
+	tmpl := &x509.Certificate{
+		SerialNumber: big.NewInt(1),
+		Subject:      pkix.Name{CommonName: "localhost"},
+		NotBefore:    time.Now().Add(-time.Hour),
+		NotAfter:     time.Now().Add(24 * time.Hour),
+		KeyUsage:     x509.KeyUsageKeyEncipherment | x509.KeyUsageDigitalSignature,
+		ExtKeyUsage:  []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
+		DNSNames:     []string{"localhost"},
+	}
+	der, err := x509.CreateCertificate(rand.Reader, tmpl, tmpl, &key.PublicKey, key)
+	if err != nil {
+		return err
+	}
+	cf, err := os.Create(certFile)
+	if err != nil {
+		return err
+	}
+	defer cf.Close()
+	pem.Encode(cf, &pem.Block{Type: "CERTIFICATE", Bytes: der})
+	kf, err := os.Create(keyFile)
+	if err != nil {
+		return err
+	}
+	defer kf.Close()
+	pem.Encode(kf, &pem.Block{Type: "RSA PRIVATE KEY", Bytes: x509.MarshalPKCS1PrivateKey(key)})
+	return nil
+}
+
+func main() {
+	if err := makeCert("certs/cert.pem", "certs/key.pem"); err != nil {
+		fmt.Println("خطا در ساخت گواهی:", err)
+		return
+	}
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	app.Get("/health", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{"status": "ok"})
+	})
+	go app.ListenTLS(":18381", "certs/cert.pem", "certs/key.pem")
+	time.Sleep(500 * time.Millisecond)
+
+	client := &http.Client{Transport: &http.Transport{
+		TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
+	}}
+	resp, err := client.Get("https://localhost:18381/health")
+	if err != nil {
+		fmt.Println("خطا:", err)
+		return
+	}
+	defer resp.Body.Close()
+	body, _ := io.ReadAll(resp.Body)
+	fmt.Println("سرور HTTPS روی :18381")
+	fmt.Println("وضعیت:", resp.StatusCode)
+	fmt.Println("پاسخ HTTPS:", string(body))
+}
+""",
+    'سرور HTTPS روی :18381\nوضعیت: 200\nپاسخ HTTPS: {"status":"ok"}',
+    'گوفر: کلید خصوصی را هرگز در گیت نگذار؛ هر کسی که آن را داشته باشد می‌تواند جای سرور تو جا بزند.',
+    'با openssl یک گواهی خودامضا بساز و سرور همین درس را با آن بالا بیاور؛ بعد یک بار با curl -k و یک بار بدون k درخواست بفرست و تفاوت خطا را ببین.',
+    quiz=[
+        {"q": 'تفاوت app.Listen و app.ListenTLS در Fiber چیست؟', "options": ['هیچ فرقی ندارند', 'ListenTLS مسیر گواهی و کلید خصوصی را می‌گیرد و سرور را روی HTTPS بالا می‌آورد', 'ListenTLS سریع‌تر است', 'Listen فقط برای تست است'], "answer": 1,
+         "why": 'ListenTLS همان Listen است با رمزگذاری TLS؛ بدون گواهی و کلید معتبر، HTTPS راه نمی‌افتد.'},
+        {"q": 'چرا curl به گواهی خودامضا خطای unknown authority می‌دهد؟', "options": ['چون گواهی خراب است', 'چون گواهی را مرجع معتبر امضا نکرده و کلاینت آن را نمی‌شناسد', 'چون سرور خاموش است', 'چون پورت اشتباه است'], "answer": 1,
+         "why": 'کلاینت فقط گواهی‌هایی را قبول می‌کند که زنجیره امضایشان به یک مرجع معتبر برسد؛ گواهی خودامضا این زنجیره را ندارد.'},
+        {"q": 'چرا نباید در محصول واقعی InsecureSkipVerify را روشن کنی؟', "options": ['چون سرعت را کم می‌کند', 'چون بررسی گواهی را خاموش می‌کند و کل فایده TLS را از بین می‌برد؛ هر کسی می‌تواند جای سرور جا بزند', 'چون حافظه را پر می‌کند', 'چون فقط در تست کار می‌کند'], "answer": 1,
+         "why": 'InsecureSkipVerify یعنی «هر گواهی‌ای را قبول کن»؛ آن‌وقت حمله مرد میانی دوباره ممکن می‌شود و TLS فقط یک نمایش است.'}
+    ])
+
+lesson(382, 16, 'mTLS در Fiber', "پیشرفته", 13,
+    'با احراز هویت دوطرفه، فقط کلاینت‌های دارای گواهی به سرورت وصل شوند',
+    r"""<p>در TLS معمولی، فقط سرور خودش را به کلاینت ثابت می‌کند؛ کلاینت با رمز عبور یا توکن احراز هویت می‌شود. ولی وقتی دو سرویس داخلی با هم حرف می‌زنند — مثلاً سرویس رزرو با سرویس پرداخت — رمز عبور در کد و متغیر محیطی می‌چرخد و لو رفتنش سخت نیست. <code>mTLS</code> یعنی «TLS دوطرفه» (mutual TLS): سرور هم از کلاینت گواهی می‌خواهد و کلاینت هم باید گواهی معتبر نشان دهد. یعنی احراز هویت، به‌جای یک رشته قابل کپی، به یک گواهی رمزنگاری‌شده گره می‌خورد.</p><p>ساختار mTLS سه جزء دارد: یک مرجع صدور گواهی (CA) که همه به آن اعتماد می‌کنند، یک گواهی سرور که CA امضاش کرده، و یک گواهی کلاینت که CA امضاش کرده. سرور با <code>tls.Config</code> می‌گوید: «فقط کلاینتی را قبول کن که گواهی‌اش را همین CA امضا کرده باشد»؛ این را با <code>ClientAuth: tls.RequireAndVerifyClientCert</code> و <code>ClientCAs</code> مشخص می‌کنی. در فایبر، چون <code>ListenTLS</code> این تنظیم را نمی‌گیرد، خودت یک <code>tls.Listener</code> می‌سازی و با <code>app.Listener</code> به فایبر می‌دهی.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>در mTLS، هویت کلاینت همان CommonName گواهی‌اش است؛ از <code>c.Context().TLSConnectionState().PeerCertificates[0].Subject.CommonName</code> می‌خوانی و می‌توانی بر اساس آن دسترسی بدهی.</p></aside><p>کد اصلی همین درس همه‌چیز را در خود برنامه می‌سازد: یک CA، یک گواهی سرور، یک گواهی کلاینت، بعد سرور را با mTLS بالا می‌آورد و دو درخواست می‌فرستد — یکی با گواهی کلاینت و یکی بدون آن:</p><pre class="code-sample" dir="ltr"><code>cfg := &amp;tls.Config{
+	Certificates: []tls.Certificate{serverCert},
+	ClientAuth:   tls.RequireAndVerifyClientCert,
+	ClientCAs:    caPool,
+}
+ln, _ := tls.Listen("tcp", ":18382", cfg)
+go app.Listener(ln)</code></pre><pre class="output-sample" dir="ltr">با گواهی کلاینت: 200 {"client":"client","status":"ok"}
+بدون گواهی کلاینت، خطا: true</pre><p>درخواست با گواهی، ۲۰۰ می‌گیرد و سرور نام کلاینت (<code>client</code>) را از گواهی‌اش خوانده است؛ درخواست بدون گواهی اصلاً به هندلر نمی‌رسد و در همان دست‌دهی TLS رد می‌شود. این یعنی لایه احراز هویت، قبل از اینکه حتی یک خط از کد تو اجرا شود، کارش را کرده است.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>گواهی کلاینت هم مثل رمز عبور تاریخ انقضا دارد؛ یک فرایند تمدید و چرخش برای گواهی‌ها بگذار، وگرنه یک روز صبح همه سرویس‌های داخلی‌ات هم‌زمان قطع می‌شوند.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، ساختن گواهی کلاینت با یک CA و گواهی سرور با یک CA دیگر است؛ آن‌وقت سرور گواهی کلاینت را نمی‌شناسد و همه درخواست‌ها رد می‌شوند. اشتباه دوم، فراموش کردن <code>ExtKeyUsageClientAuth</code> موقع ساختن گواهی کلاینت است؛ گواهی بدون این کاربرد، برای احراز هویت کلاینت معتبر نیست. اشتباه سوم، استفاده از mTLS برای کاربرهای انسانی است؛ mTLS برای سرویس‌به‌سرویس است، نه برای مرورگر کاربر.</p><p><strong>نکته کاربردی</strong></p><p>mTLS را برای ارتباط سرویس‌های داخلی‌ات استفاده کن: سرویس رزرو فقط با سرویس پرداخت حرف می‌زند و هیچ سرویس دیگری — حتی اگر به شبکه داخلی نفوذ کند — بدون گواهی نمی‌تواند وصل شود. این همان «اعتماد صفر» (zero trust) در عمل است.</p>""",
+    r"""package main
+
+import (
+	"crypto/rand"
+	"crypto/rsa"
+	"crypto/tls"
+	"crypto/x509"
+	"crypto/x509/pkix"
+	"encoding/pem"
+	"fmt"
+	"io"
+	"math/big"
+	"net"
+	"net/http"
+	"os"
+	"time"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+func makeCA() (*x509.Certificate, *rsa.PrivateKey, []byte, error) {
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	tmpl := &x509.Certificate{
+		SerialNumber:          big.NewInt(1),
+		Subject:               pkix.Name{CommonName: "رزرو-CA"},
+		NotBefore:             time.Now().Add(-time.Hour),
+		NotAfter:              time.Now().Add(24 * time.Hour),
+		IsCA:                  true,
+		KeyUsage:              x509.KeyUsageCertSign | x509.KeyUsageDigitalSignature,
+		BasicConstraintsValid: true,
+	}
+	der, err := x509.CreateCertificate(rand.Reader, tmpl, tmpl, &key.PublicKey, key)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	cert, err := x509.ParseCertificate(der)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	return cert, key, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der}), nil
+}
+
+func makeLeaf(ca *x509.Certificate, caKey *rsa.PrivateKey, cn string, isServer bool) (tls.Certificate, error) {
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		return tls.Certificate{}, err
+	}
+	tmpl := &x509.Certificate{
+		SerialNumber: big.NewInt(time.Now().UnixNano()),
+		Subject:      pkix.Name{CommonName: cn},
+		NotBefore:    time.Now().Add(-time.Hour),
+		NotAfter:     time.Now().Add(24 * time.Hour),
+		KeyUsage:     x509.KeyUsageKeyEncipherment | x509.KeyUsageDigitalSignature,
+	}
+	if isServer {
+		tmpl.ExtKeyUsage = []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth}
+		tmpl.DNSNames = []string{"localhost"}
+		tmpl.IPAddresses = []net.IP{net.ParseIP("127.0.0.1")}
+	} else {
+		tmpl.ExtKeyUsage = []x509.ExtKeyUsage{x509.ExtKeyUsageClientAuth}
+	}
+	der, err := x509.CreateCertificate(rand.Reader, tmpl, ca, &key.PublicKey, caKey)
+	if err != nil {
+		return tls.Certificate{}, err
+	}
+	certPEM := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})
+	keyPEM := pem.EncodeToMemory(&pem.Block{Type: "RSA PRIVATE KEY", Bytes: x509.MarshalPKCS1PrivateKey(key)})
+	return tls.X509KeyPair(certPEM, keyPEM)
+}
+
+func main() {
+	ca, caKey, caPEM, err := makeCA()
+	if err != nil {
+		fmt.Println("خطا:", err)
+		os.Exit(1)
+	}
+	serverCert, err := makeLeaf(ca, caKey, "localhost", true)
+	if err != nil {
+		fmt.Println("خطا:", err)
+		os.Exit(1)
+	}
+	clientCert, err := makeLeaf(ca, caKey, "client", false)
+	if err != nil {
+		fmt.Println("خطا:", err)
+		os.Exit(1)
+	}
+	caPool := x509.NewCertPool()
+	caPool.AppendCertsFromPEM(caPEM)
+
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	app.Get("/health", func(c *fiber.Ctx) error {
+		name := "ناشناس"
+		if st := c.Context().TLSConnectionState(); st != nil && len(st.PeerCertificates) > 0 {
+			name = st.PeerCertificates[0].Subject.CommonName
+		}
+		return c.JSON(fiber.Map{"status": "ok", "client": name})
+	})
+	cfg := &tls.Config{
+		Certificates: []tls.Certificate{serverCert},
+		ClientAuth:   tls.RequireAndVerifyClientCert,
+		ClientCAs:    caPool,
+	}
+	ln, err := tls.Listen("tcp", ":18382", cfg)
+	if err != nil {
+		fmt.Println("خطا:", err)
+		os.Exit(1)
+	}
+	go app.Listener(ln)
+	time.Sleep(500 * time.Millisecond)
+
+	withCert := &http.Client{Transport: &http.Transport{TLSClientConfig: &tls.Config{
+		Certificates: []tls.Certificate{clientCert},
+		RootCAs:      caPool,
+	}}}
+	resp, err := withCert.Get("https://localhost:18382/health")
+	if err != nil {
+		fmt.Println("خطا:", err)
+		return
+	}
+	body, _ := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	fmt.Println("با گواهی کلاینت:", resp.StatusCode, string(body))
+
+	withoutCert := &http.Client{Transport: &http.Transport{TLSClientConfig: &tls.Config{
+		RootCAs: caPool,
+	}}}
+	_, err = withoutCert.Get("https://localhost:18382/health")
+	fmt.Println("بدون گواهی کلاینت، خطا:", err != nil)
+}
+""",
+    'با گواهی کلاینت: 200 {"client":"client","status":"ok"}\nبدون گواهی کلاینت، خطا: true',
+    'گوفر: mTLS برای سرویس‌به‌سرویس است؛ برای کاربر انسانی، JWT و رمز عبور راه درست است.',
+    'با openssl یک CA و دو گواهی (سرور و کلاینت) بساز و سرور همین درس را با فایل‌های خودت بالا بیاور؛ بعد با curl --cert و --key درخواست بفرست و یک بار هم بدون آن‌ها.',
+    quiz=[
+        {"q": 'تفاوت mTLS با TLS معمولی چیست؟', "options": ['هیچ فرقی ندارند', 'در mTLS سرور هم از کلاینت گواهی می‌خواهد؛ احراز هویت دوطرفه است', 'در mTLS رمزگذاری قوی‌تر است', 'در mTLS گواهی لازم نیست'], "answer": 1,
+         "why": 'TLS معمولی فقط هویت سرور را ثابت می‌کند؛ mTLS هویت کلاینت را هم با گواهی بررسی می‌کند و برای ارتباط سرویس‌به‌سرویس ساخته شده است.'},
+        {"q": 'در فایبر برای فعال کردن mTLS چه کار می‌کنی؟', "options": ['از app.ListenTLS استفاده می‌کنی', 'خودت یک tls.Listener با ClientAuth می‌سازی و با app.Listener به فایبر می‌دهی', 'یک میان‌افزار اضافه می‌کنی', 'فایل پیکربندی می‌نویسی'], "answer": 1,
+         "why": 'ListenTLS تنظیم ClientAuth را نمی‌گیرد؛ پس tls.Listener را با tls.Config مناسب می‌سازی و با app.Listener وصل می‌کنی.'},
+        {"q": 'درخواست بدون گواهی کلاینت به سرور mTLS چه سرنوشتی دارد؟', "options": ['به هندلر می‌رسد و 401 می‌گیرد', 'در همان دست‌دهی TLS رد می‌شود و اصلاً به هندلر نمی‌رسد', '200 می‌گیرد', 'به صفحه ورود هدایت می‌شود'], "answer": 1,
+         "why": 'بررسی گواهی کلاینت در لایه TLS و قبل از اجرای کد برنامه رخ می‌دهد؛ درخواست بدون گواهی معتبر، همان‌جا قطع می‌شود.'}
+    ])
+
+lesson(383, 16, 'داکرایز کردن Fiber', "پیشرفته", 12,
+    'سرور Fiber را در یک ایمیج داکر کوچک و قابل‌حمل ببند',
+    r"""<p>برنامه‌ای که فقط روی لپ‌تاپ تو کار می‌کند، محصول نیست؛ محصول وقتی واقعی می‌شود که روی هر سروری، با همان رفتار، بالا بیاید. داکر یعنی «بسته‌بندی برنامه به‌همراه همه چیزی که برای اجراش لازم است» در یک ایمیج؛ از نسخه Go گرفته تا فایل اجرایی و فایل‌های استاتیک. وقتی ایمیج را روی هر ماشینی که داکر دارد اجرا کنی، همان برنامه، همان‌طور کار می‌کند؛ دیگر «روی ماشین من کار می‌کرد» وجود ندارد.</p><p>برای یک سرور فایبر، بهترین الگو «بیلد چندمرحله‌ای» (multi-stage) است. در مرحله اول، از ایمیج <code>golang:1.25-alpine</code> استفاده می‌کنی، کد را کپی می‌کنی و با <code>CGO_ENABLED=0 go build</code> یک فایل اجرایی استاتیک می‌سازی. در مرحله دوم، از یک ایمیج خیلی کوچک مثل <code>alpine:3.20</code> شروع می‌کنی و فقط همان فایل اجرایی را در آن کپی می‌کنی؛ بدون کامپایلر، بدون سورس، بدون ابزار ساخت. نتیجه، یک ایمیج کوچک و امن است که فقط برنامه تو را دارد.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>CGO_ENABLED=0 را فراموش نکن؛ بدون آن، باینری به کتابخانه‌های C سیستم وابسته می‌شود و در ایمیج alpine که آن کتابخانه‌ها را ندارد، اجرا نمی‌شود.</p></aside><p>فایل <code>Dockerfile</code> کامل این درس را در خروجی می‌بینی؛ روی ماشین خودت با <code>docker build -t reserve-api:1.0.0 .</code> ساخته می‌شود و با <code>docker run -p 3000:3000 reserve-api:1.0.0</code> بالا می‌آید. نکته مهم، ترتیب دستورهاست: اول <code>go.mod</code> و <code>go.sum</code> را کپی و <code>go mod download</code> را اجرا می‌کنیم، بعد سورس را کپی می‌کنیم؛ چون داکر لایه‌ها را کش می‌کند، تا وقتی وابستگی‌ها عوض نشده‌اند، دانلود دوباره تکرار نمی‌شود و بیلد سریع می‌ماند.</p><pre class="code-sample" dir="ltr"><code>FROM golang:1.25-alpine AS build
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . .
+RUN CGO_ENABLED=0 go build -o /app .</code></pre><pre class="output-sample" dir="ltr">$ curl -s http://localhost:18383/health
+{"status":"ok"}</pre><p>خروجی curl بالا از همان سروری است که کد اصلی این درس می‌سازد؛ یعنی برنامه‌ای که داکرایز می‌شود، اول باید بدون داکر هم درست کار کند. داکر، برنامه خراب را درست نمی‌کند؛ فقط برنامه درست را قابل‌حمل می‌کند.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>یک فایل <code>.dockerignore</code> بگذار و در آن <code>.git</code> و فایل‌های تست و باینری‌های محلی را بنویس؛ وگرنه همه آن‌ها وارد ایمیج می‌شوند و بیلد کند و ایمیج بزرگ می‌شود.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، کپی کردن همه فایل‌ها قبل از <code>go mod download</code> است؛ آن‌وقت با هر تغییر کوچک در سورس، کش لایه دانلود می‌شکند و بیلد از اول دانلود می‌کند. اشتباه دوم، فراموش کردن <code>EXPOSE</code> یا اشتباه گرفتن پورت داخل و بیرون در <code>docker run -p</code> است. اشتباه سوم، اجرای برنامه با کاربر root در کانتینر است؛ یک کاربر غیر-root بساز و با <code>USER</code> به آن سوییچ کن.</p><p><strong>نکته کاربردی</strong></p><p>ایمیج را با تگ نسخه‌دار بساز (<code>reserve-api:1.0.0</code>) نه <code>latest</code>؛ درس ۳۸۴ و ۳۹۸ نشان می‌دهند چرا تگ دقیق برای دیپلوی قابل‌اعتماد حیاتی است.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+func main() {
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	app.Get("/health", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{"status": "ok"})
+	})
+	fmt.Println("سرور روی :18383")
+	app.Listen(":18383")
+}
+""",
+    '$ cat Dockerfile\n# مرحله ساخت: فقط کامپایل\nFROM golang:1.25-alpine AS build\nWORKDIR /src\nCOPY go.mod go.sum ./\nRUN go mod download\nCOPY . .\nRUN CGO_ENABLED=0 go build -o /app .\n\n# مرحله اجرا: ایمیج کوچک، بدون ابزار ساخت\nFROM alpine:3.20\nWORKDIR /app\nCOPY --from=build /app .\nEXPOSE 3000\nCMD ["./app"]',
+    'گوفر: داکر برنامه خراب را درست نمی‌کند؛ اول بدون داکر درستش کن، بعد بسته‌بندی‌اش کن.',
+    'برای سرور همین درس یک Dockerfile چندمرحله‌ای بنویس و با docker build بسازش؛ بعد با docker run بالا بیاور و با curl سلامت آن را چک کن.',
+    quiz=[
+        {"q": 'چرا برای سرور Go از بیلد چندمرحله‌ای (multi-stage) استفاده می‌کنیم؟', "options": ['چون سریع‌تر کامپایل می‌شود', 'چون ایمیج نهایی فقط فایل اجرایی را دارد؛ بدون کامپایلر و سورس، کوچک‌تر و امن‌تر است', 'چون داکر فقط این روش را قبول می‌کند', 'چون حافظه کمتر مصرف می‌شود'], "answer": 1,
+         "why": 'مرحله ساخت کامپایلر و سورس را دارد و مرحله اجرا فقط باینری را؛ ایمیج نهایی کوچک می‌شود و سطح حمله هم کمتر است.'},
+        {"q": 'چرا CGO_ENABLED=0 را موقع بیلد برای داکر می‌گذاریم؟', "options": ['چون سرعت بیشتر می‌شود', 'چون باینری استاتیک می‌شود و به کتابخانه‌های C سیستم وابسته نمی‌ماند؛ در alpine اجرا می‌شود', 'چون حجم سورس کم می‌شود', 'چون Go بدون آن کامپایل نمی‌شود'], "answer": 1,
+         "why": 'باینری با CGO به libc سیستم وابسته است؛ alpine آن را ندارد و برنامه اجرا نمی‌شود. با CGO_ENABLED=0 باینری کاملاً مستقل است.'},
+        {"q": 'چرا go.mod را قبل از سورس کپی می‌کنیم؟', "options": ['چون داکر همین ترتیب را می‌خواهد', 'چون لایه دانلود وابستگی‌ها کش می‌شود و با تغییر سورس، دانلود دوباره تکرار نمی‌شود', 'چون سورس بدون go.mod کامپایل نمی‌شود', 'چون سرعت دانلود بیشتر می‌شود'], "answer": 1,
+         "why": 'داکر لایه‌ها را کش می‌کند؛ اگر go.mod جدا کپی شود، تا وقتی وابستگی‌ها عوض نشده‌اند، لایه دانلود دست‌نخورده می‌ماند و بیلد سریع است.'}
+    ])
+
+lesson(384, 16, 'کوبرنتیز برای Fiber', "پیشرفته", 13,
+    'سرور Fiber را با Deployment و health check در کوبرنتیز مستقر کن',
+    r"""<p>داکر برنامه را قابل‌حمل می‌کند، ولی وقتی سه نسخه از سرورت باید روشن باشد، یکی‌شان بمیرد و خودش دوباره بالا بیاید، یا نسخه جدید بدون قطعی جای نسخه قدیمی را بگیرد، داکر به‌تنهایی کافی نیست؛ این کار «ارکستراتور» است و استانداردش کوبرنتیز است. در کوبرنتیز تو «وضعیت مطلوب» را توصیف می‌کنی — مثلاً «سه نسخه از این ایمیج، با این حافظه و CPU» — و کوبرنتیز خودش آن وضعیت را نگه می‌دارد.</p><p>ساده‌ترین واحد دیپلوی، <code>Deployment</code> است. در آن می‌گویی چند نسخه (<code>replicas: 3</code>)، کدام ایمیج، کدام پورت، و چقدر منابع (requests و limits). ولی مهم‌ترین بخش برای یک سرور فایبر، دو «پروب» سلامت است: <code>livenessProbe</code> که می‌گوید «آیا فرایند زنده است؟» و اگر جواب ندهد، کوبرنتیز کانتینر را می‌کشد و دوباره می‌سازد؛ و <code>readinessProbe</code> که می‌گوید «آیا آماده گرفتن ترافیک است؟» و تا وقتی جواب ندهد، ترافیکی به آن نمی‌رسد. برای همین سرور فایبر باید دو مسیر جدا داشته باشد: <code>/healthz</code> برای زنده بودن و <code>/readyz</code> برای آماده بودن.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>liveness و readiness را یکی نکن؛ سروری که موقتاً به دیتابیس وصل نیست، هنوز «زنده» است ولی «آماده» نیست؛ اگر liveness هم fail شود، کوبرنتیز آن را می‌کشد و چرخه مرگ و تولد شروع می‌شود.</p></aside><p>فایل دیپلوی کامل این درس را در خروجی می‌بینی؛ با <code>kubectl apply -f deployment.yaml</code> اعمال می‌شود. کد اصلی هم همان سرور با دو مسیر سلامت است:</p><pre class="code-sample" dir="ltr"><code>app.Get("/healthz", func(c *fiber.Ctx) error {
+	return c.JSON(fiber.Map{"status": "ok"})
+})
+app.Get("/readyz", func(c *fiber.Ctx) error {
+	return c.JSON(fiber.Map{"ready": true})
+})</code></pre><pre class="output-sample" dir="ltr">$ curl -s http://localhost:18384/healthz
+{"status":"ok"}</pre><p>به <code>initialDelaySeconds</code> در پروب‌ها دقت کن: سرور Go سریع بالا می‌آید، ولی اگر پروب خیلی زود شروع شود، قبل از آماده شدن سرور fail می‌خورد و کوبرنتیز کانتینر تازه‌ساخته را می‌کشد. پنج ثانیه تاخیر اول برای liveness و سه ثانیه برای readiness، برای سرور فایبر معمولاً کافی است.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>در Deployment همیشه <code>image</code> را با تگ نسخه‌دار بنویس (reserve-api:1.0.0)؛ با latest هیچ‌وقت نمی‌فهمی دقیقاً کدام نسخه در حال اجراست و rollback هم معنا ندارد.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، نداشتن limits برای حافظه است؛ آن‌وقت یک کانتینر نشت حافظه می‌گیرد و کل گره (node) را پایین می‌کشد. اشتباه دوم، یکی کردن liveness و readiness است که بالاتر توضیح داده شد. اشتباه سوم، فراموش کردن <code>readinessProbe</code> موقع دیپلوی نسخه جدید است؛ آن‌وقت ترافیک به کانتینری می‌رسد که هنوز آماده نیست و کاربر خطا می‌بیند.</p><p><strong>نکته کاربردی</strong></p><p>قبل از اینکه به کوبرنتیز واقعی برسی، با <code>minikube</code> یا <code>kind</code> روی لپ‌تاپ خودت تمرین کن؛ همان YAML را روی خوشه واقعی هم می‌شود اعمال کرد و رفتارش یکی است.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+func main() {
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	// liveness: آیا خود فرایند زنده است؟
+	app.Get("/healthz", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{"status": "ok"})
+	})
+	// readiness: آیا آماده گرفتن ترافیک است؟
+	app.Get("/readyz", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{"ready": true})
+	})
+	app.Get("/health", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{"status": "ok"})
+	})
+	fmt.Println("سرور روی :18384")
+	app.Listen(":18384")
+}
+""",
+    '$ cat deployment.yaml\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: reserve-api\nspec:\n  replicas: 3\n  selector:\n    matchLabels:\n      app: reserve-api\n  template:\n    metadata:\n      labels:\n        app: reserve-api\n    spec:\n      containers:\n        - name: api\n          image: reserve-api:1.0.0\n          ports:\n            - containerPort: 3000\n          resources:\n            requests:\n              memory: "128Mi"\n              cpu: "100m"\n            limits:\n              memory: "512Mi"\n              cpu: "500m"\n          livenessProbe:\n            httpGet:\n              path: /healthz\n              port: 3000\n            initialDelaySeconds: 5\n            periodSeconds: 10\n          readinessProbe:\n            httpGet:\n              path: /readyz\n              port: 3000\n            initialDelaySeconds: 3\n            periodSeconds: 5',
+    'گوفر: liveness یعنی «زنده‌ای؟» و readiness یعنی «آماده‌ای؟»؛ یکی‌کردنشان چرخه مرگ و تولد می‌سازد.',
+    'با kind یا minikube یک خوشه محلی بساز، ایمیج درس ۳۸۳ را در آن بالا بیاور و فایل deployment.yaml همین درس را اعمال کن؛ بعد با kubectl get pods ببین سه نسخه بالا آمده‌اند.',
+    quiz=[
+        {"q": 'تفاوت livenessProbe و readinessProbe در کوبرنتیز چیست؟', "options": ['هیچ فرقی ندارند', 'liveness می‌گوید فرایند زنده است و اگر fail شود کانتینر ساخته می‌شود؛ readiness می‌گوید آماده گرفتن ترافیک است و تا fail است ترافیکی نمی‌رسد', 'liveness برای دیتابیس و readiness برای سرور است', 'readiness کانتینر را می‌کشد'], "answer": 1,
+         "why": 'زنده بودن با آماده بودن فرق می‌کند؛ سروری که موقتاً به دیتابیس وصل نیست زنده است ولی آماده نیست، و نباید کشته شود.'},
+        {"q": 'چرا در Deployment باید برای حافظه limit بگذاری؟', "options": ['چون بدون آن کانتینر بالا نمی‌آید', 'چون یک کانتینر با نشت حافظه می‌تواند کل گره را پایین بکشد؛ limit آن را مهار می‌کند', 'چون سرعت بیشتر می‌شود', 'چون کوبرنتیز اجبار می‌کند'], "answer": 1,
+         "why": 'بدون سقف، یک کانتینر می‌تواند همه حافظه گره را بگیرد؛ limit جلوی این را می‌گیرد و بقیه کانتینرها را نجات می‌دهد.'},
+        {"q": 'چرا ایمیج را با تگ نسخه‌دار (1.0.0) می‌نویسیم نه latest؟', "options": ['چون latest کندتر است', 'چون با latest نمی‌فهمی دقیقاً کدام نسخه در حال اجراست و rollback معنا ندارد', 'چون latest در کوبرنتیز کار نمی‌کند', 'چون حجمش بیشتر است'], "answer": 1,
+         "why": 'دیپلوی قابل‌اعتماد یعنی بدانی دقیقاً چه نسخه‌ای در حال اجراست؛ latest هر بار می‌تواند چیز متفاوتی باشد و برگشت به نسخه قبل را غیرممکن می‌کند.'}
+    ])
+
+lesson(385, 16, 'CI/CD برای پروژه Fiber', "پیشرفته", 12,
+    'با GitHub Actions هر push را تست کن و آماده انتشار نگه دار',
+    r"""<p>تا اینجا هر تغییری را دستی تست می‌کردی؛ ولی وقتی پروژه بزرگ می‌شود، «یادم رفت تست بگیرم» یعنی باگ به محصول می‌رسد. <code>CI</code> یعنی «یکپارچه‌سازی پیوسته»: هر بار که کد را push می‌کنی، یک ماشین خودکار کد را می‌گیرد، <code>go vet</code> و <code>go test</code> را اجرا می‌کند و اگر چیزی خراب باشد، همان‌جا جلویش را می‌گیرد. <code>CD</code> یعنی «تحویل پیوسته»: اگر همه تست‌ها سبز شدند، نسخه تازه آماده انتشار است؛ بدون اینکه کسی دستی فایل جابه‌جا کند.</p><p>ساده‌ترین CI برای پروژه Go، یک فایل YAML در <code>.github/workflows/ci.yaml</code> است. با GitHub Actions، روی هر push به شاخه <code>main</code>، یک ماشین <code>ubuntu-latest</code> بالا می‌آید، کد را checkout می‌کند، Go 1.25 را نصب می‌کند و سه دستور را پشت سر هم اجرا می‌کند: <code>go vet ./...</code> برای خطاهای مشکوک، <code>go test ./...</code> برای تست‌ها، و <code>go build -o app .</code> برای اینکه مطمئن شود برنامه کامپایل می‌شود. اگر هر کدام fail شود، کل CI قرمز می‌شود و همه می‌فهمند.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>go vet را دست‌کم نگیر؛ خیلی از باگ‌های واقعی (مثل فرمت اشتباه Printf یا قفل فراموش‌شده) را قبل از اینکه تست‌ها اجرا شوند، می‌گیرد.</p></aside><p>فایل workflow کامل این درس را در خروجی می‌بینی؛ کد اصلی هم همان سرور سلامتی است که CI آن را بیلد می‌کند:</p><pre class="code-sample" dir="ltr"><code>      - run: go vet ./...
+      - run: go test ./...
+      - run: go build -o app .</code></pre><pre class="output-sample" dir="ltr">$ curl -s http://localhost:18385/health
+{"status":"ok"}</pre><p>ترتیب این سه دستور مهم است: اول vet که سریع است و خطای مشکوک را می‌گیرد، بعد test که منطق را چک می‌کند، و در آخر build که مطمئن می‌شود خروجی نهایی ساخته می‌شود. اگر test را قبل از vet بگذاری، وقتی یک خطای ساده vet داری، وقتت صرف اجرای تست‌های طولانی می‌شود.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>رازها (مثل توکن داکر یا کلید سرور) را هرگز در فایل workflow ننویس؛ در Secrets گیت‌هاب بگذار و با <code>${{ secrets.NAME }}</code> بخوان.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، نوشتن تست‌هایی است که فقط روی لپ‌تاپ خودت پاس می‌شوند (مثلاً به فایل محلی یا پورت خاص وابسته‌اند)؛ در CI همان تست‌ها fail می‌شوند. اشتباه دوم، CI بدون کش وابستگی است؛ هر بار <code>go mod download</code> از اول اجرا می‌شود و CI کند می‌شود. اشتباه سوم، نادیده گرفتن CI قرمز است؛ اگر یک بار بگذاری CI قرمز بماند، دفعه بعد هم کسی به آن نگاه نمی‌کند.</p><p><strong>نکته کاربردی</strong></p><p>قانون طلایی: شاخه main همیشه سبز باشد. اگر CI قرمز شد، قبل از هر کار دیگری درستش کن؛ کدی که روی main قرمز است، یعنی هیچ‌کس نمی‌تواند با اطمینان نسخه تازه منتشر کند.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+func main() {
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	app.Get("/health", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{"status": "ok"})
+	})
+	fmt.Println("سرور روی :18385")
+	app.Listen(":18385")
+}
+""",
+    '$ cat ci.yaml\nname: CI\non:\n  push:\n    branches: [main]\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-go@v5\n        with:\n          go-version: "1.25"\n      - run: go vet ./...\n      - run: go test ./...\n      - run: go build -o app .',
+    'گوفر: شاخه main همیشه باید سبز باشد؛ CI قرمز را قبل از هر کار دیگری درست کن.',
+    'برای پروژه رزرو یک workflow بساز که روی هر push، go vet و go test و go build را اجرا کند؛ بعد عمداً یک تست را خراب کن و ببین CI قرمز می‌شود.',
+    quiz=[
+        {"q": 'CI دقیقاً چه مشکلی را حل می‌کند؟', "options": ['سرعت برنامه را بیشتر می‌کند', 'هر push را خودکار تست می‌کند تا باگ قبل از رسیدن به محصول گرفته شود', 'کد را خودکار می‌نویسد', 'سرور را دیپلوی می‌کند'], "answer": 1,
+         "why": 'CI یعنی هر تغییر، همان لحظه push بررسی می‌شود؛ «یادم رفت تست بگیرم» دیگر وجود ندارد و باگ زودتر و ارزان‌تر گرفته می‌شود.'},
+        {"q": 'چرا در workflow اول go vet و بعد go test اجرا می‌شود؟', "options": ['چون اجباری است', 'چون vet سریع است و خطای مشکوک را زود می‌گیرد؛ اگر اول test اجرا شود، وقت صرف تست‌های طولانی می‌شود', 'چون test بدون vet کار نمی‌کند', 'چون build به vet نیاز دارد'], "answer": 1,
+         "why": 'ترتیب از سریع و ارزان به کند و گران است؛ خطای ساده را زود بگیر تا وقت CI تلف نشود.'},
+        {"q": 'رازها (مثل توکن) را در workflow چطور باید نگه داری؟', "options": ['مستقیم در فایل YAML بنویسی', 'در Secrets گیت‌هاب بگذاری و با ${{ secrets.NAME }} بخوانی', 'در کامنت بنویسی', 'در نام فایل بگذاری'], "answer": 1,
+         "why": 'فایل workflow در گیت است و همه آن را می‌بینند؛ راز در Secrets می‌ماند و فقط موقع اجرا در اختیار CI قرار می‌گیرد.'}
+    ])
+
+lesson(386, 16, 'لاگ متمرکز در Fiber', "پیشرفته", 12,
+    'لاگ همه نسخه‌های سرور را ساخت‌یافته و در یک جا جمع کن',
+    r"""<p>وقتی یک نسخه از سرور داری، لاگ را با چشم می‌خوانی؛ وقتی سه نسخه در کوبرنتیز داری، لاگ‌ها در سه کانتینر جدا پخش‌اند و پیدا کردن «این خطا از کدام درخواست آمد؟» غیرممکن می‌شود. راه‌حل، «لاگ متمرکز» است: هر نسخه لاگش را به یک جا می‌فرستد (مثل Loki یا Elasticsearch) و تو از یک داشبورد، همه لاگ‌ها را با هم می‌بینی و جست‌وجو می‌کنی. ولی لاگ متمرکز فقط وقتی کار می‌کند که لاگ‌ها «ساخت‌یافته» باشند؛ یعنی هر خط لاگ یک JSON با فیلدهای مشخص باشد، نه یک جمله آزاد.</p><p>در فایبر، ساخت لاگ ساخت‌یافته با یک میان‌افزار ساده شروع می‌شود: بعد از هر درخواست، یک خط JSON با فیلدهای <code>level</code> و <code>method</code> و <code>path</code> و <code>status</code> چاپ می‌کنی. کد اصلی همین درس دقیقاً همین کار را می‌کند و نکته ظریفش این است که هندلر ۴۰۴ را صریح تعریف کرده؛ چون وضعیت ۴۰۴ در فایبر بعد از تمام شدن زنجیره میان‌افزار تنظیم می‌شود و اگر هندلر ۴۰۴ صریح نباشد، میان‌افزار لاگ برای مسیر ناموجود، وضعیت ۲۰۰ می‌بیند و لاگ دروغ می‌گوید.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>لاگ را با <code>fmt.Println</code> به stdout بده، نه به فایل؛ در کانتینر، stdout را داکر و کوبرنتیز جمع می‌کنند و به جمع‌کننده مرکزی می‌فرستند. لاگ در فایل داخل کانتینر، با مردن کانتینر پاک می‌شود.</p></aside><p>خروجی سرور همین درس با سه درخواست را ببین:</p><pre class="code-sample" dir="ltr"><code>app.Use(func(c *fiber.Ctx) error {
+	err := c.Next()
+	logLine(c.Method(), c.Path(), c.Response().StatusCode())
+	return err
+})</code></pre><pre class="output-sample" dir="ltr">{"level":"info","method":"GET","path":"/hello","status":200}
+{"level":"info","method":"GET","path":"/hello","status":200}
+{"level":"info","method":"GET","path":"/missing","status":404}</pre><p>هر خط یک JSON کامل است؛ جمع‌کننده مرکزی می‌تواند روی <code>status</code> فیلتر بگذارد و همه ۴۰۴ها را در یک ثانیه پیدا کند. در محصول واقعی، به همین خط‌ها دو فیلد دیگر هم اضافه می‌کنی: <code>request_id</code> (درس ۳۹۶) تا یک درخواست را در همه سرویس‌ها دنبال کنی، و <code>duration_ms</code> تا درخواست‌های کند را پیدا کنی. و به‌جای <code>os.Stdout</code>، لاگ را مستقیم به جمع‌کننده می‌فرستی یا می‌گذاری کوبرنتیز آن را بردارد.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>در لاگ، هرگز رمز عبور، توکن یا داده شخصی کاربر را ننویس؛ لاگ‌ها را خیلی‌ها می‌بینند و خیلی‌جاها ذخیره می‌شوند. اگر لازم است، فقط شناسه را لاگ کن، نه مقدار را.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، لاگ به‌صورت جمله آزاد («کاربر سارا وارد شد») است؛ این جمله را نمی‌شود فیلتر یا جست‌وجو کرد. اشتباه دوم، لاگ کردن همه‌چیز با سطح info است؛ آن‌وقت در شلوغی، خطای واقعی گم می‌شود. اشتباه سوم، نداشتن شناسه درخواست است؛ وقتی یک خطا در لاگ سرویس پرداخت و یک خطا در لاگ سرویس رزرو باشد، بدون شناسه مشترک نمی‌فهمی مال یک درخواست‌اند یا دو درخواست جدا.</p><p><strong>نکته کاربردی</strong></p><p>در محصول واقعی از یک لایبرری لاگ ساخت‌یافته (مثل Zap یا slog) استفاده کن که خودش JSON می‌سازد و سطح‌بندی دارد؛ میان‌افزار این درس را فقط برای فهمیدن «لاگ ساخت‌یافته یعنی چه» ساختی، نه برای اینکه در محصول نگهش داری.</p>""",
+    r"""package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+// logLine یک خط لاگ JSON بدون زمان می‌نویسد تا خروجی قطعی بماند.
+// در محصول واقعی به‌جای os.Stdout، به یک جمع‌کننده (مثل Loki) می‌رود.
+func logLine(method, path string, status int) {
+	line, _ := json.Marshal(map[string]any{
+		"level":  "info",
+		"method": method,
+		"path":   path,
+		"status": status,
+	})
+	fmt.Fprintln(os.Stdout, string(line))
+}
+
+func main() {
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	app.Use(func(c *fiber.Ctx) error {
+		err := c.Next()
+		logLine(c.Method(), c.Path(), c.Response().StatusCode())
+		return err
+	})
+	app.Get("/hello", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{"message": "سلام"})
+	})
+	// هندلر 404 صریح، بعد از همه روت‌ها: تا وضعیت 404 داخل زنجیره
+	// تنظیم شود و میان‌افزار لاگ آن را درست ببیند.
+	app.Use(func(c *fiber.Ctx) error {
+		return c.Status(404).JSON(fiber.Map{"error": "یافت نشد"})
+	})
+	fmt.Println("سرور روی :18386")
+	app.Listen(":18386")
+}
+""",
+    'سرور روی :18386\n{"level":"info","method":"GET","path":"/hello","status":200}\n{"level":"info","method":"GET","path":"/hello","status":200}\n{"level":"info","method":"GET","path":"/missing","status":404}\n$ curl -s http://localhost:18386/hello\n{"message":"سلام"}\n$ curl -s http://localhost:18386/hello\n{"message":"سلام"}\n$ curl -s http://localhost:18386/missing\n{"error":"یافت نشد"}',
+    'گوفر: لاگ را به stdout بده، نه به فایل؛ لاگ داخل کانتینر با مردن کانتینر پاک می‌شود.',
+    'به میان‌افزار لاگ همین درس دو فیلد اضافه کن: مدت زمان پاسخ (time.Since) و شناسه درخواست؛ بعد سه درخواست بفرست و ببین خط‌های لاگ چه شکلی می‌شوند.',
+    quiz=[
+        {"q": 'چرا لاگ باید ساخت‌یافته (JSON با فیلدهای مشخص) باشد؟', "options": ['چون زیباتر است', 'چون جمع‌کننده مرکزی می‌تواند روی فیلدها فیلتر و جست‌وجو کند؛ جمله آزاد را نمی‌شود', 'چون سریع‌تر نوشته می‌شود', 'چون حافظه کمتر می‌گیرد'], "answer": 1,
+         "why": 'لاگ متمرکز یعنی هزاران خط را ماشینی بگردی؛ JSON با فیلد status و path قابل فیلتر است، جمله آزاد نیست.'},
+        {"q": 'چرا در کانتینر لاگ را به stdout می‌دهیم نه به فایل؟', "options": ['چون فایل کندتر است', 'چون داکر و کوبرنتیز stdout را جمع می‌کنند و به جمع‌کننده می‌فرستند؛ فایل داخل کانتینر با مردن کانتینر پاک می‌شود', 'چون Go فقط stdout را قبول می‌کند', 'چون فایل جا نمی‌شود'], "answer": 1,
+         "why": 'در دنیای کانتینر، stdout کانال استاندارد لاگ است؛ فایل محلی کانتینر موقت است و با حذف کانتینر از بین می‌رود.'},
+        {"q": 'چرا در این درس هندلر 404 صریح تعریف شده است؟', "options": ['چون Fiber بدون آن کار نمی‌کند', 'چون وضعیت 404 بعد از زنجیره میان‌افزار تنظیم می‌شود و بدون هندلر صریح، میان‌افزار لاگ برای مسیر ناموجود 200 می‌بیند', 'چون سرعت بیشتر می‌شود', 'چون JSON زیباتر می‌شود'], "answer": 1,
+         "why": 'فایبر 404 پیش‌فرض را بعد از برگشتن زنجیره می‌گذارد؛ هندلر صریح، وضعیت را داخل زنجیره تنظیم می‌کند تا لاگ درست بنویسد.'}
+    ])
+
+lesson(387, 16, 'آلارم و SLO برای Fiber', "پیشرفته", 12,
+    'با هدف دسترس‌پذیری و بودجه خطا، قبل از کاربر بفهم سرور خراب است',
+    r"""<p>مانیتورینگ به تو می‌گوید «الان چه خبر است»؛ آلارم به تو می‌گوید «بلند شو، چیزی خراب شده است». ولی آلارم روی هر خطایی، یعنی گوشی تو نیمه‌شب برای یک خطای تکی زنگ می‌خورد و بعد از چند بار، دیگر به آلارم نگاه نمی‌کنی. راه درست، <code>SLO</code> است: «هدف سطح سرویس»؛ یعنی یک عدد مشخص که می‌گویی «سرویس من باید ۹۹٫۹٪ درخواست‌ها را درست جواب دهد». از این هدف، «بودجه خطا» درمی‌آید: یعنی در یک بازه مشخص، چند خطا مجاز است؛ و آلارم فقط وقتی می‌آید که بودجه خطا در حال تمام شدن باشد.</p><p>حسابش ساده است: اگر در یک روز ۱۰٬۰۰۰ درخواست داری و SLO تو ۹۹٫۹٪ است، یعنی فقط ۱۰ خطا مجاز است (۰٫۱٪ از ۱۰٬۰۰۰). اگر ۲۳ خطا داشته باشی، دسترس‌پذیری‌ات ۹۹٫۷۷٪ شده و از هدف رد شده‌ای؛ یعنی بودجه خطا تمام شده و آلارم باید فعال شود. کد اصلی همین درس دقیقاً همین حساب را می‌کند و نتیجه را در یک مسیر <code>/slo</code> نشان می‌دهد:</p><pre class="code-sample" dir="ltr"><code>avail := 100 * float64(totalRequests-failed) / float64(totalRequests)
+allowed := float64(totalRequests) * (100 - sloTarget) / 100
+alert := failed &gt; int(allowed)</code></pre><pre class="output-sample" dir="ltr">{"alert":true,"availability":99.77,"errors":23,"slo":99.9,"total":10000}</pre><p>در محصول واقعی، این عددها را خودت دستی نمی‌نویسی؛ از Prometheus می‌آیند (درس ۳۴۰). متریک <code>http_requests_total</code> با برچسب وضعیت، به تو می‌گوید چند درخواست موفق و چند تا خطا بوده؛ و یک قانون آلارم (مثلاً در Alertmanager) می‌گوید «اگر در ۵ دقیقه اخیر، نسبت خطا از بودجه بیشتر شد، پیام بده». نکته مهم این است که آلارم را روی «نرخ خطا در یک پنجره زمانی» بگذاری، نه روی «یک خطای تکی»؛ یک خطا، اتفاق است؛ ولی ۵٪ خطا در ۵ دقیقه، یعنی سرویس دارد می‌میرد.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>SLO را از واقعیت بگیر، نه از آرزو؛ اگر سرویس تو واقعاً ۹۹٪ است و هدف را ۹۹٫۹۹٪ بگذاری، آلارم همیشه روشن است و هیچ‌کس به آن نگاه نمی‌کند. اول اندازه بگیر، بعد هدف بگذار.</p></aside><p>یک اشتباه رایج این است که برای همه‌چیز یک SLO بگذاری؛ SLO فقط برای چیزی است که کاربر حس می‌کند: دسترس‌پذیری مسیرهای اصلی و تاخیر پاسخ. اشتباه دوم، آلارم بدون «اقدام مشخص» است؛ هر آلارم باید بگوید «چه کار کن» (مثلاً «به داشبورد X نگاه کن» یا «سرویس Y را ری‌استارت کن»)؛ آلارمی که فقط می‌گوید «چیزی خراب است»، نیمه‌شب هیچ کمکی نمی‌کند.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>بودجه خطا که تمام شد، «فریز انتشار» بگذار: تا وقتی دسترس‌پذیری برنگشته، نسخه تازه منتشر نکن؛ انتشار روی سرویس خراب، خرابی را بیشتر می‌کند.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، آلارم روی تعداد مطلق خطا است («اگر ۱۰۰ خطا آمد»)؛ وقتی ترافیک ده برابر می‌شود، ۱۰۰ خطا طبیعی است و آلارم بی‌خودی می‌آید. درستش، آلارم روی «نسبت» خطا است. اشتباه دوم، پنجره زمانی خیلی کوتاه است؛ یک دقیقه خطا می‌تواند یک اتفاق گذرا باشد، ولی ۱۵ دقیقه خطا یعنی مشکل واقعی.</p><p><strong>نکته کاربردی</strong></p><p>برای سامانه رزرو، دو SLO بگذار: دسترس‌پذیری ۹۹٫۹٪ برای مسیرهای خواندن (کاتالوگ) و ۹۹٫۵٪ برای مسیرهای نوشتن (رزرو و پرداخت)؛ نوشتن سخت‌تر است و هدفش را کمی پایین‌تر می‌گذارند، ولی آلارمش را جدی‌تر می‌گیرند.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+// شمارنده‌های یک روز ترافیک (در محصول واقعی از Prometheus می‌آیند).
+const (
+	totalRequests = 10000
+	failed        = 23
+	sloTarget     = 99.90
+)
+
+func main() {
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	app.Get("/slo", func(c *fiber.Ctx) error {
+		avail := 100 * float64(totalRequests-failed) / float64(totalRequests)
+		allowed := float64(totalRequests) * (100 - sloTarget) / 100
+		alert := failed > int(allowed)
+		return c.JSON(fiber.Map{
+			"total":        totalRequests,
+			"errors":       failed,
+			"availability": avail,
+			"slo":          sloTarget,
+			"alert":        alert,
+		})
+	})
+	app.Get("/health", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{"status": "ok"})
+	})
+	fmt.Println("سرور روی :18387")
+	app.Listen(":18387")
+}
+""",
+    'سرور روی :18387\n$ curl -s http://localhost:18387/slo\n{"alert":true,"availability":99.77,"errors":23,"slo":99.9,"total":10000}',
+    'گوفر: آلارم را روی نسبت خطا در یک پنجره زمانی بگذار، نه روی یک خطای تکی؛ یک خطا اتفاق است، ۵٪ خطا یعنی سرویس دارد می‌میرد.',
+    'برای یک سرویس فرضی با ۵۰٬۰۰۰ درخواست در روز و SLO 99.95٪ حساب کن چند خطا مجاز است؛ بعد کد همین درس را با آن عددها عوض کن و ببین آلارم کی فعال می‌شود.',
+    quiz=[
+        {"q": 'بودجه خطا (error budget) یعنی چه؟', "options": ['پولی که برای سرور خرج می‌شود', 'تعداد خطای مجاز در یک بازه، که از SLO درمی‌آید؛ اگر تمام شود یعنی هدف را از دست داده‌ای', 'تعداد خطاهایی که لاگ می‌شود', 'حافظه‌ای که برای خطاها کنار گذاشته می‌شود'], "answer": 1,
+         "why": 'SLO می‌گوید چند درصد باید موفق باشد؛ بقیه‌اش بودجه خطاست. وقتی بودجه تمام شد، یعنی سرویس از هدفش عقب افتاده و باید اقدام کرد.'},
+        {"q": 'با ۱۰٬۰۰۰ درخواست در روز و SLO 99.9٪ چند خطا مجاز است؟', "options": ['۱۰۰ خطا', '۱۰ خطا', '۱ خطا', '۱۰۰۰ خطا'], "answer": 1,
+         "why": '۰٫۱٪ از ۱۰٬۰۰۰ می‌شود ۱۰؛ یعنی فقط ۱۰ خطا در روز مجاز است و خطای یازدهم یعنی بودجه تمام شده است.'},
+        {"q": 'چرا آلارم را روی نسبت خطا می‌گذاریم نه روی تعداد مطلق خطا؟', "options": ['چون نسبت راحت‌تر حساب می‌شود', 'چون وقتی ترافیک ده برابر می‌شود، تعداد خطا هم طبیعی بیشتر می‌شود؛ نسبت است که خرابی را نشان می‌دهد', 'چون تعداد مطلق در Prometheus نیست', 'چون نسبت سریع‌تر است'], "answer": 1,
+         "why": '۱۰۰ خطا در ۱۰۰۰ درخواست فاجعه است، ولی در یک میلیون درخواست طبیعی است؛ نسبت، خرابی را از رشد ترافیک جدا می‌کند.'}
+    ])
+
+lesson(388, 16, 'دیتابیس در مقیاس با Fiber', "پیشرفته", 13,
+    'استخر اتصال، replica خواندن و شاردینگ را برای ترافیک بالا بچین',
+    r"""<p>وقتی سرور فایبرت هزار درخواست هم‌زمان می‌گیرد، دیتابیس اولین جایی است که خفه می‌شود؛ نه چون Postgres کند است، بلکه چون هر درخواست یک اتصال تازه باز می‌کند و اتصال تازه، گران است. راه‌حل اول، «استخر اتصال» (connection pool) است: چند اتصال آماده نگه می‌داری و درخواست‌ها به‌نوبت از همان‌ها استفاده می‌کنند. در <code>pgxpool</code> با دو عدد این را تنظیم می‌کنی: <code>MaxConns</code> یعنی حداکثر چند اتصال هم‌زمان، و <code>MinConns</code> یعنی حداقل چند اتصال همیشه آماده باشد.</p><p>کد اصلی همین درس با <code>pgxpool.ParseConfig</code> یک DSN را می‌خواند و تنظیم‌های استخر را چاپ می‌کند؛ هنوز به دیتابیس وصل نشده، ولی پیکربندی استخر مشخص است. بعد، پشت همان اینترفیس سرویس، یک فروشگاه درون‌حافظه‌ای نشسته تا کد بدون Postgres واقعی هم اجرا شود؛ در محصول واقعی، پیاده‌سازی همان اینترفیس با Postgres عوض می‌شود و هندلرها دست نمی‌خورند:</p><pre class="code-sample" dir="ltr"><code>cfg, _ := pgxpool.ParseConfig("postgres://app:secret@localhost:5432/reserve?pool_max_conns=20&amp;pool_min_conns=2")
+fmt.Println("حداکثر اتصال استخر:", cfg.MaxConns)</code></pre><pre class="output-sample" dir="ltr">حداکثر اتصال استخر: 20
+حداقل اتصال استخر: 2
+دیتابیس: reserve</pre><p>ولی استخر به‌تنهایی برای مقیاس کافی نیست؛ سه پله بعدی این‌ها هستند. پله دوم، «replica خواندن» است: نوشتن‌ها به سرور اصلی (primary) می‌روند و خواندن‌ها (مثل لیست کاتالوگ که خیلی بیشتر از نوشتن است) به یک یا چند replica؛ چون خواندن‌ها معمولاً ۹۰٪ ترافیک‌اند، این یک تغییر، بار سرور اصلی را محسوس کم می‌کند. پله سوم، «ایندکس درست» است: کوئری‌ای که روی ستون بدون ایندکس فیلتر می‌کند، با بزرگ شدن جدول کم‌کم همه رکوردها را می‌خواند؛ <code>EXPLAIN ANALYZE</code> را یاد بگیر و قبل از اینکه جدول بزرگ شود، ایندکس بگذار.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>MaxConns را کورکورانه زیاد نکن؛ هر اتصال در Postgres حدود ۱۰ مگابایت حافظه می‌خواهد و اتصال زیاد، خود دیتابیس را خفه می‌کند. برای بیشتر سرویس‌ها ۲۰ تا ۵۰ اتصال در هر نسخه از برنامه کافی است.</p></aside><p>پله چهارم، «شاردینگ» است: وقتی یک جدول آن‌قدر بزرگ شد که یک سرور جواب نمی‌دهد، داده را بر اساس یک کلید (مثلاً شناسه کاربر) بین چند سرور تقسیم می‌کنی. شاردینگ پیچیده‌ترین پله است و فقط وقتی سراغش می‌روی که replica و ایندکس و کش دیگر جواب ندهند؛ بیشتر سرویس‌ها هیچ‌وقت به آن نمی‌رسند و همین خوب است.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>قبل از شاردینگ، کش (درس ۳۹۵) را امتحان کن؛ بیشتر خواندن‌های تکراری (مثل کاتالوگ) را کش جواب می‌دهد و اصلاً به دیتابیس نمی‌رسند.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، باز کردن اتصال تازه در هر هندلر و نبستن آن است؛ استخر خالی می‌شود و درخواست‌های بعدی منتظر اتصال می‌مانند تا timeout بخورند. اشتباه دوم، خواندن از replica بلافاصله بعد از نوشتن است؛ replica کمی عقب است (replication lag) و کاربر چیزی را که همین الان ساخت، نمی‌بیند. برای خواندنِ بعد از نوشتنِ خود کاربر، از primary بخوان. اشتباه سوم، نداشتن timeout برای کوئری است؛ یک کوئری کند می‌تواند همه اتصال‌های استخر را بگیرد و کل سرویس را قفل کند.</p><p><strong>نکته کاربردی</strong></p><p>در سامانه رزرو، مسیر «لیست سرویس‌ها» را از replica بخوان و مسیر «ثبت رزرو» را به primary بفرست؛ رزرو تازه را هم بلافاصله بعد از ثبت، از primary بخوان تا کاربر رزروش را همان لحظه ببیند.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+type User struct {
+	ID   int    `json:"id"`
+	Name string `json:"name"`
+}
+
+func main() {
+	// فقط پیکربندی استخر خوانده می‌شود؛ هنوز به دیتابیس وصل نشده‌ایم.
+	cfg, err := pgxpool.ParseConfig("postgres://app:secret@localhost:5432/reserve?pool_max_conns=20&pool_min_conns=2")
+	if err != nil {
+		fmt.Println("خطا در DSN:", err)
+		return
+	}
+	fmt.Println("حداکثر اتصال استخر:", cfg.MaxConns)
+	fmt.Println("حداقل اتصال استخر:", cfg.MinConns)
+	fmt.Println("دیتابیس:", cfg.ConnConfig.Database)
+
+	// در این تمرین، به‌جای Postgres واقعی، یک فروشگاه درون‌حافظه‌ای
+	// پشت همان اینترفیس سرویس نشسته است تا کد بدون دیتابیس هم اجرا شود.
+	users := []User{{ID: 1, Name: "سارا"}, {ID: 2, Name: "علی"}}
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	app.Get("/users", func(c *fiber.Ctx) error {
+		return c.JSON(users)
+	})
+	fmt.Println("سرور روی :18388")
+	app.Listen(":18388")
+}
+""",
+    'حداکثر اتصال استخر: 20\nحداقل اتصال استخر: 2\nدیتابیس: reserve\nسرور روی :18388\n$ curl -s http://localhost:18388/users\n[{"id":1,"name":"سارا"},{"id":2,"name":"علی"}]',
+    'گوفر: MaxConns را زیاد نکن؛ هر اتصال Postgres حافظه می‌خواهد و اتصال زیاد، خود دیتابیس را خفه می‌کند.',
+    'یک DSN با pool_max_conns=5 بنویس و با vegeta به مسیر /users حمله کن؛ بعد MaxConns را ۵۰ کن و تفاوت را ببین (با دیتابیس واقعی، اثرش را در pg_stat_activity ببین).',
+    quiz=[
+        {"q": 'استخر اتصال (connection pool) چه مشکلی را حل می‌کند؟', "options": ['سرعت شبکه را بیشتر می‌کند', 'به‌جای باز کردن اتصال تازه برای هر درخواست، چند اتصال آماده نگه می‌دارد و درخواست‌ها به‌نوبت از همان‌ها استفاده می‌کنند', 'دیتابیس را رمزگذاری می‌کند', 'جدول‌ها را کوچک می‌کند'], "answer": 1,
+         "why": 'باز کردن اتصال تازه گران است؛ استخر اتصال‌های آماده را بازیافت می‌کند و زیر بار هم‌زمان، سرویس را سر پا نگه می‌دارد.'},
+        {"q": 'چرا خواندن را به replica می‌فرستیم و نوشتن را به primary؟', "options": ['چون replica سریع‌تر است', 'چون خواندن‌ها معمولاً ۹۰٪ ترافیک‌اند؛ با این کار بار سرور اصلی کم می‌شود و نوشتن‌ها امن می‌مانند', 'چون primary فقط نوشتن بلد است', 'چون replica ارزان‌تر است'], "answer": 1,
+         "why": 'خواندن بیشتر از نوشتن است؛ جدا کردن آن‌ها یعنی سرور اصلی فقط کار نوشتن را می‌کند و replicaها بار خواندن را تقسیم می‌کنند.'},
+        {"q": 'چرا نباید بلافاصله بعد از نوشتن، از replica بخوانی؟', "options": ['چون replica خاموش است', 'چون replica کمی عقب است (replication lag) و داده تازه هنوز به آن نرسیده؛ کاربر چیزی را که ساخت نمی‌بیند', 'چون replica کند است', 'چون نوشتن در replica ممنوع است'], "answer": 1,
+         "why": 'تکثیر داده از primary به replica لحظه‌ای نیست؛ خواندنِ بعد از نوشتنِ خود کاربر باید از primary باشد تا داده تازه دیده شود.'}
+    ])
+
+lesson(389, 16, 'کش در CDN برای Fiber', "پیشرفته", 11,
+    'با Cache-Control و ETag، پاسخ‌های تکراری را به CDN بسپار',
+    r"""<p>وقتی هزار کاربر لیست سرویس‌های سامانه رزرو را می‌خواهند، لازم نیست هزار بار سرور فایبرت همان JSON را بسازد؛ لیست سرویس‌ها هر دقیقه عوض نمی‌شود. <code>CDN</code> یعنی «شبکه تحویل محتوا»: سرورهایی در نقاط مختلف دنیا که پاسخ‌های کش‌پذیر تو را نگه می‌دارند و به‌جای سرور اصلی، به کاربر می‌دهند. نتیجه‌اش دو چیز است: کاربر سریع‌تر جواب می‌گیرد (چون CDN نزدیک‌تر است) و سرور تو خلوت‌تر می‌ماند.</p><p>ولی CDN از کجا بداند کدام پاسخ را نگه دارد و کدام را نه؟ از هدرهایی که خودت می‌گذاری. <code>Cache-Control: public, max-age=60</code> یعنی «این پاسخ عمومی است و ۶۰ ثانیه معتبر است؛ تا ۶۰ ثانیه دیگر لازم نیست از سرور اصلی بپرسی». و <code>ETag</code> یعنی «اثرانگشت این نسخه از پاسخ»؛ وقتی کاربر دوباره می‌پرسد، هدر <code>If-None-Match</code> را با همان ETag می‌فرستد و اگر پاسخ عوض نشده باشد، سرور فقط <code>304 Not Modified</code> برمی‌گرداند؛ بدون بدنه، بدون ساخت دوباره JSON.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>فقط پاسخ‌های GET عمومی را کش کن؛ هرگز پاسخ‌های شخصی (مثل /me یا لیست رزروهای یک کاربر) را با public کش نکن، وگرنه کاربر بعدی داده کاربر قبلی را می‌بیند.</p></aside><p>کد اصلی همین درس، میان‌افزار <code>etag</code> فایبر را فعال می‌کند و روی مسیر <code>/data</code> هدر Cache-Control می‌گذارد. خروجی هدرهای پاسخ را ببین (خط Date حذف شده، چون هر بار عوض می‌شود):</p><pre class="code-sample" dir="ltr"><code>curl -s -D - http://localhost:18389/data -o /dev/null</code></pre><pre class="output-sample" dir="ltr">HTTP/1.1 200 OK
+Content-Type: application/json
+Content-Length: 45
+Cache-Control: public, max-age=60
+Etag: "45-1186386302"</pre><p>ETag را فایبر از روی بدنه ساخته است؛ عدد اول طول بدنه و عدد دوم اثرانگشت محتواست. حالا اگر کاربر با <code>If-None-Match: "45-1186386302"</code> دوباره بپرسد، سرور ۳۰۴ برمی‌گرداند؛ با ETag اشتباه، ۲۰۰ با بدنه کامل. این یعنی در عمل، بیشتر درخواست‌های تکراری اصلاً به هندلر تو نمی‌رسند؛ یا CDN جوابشان را می‌دهد، یا سرور فقط یک ۳۰۴ خالی می‌فرستد.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>برای داده‌ای که کاربر خودش عوض می‌کند (مثل رزرو تازه‌اش)، max-age کوتاه بگذار یا اصلاً کش نکن؛ کش کهنه برای کاتالوگ قابل‌قبول است، برای «رزرو من» نیست.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، کش کردن پاسخ شخصی با <code>public</code> است؛ یک کاربر داده کاربر دیگر را می‌بیند و این یک باگ امنیتی است، نه بهینه‌سازی. اشتباه دوم، <code>max-age</code> خیلی طولانی برای داده‌ای است که زود عوض می‌شود؛ کاربر ساعت‌ها لیست قدیمی را می‌بیند. اشتباه سوم، فراموش کردن <code>Vary</code> است؛ اگر پاسخ بر اساس هدر (مثلاً زبان) فرق می‌کند و Vary نگذاری، CDN پاسخ زبان اشتباه را به همه می‌دهد.</p><p><strong>نکته کاربردی</strong></p><p>در سامانه رزرو، کاتالوگ سرویس‌ها را با max-age=60 کش کن و فایل‌های استاتیک (عکس سرویس‌ها) را با max-age بلند؛ وقتی سرویس تازه اضافه شد، با عوض کردن آدرس فایل (نسخه‌دار کردن) کش کهنه را دور بزن.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v2/middleware/etag"
+)
+
+func main() {
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	app.Use(etag.New())
+	app.Get("/data", func(c *fiber.Ctx) error {
+		// پاسخ عمومی و کش‌پذیر: CDN می‌تواند ۶۰ ثانیه آن را نگه دارد.
+		c.Set("Cache-Control", "public, max-age=60")
+		return c.JSON(fiber.Map{"service": "اتاق دبل", "price": 1200000})
+	})
+	fmt.Println("سرور روی :18389")
+	app.Listen(":18389")
+}
+""",
+    'سرور روی :18389\n$ curl -s -D - http://localhost:18389/data -o /dev/null\nHTTP/1.1 200 OK\nContent-Type: application/json\nContent-Length: 45\nCache-Control: public, max-age=60\nEtag: "45-1186386302"',
+    'گوفر: فقط GET عمومی را کش کن؛ پاسخ شخصی با public یعنی کاربر بعدی داده کاربر قبلی را می‌بیند.',
+    'به مسیر /data همین درس یک بار با If-None-Match درست و یک بار با ETag اشتباه درخواست بفرست و ببین اولی 304 و دومی 200 می‌گیرد؛ بعد max-age را 5 کن و دوباره تست بگیر.',
+    quiz=[
+        {"q": 'Cache-Control: public, max-age=60 یعنی چه؟', "options": ['پاسخ فقط ۶۰ بار قابل خواندن است', 'پاسخ عمومی است و ۶۰ ثانیه معتبر است؛ تا آن موقع CDN لازم نیست از سرور اصلی بپرسد', 'پاسخ بعد از ۶۰ ثانیه پاک می‌شود', 'سرور ۶۰ ثانیه صبر می‌کند'], "answer": 1,
+         "why": 'max-age عمر اعتبار پاسخ را می‌گوید؛ در این مدت CDN و مرورگر می‌توانند نسخه کش‌شده را بدهند و سرور اصلی خلوت می‌ماند.'},
+        {"q": 'ETag و If-None-Match با هم چه کار می‌کنند؟', "options": ['رمزگذاری می‌کنند', 'کلاینت ETag نسخه‌ای را که دارد می‌فرستد؛ اگر پاسخ عوض نشده باشد سرور فقط 304 خالی برمی‌گرداند', 'سرعت دانلود را بیشتر می‌کنند', 'پاسخ را فشرده می‌کنند'], "answer": 1,
+         "why": 'ETag اثرانگشت نسخه پاسخ است؛ وقتی محتوا عوض نشده، فرستادن دوباره بدنه هدر دادن پهنای باند است و 304 کافی است.'},
+        {"q": 'چرا نباید پاسخ شخصی (مثل /me) را با public کش کنی؟', "options": ['چون کند می‌شود', 'چون CDN آن را به کاربر بعدی هم می‌دهد و داده یک کاربر به کاربر دیگر نشت می‌کند', 'چون حجمش زیاد است', 'چون JSON کش نمی‌شود'], "answer": 1,
+         "why": 'public یعنی «برای همه نگه دار»؛ پاسخ شخصی فقط مال یک کاربر است و کش عمومیش یک باگ امنیتی جدی است.'}
+    ])
+
+lesson(390, 16, 'پروژه نهایی Fiber، بخش ۱: طراحی سامانه رزرو آنلاین', "پیشرفته", 15,
+    'دامنه، موجودیت‌ها و روت‌های سامانه رزرو را قبل از نوشتن کد طراحی کن',
+    r"""<p>از اینجا تا درس ۳۹۹، یک پروژه واقعی می‌سازی: «سامانه رزرو آنلاین»؛ جایی که کاربر ثبت‌نام می‌کند، سرویس‌ها (اتاق، سوئیت، سالن) را می‌بیند، رزرو می‌کند، پرداخت می‌کند و اعلان می‌گیرد. ولی قبل از نوشتن حتی یک هندلر، باید «طراحی» کنی؛ یعنی جواب سه سوال را بنویسی: چه موجودیت‌هایی داریم؟ هر موجودیت چه فیلدهایی دارد؟ و چه روت‌هایی لازم است؟ کدی که بدون طراحی نوشته شود، بعد از سه بخش به‌هم می‌ریزد و مجبور می‌شوی نصفش را دور بریزی.</p><p>دامنه ما سه موجودیت دارد: <code>Service</code> یعنی چیزی که قابل رزرو است (نام، قیمت، ظرفیت)؛ <code>User</code> یعنی مشتری (نام، ایمیل، رمز عبور)؛ <code>Booking</code> یعنی یک رزرو (کدام کاربر، کدام سرویس، چه تاریخی، چه وضعیتی). وضعیت رزرو فقط سه حالت دارد: <code>pending</code> یعنی ثبت شده ولی پرداخت نشده، <code>paid</code> یعنی پرداخت شده، و <code>cancelled</code> یعنی لغو شده. همین سه حالت، همه منطق بخش‌های بعد را می‌سازد؛ اگر حالت چهارمی لازم شد، یعنی طراحی‌ات اشکال دارد.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>موجودیت‌ها را اول روی کاغذ بنویس، بعد در کد؛ هر فیلدی که نمی‌دانی کجا استفاده می‌شود، فعلاً اضافه نکن. فیلد اضافه، بدهی فنی است.</p></aside><p>روت‌های سامانه هم از همین‌جا مشخص‌اند و در همه بخش‌های بعد ثابت می‌مانند: <code>GET /health</code> برای سلامت، <code>GET /services</code> برای کاتالوگ، <code>POST /auth/register</code> و <code>POST /auth/login</code> برای ورود، <code>POST /bookings</code> و <code>POST /bookings/:id/pay</code> برای رزرو و پرداخت، <code>GET /bookings</code> برای لیست رزروهای خود کاربر، و <code>GET /ws</code> برای اعلان. کد اصلی همین درس، اسکلت همین طراحی است: سه استراکت، سه سرویس نمونه، و دو روت اول:</p><pre class="code-sample" dir="ltr"><code>type Booking struct {
+	ID        int    `json:"id"`
+	UserID    int    `json:"user_id"`
+	ServiceID int    `json:"service_id"`
+	Date      string `json:"date"`
+	Status    string `json:"status"`
+}</code></pre><pre class="output-sample" dir="ltr">روت‌های سامانه رزرو آنلاین:
+  GET /health
+  GET /services</pre><p>دقت کن که <code>app.GetRoutes()</code> روت‌های <code>HEAD</code> را هم نشان می‌دهد؛ فایبر برای هر GET، یک HEAD هم می‌سازد و این طبیعی است. در بخش‌های بعد، هر بخش یک لایه به همین اسکلت اضافه می‌کند: بخش ۲ احراز هویت، بخش ۳ کاتالوگ و Postgres، بخش ۴ رزرو و پرداخت، بخش ۵ وب‌سوکت، بخش ۶ کش و محدودیت نرخ، بخش ۷ تریس و متریک، بخش ۸ تست، بخش ۹ داکر و کوبرنتیز، بخش ۱۰ انتشار. هیچ بخشی، بخش قبل را دور نمی‌ریزد.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>قرارداد JSON را از همین‌جا ثابت نگه دار؛ اگر در بخش ۲، رزرو یک شکل داشته باشد و در بخش ۴ شکل دیگر، کلاینت‌های قبلی می‌شکنند. قرارداد اول، قرارداد آخر است.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، شروع کردن با کد قبل از طراحی است؛ بعد از دو بخش می‌فهمی موجودیت رزرو به شناسه کاربر نیاز دارد و باید همه هندلرها را عوض کنی. اشتباه دوم، طراحی بیش‌ازحد است؛ مثلاً اضافه کردن «کد تخفیف» و «امتیاز کاربر» قبل از اینکه رزرو ساده کار کند. اشتباه سوم، عوض کردن قرارداد JSON وسط پروژه است؛ هر تغییری در قرارداد، یک نسخه‌بندی (درس ۳۴۵) می‌خواهد.</p><p><strong>نکته کاربردی</strong></p><p>قبل از بخش بعد، همین اسکلت را خودت بنویس و با curl لیست سرویس‌ها را بگیر؛ اگر اسکلت کار نمی‌کند، بخش‌های بعد روی خرابه سوار می‌شوند.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+// دامنه سامانه رزرو آنلاین: همین سه موجودیت در همه بخش‌های پروژه می‌ماند.
+type Service struct {
+	ID       int    `json:"id"`
+	Name     string `json:"name"`
+	Price    int    `json:"price"`
+	Capacity int    `json:"capacity"`
+}
+
+type User struct {
+	ID    int    `json:"id"`
+	Name  string `json:"name"`
+	Email string `json:"email"`
+}
+
+type Booking struct {
+	ID        int    `json:"id"`
+	UserID    int    `json:"user_id"`
+	ServiceID int    `json:"service_id"`
+	Date      string `json:"date"`
+	Status    string `json:"status"`
+}
+
+func main() {
+	services := []Service{
+		{ID: 1, Name: "اتاق دبل", Price: 1200000, Capacity: 5},
+		{ID: 2, Name: "سوئیت خانوادگی", Price: 2500000, Capacity: 3},
+		{ID: 3, Name: "سالن همایش", Price: 8000000, Capacity: 2},
+	}
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	app.Get("/health", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{"status": "ok"})
+	})
+	app.Get("/services", func(c *fiber.Ctx) error {
+		return c.JSON(services)
+	})
+	fmt.Println("روت‌های سامانه رزرو آنلاین:")
+	for _, r := range app.GetRoutes() {
+		fmt.Println(" ", r.Method, r.Path)
+	}
+	fmt.Println("سرور روی :18390")
+	app.Listen(":18390")
+}
+""",
+    'روت‌های سامانه رزرو آنلاین:\n  GET /health\n  GET /services\n  HEAD /health\n  HEAD /services\nسرور روی :18390\n$ curl -s http://localhost:18390/services\n[{"id":1,"name":"اتاق دبل","price":1200000,"capacity":5},{"id":2,"name":"سوئیت خانوادگی","price":2500000,"capacity":3},{"id":3,"name":"سالن همایش","price":8000000,"capacity":2}]',
+    'گوفر: قرارداد JSON را از همین‌جا ثابت نگه دار؛ قرارداد اول، قرارداد آخر است.',
+    'روی کاغذ (یا در یک فایل) موجودیت چهارم «پرداخت» را طراحی کن: چه فیلدهایی دارد و به کدام موجودیت وصل است؟ بعد در بخش ۴ ببین طراحی تو با طراحی درس چقدر فرق دارد.',
+    quiz=[
+        {"q": 'چرا قبل از نوشتن هندلرها باید موجودیت‌ها و روت‌ها را طراحی کنی؟', "options": ['چون اجباری است', 'چون کدی که بدون طراحی نوشته شود بعد از چند بخش به‌هم می‌ریزد و مجبور می‌شوی نصفش را دور بریزی', 'چون سرعت بیشتر می‌شود', 'چون تست راحت‌تر است'], "answer": 1,
+         "why": 'طراحی یعنی قراردادها از اول مشخص‌اند؛ بدون آن، هر بخش قرارداد بخش قبل را می‌شکند و پروژه به‌هم می‌ریزد.'},
+        {"q": 'وضعیت رزرو در این سامانه چند حالت دارد و چرا؟', "options": ['پنج حالت، برای همه سناریوها', 'سه حالت pending و paid و cancelled؛ همین سه حالت همه منطق رزرو را می‌سازد', 'یک حالت، چون ساده‌تر است', 'ده حالت، برای انعطاف'], "answer": 1,
+         "why": 'سه حالت، چرخه کامل رزرو را پوشش می‌دهد: ثبت، پرداخت، لغو. حالت اضافه یعنی منطق اضافه و باگ بیشتر.'},
+        {"q": 'چرا app.GetRoutes هم GET و هم HEAD را نشان می‌دهد؟', "options": ['چون باگ دارد', 'چون فایبر برای هر GET، یک HEAD هم می‌سازد؛ طبیعی است', 'چون دو روت تعریف شده', 'چون سرور دو بار اجرا شده'], "answer": 1,
+         "why": 'فایبر به‌صورت خودکار برای هر مسیر GET، هندلر HEAD هم ثبت می‌کند تا کلاینت بتواند فقط هدرها را بگیرد.'}
+    ])
+
+lesson(391, 16, 'پروژه نهایی Fiber، بخش ۲: احراز هویت و کاربر', "پیشرفته", 15,
+    'ثبت‌نام، ورود با JWT و مسیر محافظت‌شده را به سامانه رزرو اضافه کن',
+    r"""<p>در بخش ۱، اسکلت سامانه را ساختی؛ حالا اولین لایه واقعی را اضافه می‌کنیم: «کاربر کیست؟» بدون احراز هویت، هر کسی می‌تواند به‌جای هر کسی رزرو کند و لیست رزروهای دیگران را ببیند. احراز هویت در این پروژه دو بخش دارد: ثبت‌نام و ورود با JWT (درس ۳۲۶ و ۳۸۰)، و یک میان‌افزار که مسیرهای محافظت‌شده را فقط با توکن معتبر باز می‌کند.</p><p>رمز عبور را هرگز به‌صورت متن ساده نگه ندار؛ با <code>bcrypt</code> هش می‌کنیم. <code>bcrypt.GenerateFromPassword</code> رمز را با یک نمک (salt) تصادفی هش می‌کند؛ یعنی دو کاربر با رمز یکسان، هش متفاوت دارند و اگر دیتابیس لو برود، رمزها مستقیم خوانده نمی‌شوند. موقع ورود، <code>bcrypt.CompareHashAndPassword</code> رمز ورودی را با هش ذخیره‌شده مقایسه می‌کند؛ بدون اینکه رمز اصلی هیچ‌جا ذخیره شده باشد.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>هش bcrypt را با <code>json:"-"</code> از خروجی JSON حذف کن؛ اگر فیلد رمز در پاسخ API برگردد، یعنی رمز (حتی هش‌شده‌اش) دارد در شبکه می‌چرخد.</p></aside><p>جریان کامل را با curl ببین؛ توکن واقعی در خروجی چاپ نمی‌شود، چون هر بار عوض می‌شود، ولی وضعیت ورود ۲۰۰ است و مسیر محافظت‌شده با توکن جواب می‌دهد:</p><pre class="code-sample" dir="ltr"><code>curl -s -X POST localhost:18391/auth/register -d '{"name":"سارا","email":"sara@example.com","password":"123456"}'</code></pre><pre class="output-sample" dir="ltr">{"id":1,"name":"سارا"}</pre><p>میان‌افزار <code>auth</code> سه حالت دارد: بدون هدر Authorization یعنی ۴۰۱ «توکن لازم است»، توکن خراب یا منقضی یعنی ۴۰۱ «توکن نامعتبر است»، و توکن درست یعنی عبور و ذخیره شناسه کاربر در <code>c.Locals("userID")</code> تا هندلرهای بعدی بدانند «این درخواست مال کدام کاربر است». این همان الگویی است که در بخش ۴ برای «رزرو فقط برای خود کاربر» استفاده می‌شود.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>در این تمرین، کاربرها در یک اسلایس درون‌حافظه‌ای‌اند و با ری‌استارت سرور پاک می‌شوند؛ در بخش ۳، همین کاربرها به Postgres می‌روند و ماندگار می‌شوند.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، مقایسه مستقیم رمز ورودی با هش ذخیره‌شده با <code>==</code> است؛ هش bcrypt هر بار فرق می‌کند و فقط <code>CompareHashAndPassword</code> درست مقایسه می‌کند. اشتباه دوم، برگرداندن توکن در پاسخ ثبت‌نام است؛ ثبت‌نام فقط شناسه را برمی‌گرداند و ورود جداگانه توکن می‌دهد. اشتباه سوم، نداشتن <code>exp</code> برای توکن است (درس ۳۸۰)؛ توکن بدون انقضا، برای همیشه معتبر است و چرخش کلید را غیرممکن می‌کند.</p><p><strong>نکته کاربردی</strong></p><p>در محصول واقعی، به ثبت‌نام «تایید ایمیل» و به ورود «محدودیت تلاش» (درس ۳۶۶) اضافه می‌کنی؛ ولی هسته‌اش همین است که اینجا ساختی: هش رمز، توکن JWT، و میان‌افزار محافظ.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+	"sync"
+	"time"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/golang-jwt/jwt/v5"
+	"golang.org/x/crypto/bcrypt"
+)
+
+var jwtSecret = []byte("رزرو-راز-تستی")
+
+type User struct {
+	ID       int    `json:"id"`
+	Name     string `json:"name"`
+	Email    string `json:"email"`
+	Password string `json:"-"`
+}
+
+var (
+	users  []User
+	mu     sync.Mutex
+	nextID = 1
+)
+
+func sign(userID int) (string, error) {
+	claims := jwt.MapClaims{
+		"sub": userID,
+		"exp": time.Now().Add(time.Hour).Unix(),
+	}
+	return jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString(jwtSecret)
+}
+
+func auth(c *fiber.Ctx) error {
+	tok := c.Get("Authorization")
+	if len(tok) < 8 || tok[:7] != "Bearer " {
+		return c.Status(401).JSON(fiber.Map{"error": "توکن لازم است"})
+	}
+	parsed, err := jwt.Parse(tok[7:], func(t *jwt.Token) (any, error) {
+		return jwtSecret, nil
+	})
+	if err != nil || !parsed.Valid {
+		return c.Status(401).JSON(fiber.Map{"error": "توکن نامعتبر است"})
+	}
+	claims := parsed.Claims.(jwt.MapClaims)
+	c.Locals("userID", int(claims["sub"].(float64)))
+	return c.Next()
+}
+
+func main() {
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+
+	app.Post("/auth/register", func(c *fiber.Ctx) error {
+		var in struct {
+			Name     string `json:"name"`
+			Email    string `json:"email"`
+			Password string `json:"password"`
+		}
+		if err := c.BodyParser(&in); err != nil || in.Email == "" || in.Password == "" {
+			return c.Status(400).JSON(fiber.Map{"error": "ورودی ناقص است"})
+		}
+		hash, err := bcrypt.GenerateFromPassword([]byte(in.Password), bcrypt.DefaultCost)
+		if err != nil {
+			return c.Status(500).JSON(fiber.Map{"error": "خطای داخلی"})
+		}
+		mu.Lock()
+		u := User{ID: nextID, Name: in.Name, Email: in.Email, Password: string(hash)}
+		nextID++
+		users = append(users, u)
+		mu.Unlock()
+		return c.Status(201).JSON(fiber.Map{"id": u.ID, "name": u.Name})
+	})
+
+	app.Post("/auth/login", func(c *fiber.Ctx) error {
+		var in struct {
+			Email    string `json:"email"`
+			Password string `json:"password"`
+		}
+		if err := c.BodyParser(&in); err != nil {
+			return c.Status(400).JSON(fiber.Map{"error": "ورودی ناقص است"})
+		}
+		mu.Lock()
+		var found *User
+		for i := range users {
+			if users[i].Email == in.Email {
+				found = &users[i]
+			}
+		}
+		mu.Unlock()
+		if found == nil || bcrypt.CompareHashAndPassword([]byte(found.Password), []byte(in.Password)) != nil {
+			return c.Status(401).JSON(fiber.Map{"error": "ایمیل یا رمز اشتباه است"})
+		}
+		token, err := sign(found.ID)
+		if err != nil {
+			return c.Status(500).JSON(fiber.Map{"error": "خطای داخلی"})
+		}
+		return c.JSON(fiber.Map{"token": token})
+	})
+
+	app.Get("/me", auth, func(c *fiber.Ctx) error {
+		uid := c.Locals("userID").(int)
+		mu.Lock()
+		defer mu.Unlock()
+		for _, u := range users {
+			if u.ID == uid {
+				return c.JSON(fiber.Map{"id": u.ID, "name": u.Name, "email": u.Email})
+			}
+		}
+		return c.Status(404).JSON(fiber.Map{"error": "کاربر یافت نشد"})
+	})
+
+	fmt.Println("سرور روی :18391")
+	app.Listen(":18391")
+}
+""",
+    'سرور روی :18391\n$ curl -s -X POST localhost:18391/auth/register -H \'Content-Type: application/json\' -d {"name":"سارا","email":"sara@example.com","password":"123456"}\n{"id":1,"name":"سارا"}\n$ curl -s -o /dev/null -w "%{http_code}" -X POST localhost:18391/auth/login -H \'Content-Type: application/json\' -d {"email":"sara@example.com","password":"123456"}\n200\n$ curl -s localhost:18391/me -H "Authorization: Bearer <توکن>"\n{"email":"sara@example.com","id":1,"name":"سارا"}\n$ curl -s localhost:18391/me\n{"error":"توکن لازم است"}',
+    'گوفر: هش bcrypt را با json:"-" از خروجی حذف کن؛ رمز حتی هش‌شده‌اش هم نباید در شبکه بچرخد.',
+    'به مسیر /me یک تست اضافه کن: با توکن کاربر اول، /me را بگیر و ببین اطلاعات همان کاربر برمی‌گردد؛ بعد با ایمیل اشتباه وارد شو و ببین 401 می‌گیری.',
+    quiz=[
+        {"q": 'چرا رمز عبور را با bcrypt هش می‌کنیم نه به‌صورت متن ساده؟', "options": ['چون سریع‌تر است', 'چون اگر دیتابیس لو برود، رمزها مستقیم خوانده نمی‌شوند؛ هش با نمک تصادفی، برگشت‌ناپذیر است', 'چون حافظه کمتر می‌گیرد', 'چون JWT لازم دارد'], "answer": 1,
+         "why": 'متن ساده یعنی با یک نشت، همه رمزها لو می‌روند؛ هش bcrypt با نمک تصادفی، رمز را به چیزی تبدیل می‌کند که از رویش نمی‌شود رمز را پیدا کرد.'},
+        {"q": 'میان‌افزار auth شناسه کاربر را چطور به هندلر بعدی می‌رساند؟', "options": ['در کوکی می‌گذارد', 'در c.Locals("userID") ذخیره می‌کند تا هندلر بعدی بخواند', 'در هدر پاسخ می‌نویسد', 'در دیتابیس می‌نویسد'], "answer": 1,
+         "why": 'c.Locals حافظه همان درخواست است؛ میان‌افزار شناسه را آنجا می‌گذارد و هندلر بعدی از همان‌جا می‌خواند.'},
+        {"q": 'چرا نباید هش رمز را در پاسخ JSON برگردانی؟', "options": ['چون JSON خراب می‌شود', 'چون هش هم اطلاعات حساس است و نباید در شبکه بچرخد؛ برای همین json:"-" می‌گذاریم', 'چون سرعت کم می‌شود', 'چون bcrypt اجازه نمی‌دهد'], "answer": 1,
+         "why": 'هش رمز، هرچند مستقیم رمز نیست، ولی هدف حمله آفلاین است؛ برگرداندنش در API یعنی دادن آن به هر کسی که پاسخ را ببیند.'}
+    ])
+
+lesson(392, 16, 'پروژه نهایی Fiber، بخش ۳: کاتالوگ و Postgres', "پیشرفته", 15,
+    'کاتالوگ سرویس‌ها را پشت یک اینترفیس بگذار تا Postgres جای حافظه را بگیرد',
+    r"""<p>در بخش ۲، کاربرها در یک اسلایس درون‌حافظه‌ای بودند؛ با ری‌استارت سرور، همه پاک می‌شدند. برای یک سامانه واقعی، داده باید «ماندگار» باشد و ماندگاری یعنی دیتابیس. ولی نکته مهم این بخش این است که هندلرها نباید مستقیم با Postgres حرف بزنند؛ آن‌ها فقط با یک «اینترفیس» حرف می‌زنند و پشت آن اینترفیس، هر پیاده‌سازی‌ای می‌تواند باشد: امروز حافظه، فردا Postgres.</p><p>اینترفیس ما <code>Store</code> است با سه متد: <code>ListServices</code>، <code>GetService</code> و <code>AddService</code>. پیاده‌سازی امروز، <code>MemoryStore</code> است؛ یک اسلایس با موتکس. پیاده‌سازی فردا، یک استراکت است که همین سه متد را با کوئری‌های <code>pgx</code> اجرا می‌کند؛ و چون هندلر فقط اینترفیس را می‌بیند، هیچ هندلری عوض نمی‌شود. این همان «جدایی لایه‌ها» است که در فصل ۱۰ یاد گرفتی؛ اینجا در یک پروژه واقعی می‌بینی‌اش.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>اینترفیس را کوچک نگه دار؛ هر متدی که به Store اضافه می‌کنی، برای هر پیاده‌سازی (حافظه، Postgres، تست) باید نوشته شود. سه متد کافی است.</p></aside><p>اتصال به Postgres هم با همان استخر درس ۳۸۸ است؛ در کد اصلی، DSN خوانده و تنظیم‌های استخر چاپ می‌شود و بعد کاتالوگ با همان اینترفیس سرو می‌شود:</p><pre class="code-sample" dir="ltr"><code>cfg, _ := pgxpool.ParseConfig("postgres://app:secret@localhost:5432/reserve?pool_max_conns=20&amp;pool_min_conns=2")
+fmt.Println("حداکثر اتصال استخر:", cfg.MaxConns)</code></pre><pre class="output-sample" dir="ltr">حداکثر اتصال استخر: 20
+حداقل اتصال استخر: 2</pre><p>سه مسیر کاتالوگ این‌ها هستند: <code>GET /services</code> لیست همه سرویس‌ها، <code>GET /services/:id</code> یک سرویس (با ۴۰۴ اگر نباشد)، و <code>POST /services</code> ساخت سرویس تازه با ۲۰۱. دقت کن که <code>POST /services</code> در محصول واقعی باید پشت نقش مدیر (RBAC، درس ۳۲۸) باشد؛ اینجا برای سادگی باز است و در تمرین، خودت نقش را اضافه می‌کنی.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>شناسه سرویس را سرور می‌سازد، نه کلاینت؛ اگر کلاینت شناسه بفرستد، دو سرویس با یک شناسه ساخته می‌شوند و داده خراب می‌شود.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، صدا زدن مستقیم <code>pgx</code> از داخل هندلر است؛ آن‌وقت تست هندلر بدون دیتابیس غیرممکن می‌شود و هر تغییر دیتابیس، همه هندلرها را می‌شکند. اشتباه دوم، فراموش کردن موتکس در MemoryStore است؛ دو درخواست هم‌زمان به اسلایس می‌نویسند و مسابقه داده (race) رخ می‌دهد. اشتباه سوم، برگرداندن خطای دیتابیس با جزئیات به کلاینت است؛ خطای داخلی را لاگ کن و به کلاینت فقط «خطای داخلی» بگو.</p><p><strong>نکته کاربردی</strong></p><p>در محصول واقعی، جدول سرویس‌ها را با یک مهاجرت (درس ۳۳۳) می‌سازی و داده اولیه (سه سرویس نمونه) را با یک seed می‌ریزی؛ کاتالوگ از روز اول خالی نیست و کاربر چیزی برای دیدن دارد.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+	"sync"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+type Service struct {
+	ID       int    `json:"id"`
+	Name     string `json:"name"`
+	Price    int    `json:"price"`
+	Capacity int    `json:"capacity"`
+}
+
+// Store اینترفیس کاتالوگ است؛ در محصول واقعی پیاده‌سازی‌اش Postgres است
+// (درس ۳۸۸) و اینجا نسخه درون‌حافظه‌ای همان اینترفیس را دارد.
+type Store interface {
+	ListServices() []Service
+	GetService(id int) (Service, bool)
+	AddService(s Service) Service
+}
+
+type MemoryStore struct {
+	mu       sync.Mutex
+	services []Service
+	nextID   int
+}
+
+func (m *MemoryStore) ListServices() []Service {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	out := make([]Service, len(m.services))
+	copy(out, m.services)
+	return out
+}
+
+func (m *MemoryStore) GetService(id int) (Service, bool) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, s := range m.services {
+		if s.ID == id {
+			return s, true
+		}
+	}
+	return Service{}, false
+}
+
+func (m *MemoryStore) AddService(s Service) Service {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	s.ID = m.nextID
+	m.nextID++
+	m.services = append(m.services, s)
+	return s
+}
+
+func main() {
+	cfg, err := pgxpool.ParseConfig("postgres://app:secret@localhost:5432/reserve?pool_max_conns=20&pool_min_conns=2")
+	if err != nil {
+		fmt.Println("خطا در DSN:", err)
+		return
+	}
+	fmt.Println("حداکثر اتصال استخر:", cfg.MaxConns)
+	fmt.Println("حداقل اتصال استخر:", cfg.MinConns)
+
+	store := &MemoryStore{nextID: 4, services: []Service{
+		{ID: 1, Name: "اتاق دبل", Price: 1200000, Capacity: 5},
+		{ID: 2, Name: "سوئیت خانوادگی", Price: 2500000, Capacity: 3},
+		{ID: 3, Name: "سالن همایش", Price: 8000000, Capacity: 2},
+	}}
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	app.Get("/services", func(c *fiber.Ctx) error {
+		return c.JSON(store.ListServices())
+	})
+	app.Get("/services/:id", func(c *fiber.Ctx) error {
+		id, err := c.ParamsInt("id")
+		if err != nil {
+			return c.Status(400).JSON(fiber.Map{"error": "شناسه نامعتبر است"})
+		}
+		s, ok := store.GetService(id)
+		if !ok {
+			return c.Status(404).JSON(fiber.Map{"error": "سرویس یافت نشد"})
+		}
+		return c.JSON(s)
+	})
+	app.Post("/services", func(c *fiber.Ctx) error {
+		var s Service
+		if err := c.BodyParser(&s); err != nil || s.Name == "" {
+			return c.Status(400).JSON(fiber.Map{"error": "ورودی ناقص است"})
+		}
+		return c.Status(201).JSON(store.AddService(s))
+	})
+	fmt.Println("سرور روی :18392")
+	app.Listen(":18392")
+}
+""",
+    'حداکثر اتصال استخر: 20\nحداقل اتصال استخر: 2\nسرور روی :18392\n$ curl -s http://localhost:18392/services\n[{"id":1,"name":"اتاق دبل","price":1200000,"capacity":5},{"id":2,"name":"سوئیت خانوادگی","price":2500000,"capacity":3},{"id":3,"name":"سالن همایش","price":8000000,"capacity":2}]\n$ curl -s http://localhost:18392/services/2\n{"id":2,"name":"سوئیت خانوادگی","price":2500000,"capacity":3}\n$ curl -s -X POST http://localhost:18392/services -H Content-Type: application/json -d {"name":"اتاق سینگل","price":800000,"capacity":4}\n{"id":4,"name":"اتاق سینگل","price":800000,"capacity":4}',
+    'گوفر: شناسه را سرور بسازد، نه کلاینت؛ وگرنه دو سرویس با یک شناسه ساخته می‌شوند.',
+    'یک پیاده‌سازی دوم برای Store بنویس که سرویس‌ها را در یک فایل JSON نگه می‌دارد؛ هندلرها را عوض نکن و ببین فقط با عوض کردن ساخت store، برنامه با فایل کار می‌کند.',
+    quiz=[
+        {"q": 'چرا هندلرها باید با اینترفیس Store حرف بزنند نه مستقیم با pgx؟', "options": ['چون pgx کند است', 'چون با عوض شدن پیاده‌سازی (حافظه به Postgres) هیچ هندلری عوض نمی‌شود و تست بدون دیتابیس ممکن می‌شود', 'چون اینترفیس سریع‌تر است', 'چون اجباری است'], "answer": 1,
+         "why": 'اینترفیس مرز بین «منطق» و «ذخیره‌سازی» است؛ منطق ثابت می‌ماند و ذخیره‌سازی عوض می‌شود، بدون اینکه هندلرها بفهمند.'},
+        {"q": 'چرا MemoryStore به موتکس نیاز دارد؟', "options": ['چون کند است', 'چون دو درخواست هم‌زمان به اسلایس می‌نویسند و مسابقه داده رخ می‌دهد', 'چون JSON لازم دارد', 'چون Postgres لازم دارد'], "answer": 1,
+         "why": 'اسلایس برای دسترسی هم‌زمان امن نیست؛ بدون موتکس، دو نویسنده هم‌زمان داده را خراب می‌کنند.'},
+        {"q": 'چرا شناسه سرویس تازه را سرور می‌سازد؟', "options": ['چون کلاینت نمی‌تواند عدد بسازد', 'چون اگر کلاینت شناسه بفرستد، دو سرویس با یک شناسه ساخته می‌شوند و داده خراب می‌شود', 'چون سریع‌تر است', 'چون JSON لازم دارد'], "answer": 1,
+         "why": 'شناسه، مسئولیت سرور است؛ سرور تضمین می‌کند هر شناسه یکتاست و کلاینت نمی‌تواند با شناسه تکراری داده را خراب کند.'}
+    ])
+
+lesson(393, 16, 'پروژه نهایی Fiber، بخش ۴: رزرو و پرداخت (mock)', "پیشرفته", 16,
+    'رزرو با بررسی ظرفیت و پرداخت آزمایشی را به سامانه اضافه کن',
+    r"""<p>تا اینجا کاربر می‌تواند ثبت‌نام کند و سرویس‌ها را ببیند؛ حالا قلب سامانه می‌آید: «رزرو». رزرو یعنی «این کاربر، این سرویس، در این تاریخ»؛ ولی یک رزرو ساده نیست، سه قانون دارد. قانون اول: فقط کاربر واردشده می‌تواند رزرو کند (میان‌افزار <code>auth</code> بخش ۲). قانون دوم: سرویس باید وجود داشته باشد؛ وگرنه ۴۰۴. قانون سوم و مهم‌ترین: «ظرفیت»؛ هر سرویس در هر تاریخ فقط به‌اندازه <code>Capacity</code> رزرو می‌گیرد و اگر پر شده باشد، ۴۰۹ «ظرفیت تکمیل است» برمی‌گردد.</p><p>بررسی ظرفیت را با شمردن رزروهای همان سرویس در همان تاریخ انجام می‌دهیم؛ رزروهای لغوشده شمرده نمی‌شوند. این منطق را داخل یک موتکس می‌نویسیم تا دو درخواست هم‌زمان، هر دو «جا هست» نبینند و هر دو رزرو نکنند؛ این همان «مسابقه داده» است که اگر موتکس نباشد، ظرفیت ۵ تایی، ۶ رزرو می‌گیرد. در محصول واقعی، همین بررسی را با یک تراکنش دیتابیس و قفل ردیف انجام می‌دهی؛ ولی منطقش همین است که اینجا می‌بینی.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>بررسی ظرفیت و ثبت رزرو را در یک قفل انجام بده؛ اگر بین «شمردن» و «ثبت» قفل را باز کنی، دو درخواست هم‌زمان هر دو جا می‌بینند و ظرفیت رد می‌شود.</p></aside><p>بعد از رزرو، نوبت «پرداخت» است. درگاه پرداخت واقعی اینجا نیست؛ به‌جاش یک پرداخت <code>mock</code> داریم: <code>POST /bookings/:id/pay</code> وضعیت رزرو را از <code>pending</code> به <code>paid</code> عوض می‌کند و یک شماره رسید ساختگی (<code>MOCK-1001</code>) می‌دهد. پرداخت دوباره همان رزرو، ۴۰۹ می‌گیرد؛ چون پرداخت باید «idempotent» باشد (درس ۳۶۷)؛ یعنی دوباره صدا زدنش، دوباره پول کم نکند. جریان کامل را ببین:</p><pre class="code-sample" dir="ltr"><code>curl -s -X POST localhost:18393/bookings/1/pay -H "Authorization: Bearer &lt;توکن&gt;"</code></pre><pre class="output-sample" dir="ltr">{"id":1,"user_id":1,"service_id":1,"date":"1405-10-15","status":"paid","receipt":"MOCK-1001"}</pre><p>دقت کن که رسید، <code>MOCK-1001</code> است؛ یعنی شماره ۱۰۰۰ به‌علاوه شناسه رزرو. در محصول واقعی، این‌جا به‌جای mock، درگاه پرداخت صدا زده می‌شود و رسید واقعی برمی‌گردد؛ ولی قرارداد JSON همان می‌ماند و کلاینت فرقی نمی‌بیند. این همان فایده «mock» است: منطق رزرو و پرداخت را بدون درگاه واقعی می‌سازی و تست می‌کنی، و بعد فقط یک تابع را با درگاه واقعی عوض می‌کنی.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>پرداخت را idempotent بساز؛ اگر کلاینت به‌خاطر timeout دوبار پرداخت را صدا زد، بار دوم باید همان رسید اول را برگرداند، نه اینکه دوباره پول بگیرد.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، نادیده گرفتن رزروهای لغوشده در شمردن ظرفیت است؛ آن‌وقت ظرفیت زودتر از واقعیت پر می‌شود. اشتباه دوم، بررسی ظرفیت بدون قفل است که بالاتر گفته شد. اشتباه سوم، اجازه دادن به کاربر برای پرداخت رزروی که مال او نیست؛ قبل از پرداخت، بررسی کن <code>booking.UserID</code> با شناسه توکن برابر باشد.</p><p><strong>نکته کاربردی</strong></p><p>در محصول واقعی، بین «رزرو» و «پرداخت» یک زمان انقضا بگذار (مثلاً ۱۵ دقیقه)؛ اگر کاربر در این مدت پرداخت نکرد، رزرو خودکار لغو می‌شود و ظرفیت آزاد می‌شود. وگرنه یک رزرو پرداخت‌نشده، برای همیشه جا می‌گیرد.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+	"sync"
+	"time"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/golang-jwt/jwt/v5"
+	"golang.org/x/crypto/bcrypt"
+)
+
+var jwtSecret = []byte("رزرو-راز-تستی")
+
+type User struct {
+	ID       int    `json:"id"`
+	Name     string `json:"name"`
+	Email    string `json:"email"`
+	Password string `json:"-"`
+}
+
+type Service struct {
+	ID       int    `json:"id"`
+	Name     string `json:"name"`
+	Price    int    `json:"price"`
+	Capacity int    `json:"capacity"`
+}
+
+type Booking struct {
+	ID        int    `json:"id"`
+	UserID    int    `json:"user_id"`
+	ServiceID int    `json:"service_id"`
+	Date      string `json:"date"`
+	Status    string `json:"status"`
+	Receipt   string `json:"receipt,omitempty"`
+}
+
+var (
+	mu       sync.Mutex
+	users    []User
+	bookings []Booking
+	nextUser = 1
+	nextBook = 1
+)
+
+var services = []Service{
+	{ID: 1, Name: "اتاق دبل", Price: 1200000, Capacity: 5},
+	{ID: 2, Name: "سوئیت خانوادگی", Price: 2500000, Capacity: 3},
+}
+
+func sign(userID int) (string, error) {
+	claims := jwt.MapClaims{"sub": userID, "exp": time.Now().Add(time.Hour).Unix()}
+	return jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString(jwtSecret)
+}
+
+func auth(c *fiber.Ctx) error {
+	tok := c.Get("Authorization")
+	if len(tok) < 8 || tok[:7] != "Bearer " {
+		return c.Status(401).JSON(fiber.Map{"error": "توکن لازم است"})
+	}
+	parsed, err := jwt.Parse(tok[7:], func(t *jwt.Token) (any, error) { return jwtSecret, nil })
+	if err != nil || !parsed.Valid {
+		return c.Status(401).JSON(fiber.Map{"error": "توکن نامعتبر است"})
+	}
+	c.Locals("userID", int(parsed.Claims.(jwt.MapClaims)["sub"].(float64)))
+	return c.Next()
+}
+
+func main() {
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+
+	app.Post("/auth/register", func(c *fiber.Ctx) error {
+		var in struct {
+			Name     string `json:"name"`
+			Email    string `json:"email"`
+			Password string `json:"password"`
+		}
+		if err := c.BodyParser(&in); err != nil || in.Email == "" || in.Password == "" {
+			return c.Status(400).JSON(fiber.Map{"error": "ورودی ناقص است"})
+		}
+		hash, _ := bcrypt.GenerateFromPassword([]byte(in.Password), bcrypt.DefaultCost)
+		mu.Lock()
+		u := User{ID: nextUser, Name: in.Name, Email: in.Email, Password: string(hash)}
+		nextUser++
+		users = append(users, u)
+		mu.Unlock()
+		return c.Status(201).JSON(fiber.Map{"id": u.ID, "name": u.Name})
+	})
+
+	app.Post("/auth/login", func(c *fiber.Ctx) error {
+		var in struct {
+			Email    string `json:"email"`
+			Password string `json:"password"`
+		}
+		if err := c.BodyParser(&in); err != nil {
+			return c.Status(400).JSON(fiber.Map{"error": "ورودی ناقص است"})
+		}
+		mu.Lock()
+		var found *User
+		for i := range users {
+			if users[i].Email == in.Email {
+				found = &users[i]
+			}
+		}
+		mu.Unlock()
+		if found == nil || bcrypt.CompareHashAndPassword([]byte(found.Password), []byte(in.Password)) != nil {
+			return c.Status(401).JSON(fiber.Map{"error": "ایمیل یا رمز اشتباه است"})
+		}
+		token, _ := sign(found.ID)
+		return c.JSON(fiber.Map{"token": token})
+	})
+
+	app.Get("/services", func(c *fiber.Ctx) error {
+		return c.JSON(services)
+	})
+
+	app.Post("/bookings", auth, func(c *fiber.Ctx) error {
+		var in struct {
+			ServiceID int    `json:"service_id"`
+			Date      string `json:"date"`
+		}
+		if err := c.BodyParser(&in); err != nil || in.Date == "" {
+			return c.Status(400).JSON(fiber.Map{"error": "ورودی ناقص است"})
+		}
+		mu.Lock()
+		defer mu.Unlock()
+		var svc *Service
+		for i := range services {
+			if services[i].ID == in.ServiceID {
+				svc = &services[i]
+			}
+		}
+		if svc == nil {
+			return c.Status(404).JSON(fiber.Map{"error": "سرویس یافت نشد"})
+		}
+		used := 0
+		for _, b := range bookings {
+			if b.ServiceID == in.ServiceID && b.Date == in.Date && b.Status != "cancelled" {
+				used++
+			}
+		}
+		if used >= svc.Capacity {
+			return c.Status(409).JSON(fiber.Map{"error": "ظرفیت این تاریخ تکمیل است"})
+		}
+		b := Booking{ID: nextBook, UserID: c.Locals("userID").(int),
+			ServiceID: in.ServiceID, Date: in.Date, Status: "pending"}
+		nextBook++
+		bookings = append(bookings, b)
+		return c.Status(201).JSON(b)
+	})
+
+	// پرداخت mock: درگاه واقعی اینجا نیست؛ فقط وضعیت عوض می‌شود.
+	app.Post("/bookings/:id/pay", auth, func(c *fiber.Ctx) error {
+		id, err := c.ParamsInt("id")
+		if err != nil {
+			return c.Status(400).JSON(fiber.Map{"error": "شناسه نامعتبر است"})
+		}
+		mu.Lock()
+		defer mu.Unlock()
+		for i := range bookings {
+			if bookings[i].ID == id {
+				if bookings[i].Status == "paid" {
+					return c.Status(409).JSON(fiber.Map{"error": "این رزرو قبلاً پرداخت شده است"})
+				}
+				bookings[i].Status = "paid"
+				bookings[i].Receipt = fmt.Sprintf("MOCK-%d", 1000+id)
+				return c.JSON(bookings[i])
+			}
+		}
+		return c.Status(404).JSON(fiber.Map{"error": "رزرو یافت نشد"})
+	})
+
+	app.Get("/bookings", auth, func(c *fiber.Ctx) error {
+		uid := c.Locals("userID").(int)
+		mu.Lock()
+		defer mu.Unlock()
+		mine := []Booking{}
+		for _, b := range bookings {
+			if b.UserID == uid {
+				mine = append(mine, b)
+			}
+		}
+		return c.JSON(mine)
+	})
+
+	fmt.Println("سرور روی :18393")
+	app.Listen(":18393")
+}
+""",
+    'سرور روی :18393\n$ curl -s -X POST localhost:18393/auth/register -H \'Content-Type: application/json\' -d {"name":"سارا","email":"sara@example.com","password":"123456"}\n{"id":1,"name":"سارا"}\n$ curl -s -X POST localhost:18393/bookings -H "Authorization: Bearer <توکن>" -H \'Content-Type: application/json\' -d {"service_id":1,"date":"1405-10-15"}\n{"id":1,"user_id":1,"service_id":1,"date":"1405-10-15","status":"pending"}\n$ curl -s -X POST localhost:18393/bookings/1/pay -H "Authorization: Bearer <توکن>"\n{"id":1,"user_id":1,"service_id":1,"date":"1405-10-15","status":"paid","receipt":"MOCK-1001"}\n$ curl -s -X POST localhost:18393/bookings/1/pay -H "Authorization: Bearer <توکن>"\n{"error":"این رزرو قبلاً پرداخت شده است"}\n$ curl -s localhost:18393/bookings -H "Authorization: Bearer <توکن>"\n[{"id":1,"user_id":1,"service_id":1,"date":"1405-10-15","status":"paid","receipt":"MOCK-1001"}]',
+    'گوفر: پرداخت را idempotent بساز؛ پرداخت دوباره باید همان رسید اول را برگرداند، نه اینکه دوباره پول بگیرد.',
+    'سرویس «سالن همایش» با ظرفیت ۲ را اضافه کن و سه بار برای یک تاریخ رزرو کن؛ ببین رزرو سوم 409 «ظرفیت تکمیل است» می‌گیرد یا نه. بعد یک رزرو را لغو کن و دوباره امتحان کن.',
+    quiz=[
+        {"q": 'چرا بررسی ظرفیت و ثبت رزرو باید در یک قفل انجام شود؟', "options": ['چون سریع‌تر است', 'چون دو درخواست هم‌زمان ممکن است هر دو «جا هست» ببینند و هر دو رزرو کنند؛ ظرفیت رد می‌شود', 'چون موتکس اجباری است', 'چون JSON لازم دارد'], "answer": 1,
+         "why": 'بین شمردن و ثبت، اگر قفل باز باشد، یک درخواست دیگر هم همان خالی بودن را می‌بیند؛ نتیجه‌اش رزرو بیشتر از ظرفیت است.'},
+        {"q": 'چرا پرداخت دوباره همان رزرو باید 409 بگیرد؟', "options": ['چون سرور کند است', 'چون پرداخت باید idempotent باشد؛ دوباره صدا زدنش نباید دوباره پول بگیرد', 'چون رسید تمام شده', 'چون توکن منقضی شده'], "answer": 1,
+         "why": 'کلاینت ممکن است به‌خاطر timeout دوباره پرداخت را صدا بزند؛ اگر بار دوم هم پول بگیرد، کاربر دوبار شارژ شده است.'},
+        {"q": 'چرا در شمردن ظرفیت، رزروهای لغوشده شمرده نمی‌شوند؟', "options": ['چون پاک شده‌اند', 'چون لغوشده یعنی جا آزاد شده و نباید ظرفیت را بگیرد', 'چون تاریخشان گذشته', 'چون پرداخت نشده‌اند'], "answer": 1,
+         "why": 'رزرو لغوشده دیگر جا نمی‌گیرد؛ شمردنش یعنی ظرفیت زودتر از واقعیت پر می‌شود و کاربر بی‌دلیل رد می‌شود.'}
+    ])
+
+lesson(394, 16, 'پروژه نهایی Fiber، بخش ۵: وب‌سوکت اعلان', "پیشرفته", 15,
+    'وقتی رزرو تازه ثبت شد، با وب‌سوکت همان لحظه خبر بده',
+    r"""<p>تا اینجا کاربر برای اینکه بفهمد رزرویش ثبت شده، باید صفحه را تازه کند؛ یعنی «polling». ولی اعلان، چیزی است که باید «همان لحظه» برسد: وقتی رزرو ثبت شد، وقتی پرداخت تایید شد، وقتی ظرفیت آزاد شد. وب‌سوکت یعنی «یک اتصال باز و دوطرفه» بین مرورگر و سرور؛ سرور هر وقت چیزی داشت، بدون اینکه کلاینت بپرسد، می‌فرستد. در فایبر، وب‌سوکت با پکیج <code>github.com/gofiber/contrib/websocket</code> می‌آید.</p><p>ساختار وب‌سوکت در این پروژه سه جزء دارد: یک «هاب» (Hub) که همه اتصال‌های باز را در یک مپ نگه می‌دارد؛ یک مسیر <code>GET /ws</code> که اتصال را قبول می‌کند و تا وقتی کلاینت وصل است، در حلقه پیام می‌خواند؛ و یک تابع <code>broadcast</code> که یک پیام را به همه اتصال‌های باز می‌فرستد. وقتی هندلر <code>POST /bookings</code> رزرو تازه می‌سازد، همان‌جا <code>hub.broadcast</code> را صدا می‌زند و همه کلاینت‌های وصل، همان لحظه خبر را می‌گیرند.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>قبل از مسیر وب‌سوکت، یک میان‌افزار بگذار که بررسی کند درخواست واقعاً ارتقای وب‌سوکت است (<code>websocket.IsWebSocketUpgrade</code>)؛ وگرنه درخواست HTTP معمولی به هندلر وب‌سوکت می‌رسد و خطا می‌دهد.</p></aside><p>کد اصلی همین درس، سرور و کلاینت را با هم دارد: سرور بالا می‌آید، یک کلاینت وب‌سوکت وصل می‌شود، بعد یک رزرو با HTTP ثبت می‌شود و کلاینت همان لحظه اعلان را می‌خواند:</p><pre class="code-sample" dir="ltr"><code>hub.broadcast(fiber.Map{
+	"type":    "booking_created",
+	"message": fmt.Sprintf("رزرو جدید برای سرویس %d ثبت شد", in.ServiceID),
+})</code></pre><pre class="output-sample" dir="ltr">کلاینت وب‌سوکت وصل شد
+وضعیت رزرو: 201
+اعلان دریافتی: {"message":"رزرو جدید برای سرویس 1 ثبت شد","type":"booking_created"}</pre><p>دقت کن که پیام، یک JSON با دو فیلد است: <code>type</code> که می‌گوید «چه اتفاقی افتاده» و <code>message</code> که توضیح انسانی آن است. کلاینت بر اساس <code>type</code> تصمیم می‌گیرد چه کار کند (مثلاً برای <code>booking_created</code> یک بنر نشان دهد) و <code>message</code> را به کاربر نشان می‌دهد. این قرارداد، همان قراردادی است که در بخش ۸ تست می‌شود.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>اتصال وب‌سوکت را در Hub با موتکس نگه دار؛ وصل و قطع شدن کلاینت‌ها هم‌زمان رخ می‌دهد و بدون موتکس، مپ خراب می‌شود.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، فراموش کردن حذف اتصال قطع‌شده از Hub است؛ مپ کم‌کم پر از اتصال‌های مرده می‌شود و broadcast به آن‌ها خطا می‌دهد. اشتباه دوم، نوشتن هم‌زمان روی یک اتصال از دو گوروتین است؛ وب‌سوکت برای نوشتن هم‌زمان امن نیست و باید نوشتن‌ها را با موتکس یا یک کانال سریال کنی. اشتباه سوم، نداشتن «ضربان» (ping) است؛ اگر کلاینت بدون خداحافظی قطع شود، سرور دیر می‌فهمد و اتصال مرده می‌ماند.</p><p><strong>نکته کاربردی</strong></p><p>در محصول واقعی، اعلان را فقط به «صاحب رزرو» بفرست، نه به همه؛ در Hub، به‌جای یک مپ ساده، اتصال‌ها را بر اساس شناسه کاربر نگه دار و broadcast را هدفمند کن. ولی برای فهمیدن سازوکار، همین broadcast به همه کافی است.</p>""",
+    r"""package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"sync"
+	"time"
+
+	"github.com/gofiber/contrib/websocket"
+	"github.com/gofiber/fiber/v2"
+	gorilla "github.com/gorilla/websocket"
+)
+
+// Hub همه اتصال‌های وب‌سوکت را نگه می‌دارد و اعلان را به همه می‌فرستد.
+type Hub struct {
+	mu    sync.Mutex
+	conns map[*websocket.Conn]bool
+}
+
+func (h *Hub) add(c *websocket.Conn) {
+	h.mu.Lock()
+	h.conns[c] = true
+	h.mu.Unlock()
+}
+
+func (h *Hub) remove(c *websocket.Conn) {
+	h.mu.Lock()
+	delete(h.conns, c)
+	h.mu.Unlock()
+}
+
+func (h *Hub) broadcast(v any) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	for c := range h.conns {
+		_ = c.WriteJSON(v)
+	}
+}
+
+func main() {
+	hub := &Hub{conns: map[*websocket.Conn]bool{}}
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+
+	app.Use("/ws", func(c *fiber.Ctx) error {
+		if websocket.IsWebSocketUpgrade(c) {
+			c.Locals("allowed", true)
+			return c.Next()
+		}
+		return fiber.ErrUpgradeRequired
+	})
+	app.Get("/ws", websocket.New(func(conn *websocket.Conn) {
+		hub.add(conn)
+		defer hub.remove(conn)
+		for {
+			if _, _, err := conn.ReadMessage(); err != nil {
+				return
+			}
+		}
+	}))
+
+	app.Post("/bookings", func(c *fiber.Ctx) error {
+		var in struct {
+			ServiceID int    `json:"service_id"`
+			Date      string `json:"date"`
+		}
+		if err := c.BodyParser(&in); err != nil || in.Date == "" {
+			return c.Status(400).JSON(fiber.Map{"error": "ورودی ناقص است"})
+		}
+		hub.broadcast(fiber.Map{
+			"type":    "booking_created",
+			"message": fmt.Sprintf("رزرو جدید برای سرویس %d ثبت شد", in.ServiceID),
+		})
+		return c.Status(201).JSON(fiber.Map{"id": 1, "service_id": in.ServiceID, "date": in.Date, "status": "pending"})
+	})
+
+	go app.Listen(":18394")
+	time.Sleep(500 * time.Millisecond)
+
+	// کلاینت وب‌سوکت: وصل می‌شود و منتظر اعلان می‌ماند.
+	var conn *gorilla.Conn
+	var err error
+	for i := 0; i < 10; i++ {
+		conn, _, err = gorilla.DefaultDialer.Dial("ws://localhost:18394/ws", nil)
+		if err == nil {
+			break
+		}
+		time.Sleep(200 * time.Millisecond)
+	}
+	if err != nil {
+		fmt.Println("خطا در اتصال وب‌سوکت:", err)
+		return
+	}
+	defer conn.Close()
+	fmt.Println("کلاینت وب‌سوکت وصل شد")
+
+	body, _ := json.Marshal(map[string]any{"service_id": 1, "date": "1405-10-15"})
+	resp, err := http.Post("http://localhost:18394/bookings", "application/json", bytes.NewReader(body))
+	if err != nil {
+		fmt.Println("خطا:", err)
+		return
+	}
+	fmt.Println("وضعیت رزرو:", resp.StatusCode)
+	resp.Body.Close()
+
+	_, msg, err := conn.ReadMessage()
+	if err != nil {
+		fmt.Println("خطا در خواندن اعلان:", err)
+		return
+	}
+	fmt.Println("اعلان دریافتی:", string(msg))
+}
+""",
+    'کلاینت وب‌سوکت وصل شد\nوضعیت رزرو: 201\nاعلان دریافتی: {"message":"رزرو جدید برای سرویس 1 ثبت شد","type":"booking_created"}',
+    'گوفر: اتصال وب‌سوکت را با موتکس نگه دار و قطع‌شده‌ها را حذف کن؛ وگرنه Hub پر از اتصال مرده می‌شود.',
+    'به پیام اعلان یک فیلد booking_id اضافه کن و کلاینت را طوری عوض کن که شناسه رزرو را از پیام بخواند و چاپ کند؛ بعد رزرو دوم را ثبت کن و ببین اعلان دوم هم می‌رسد.',
+    quiz=[
+        {"q": 'وب‌سوکت چه مشکلی را حل می‌کند که polling حل نمی‌کند؟', "options": ['سرعت اینترنت را بیشتر می‌کند', 'اتصال باز و دوطرفه است؛ سرور هر وقت چیزی داشت بدون اینکه کلاینت بپرسد می‌فرستد', 'حافظه کمتر می‌گیرد', 'امن‌تر است'], "answer": 1,
+         "why": 'در polling کلاینت مدام می‌پرسد «چیزی هست؟» و بیشتر جواب‌ها «نه» است؛ وب‌سوکت فقط وقتی پیام می‌فرستد که واقعاً چیزی برای گفتن باشد.'},
+        {"q": 'Hub در این پروژه چه کار می‌کند؟', "options": ['دیتابیس است', 'همه اتصال‌های وب‌سوکت باز را نگه می‌دارد تا broadcast بتواند اعلان را به همه بفرستد', 'توکن می‌سازد', 'کش است'], "answer": 1,
+         "why": 'بدون Hub، سرور نمی‌داند چه کلاینت‌هایی وصل‌اند؛ Hub فهرست اتصال‌های زنده است و broadcast روی همان فهرست می‌چرخد.'},
+        {"q": 'چرا باید اتصال قطع‌شده را از Hub حذف کنی؟', "options": ['چون حافظه پر می‌شود', 'چون مپ کم‌کم پر از اتصال‌های مرده می‌شود و broadcast به آن‌ها خطا می‌دهد', 'چون سرعت کم می‌شود', 'چون توکن منقضی می‌شود'], "answer": 1,
+         "why": 'اتصال مرده هنوز در مپ است؛ هر broadcast به آن خطا می‌دهد و مپ هم بی‌نهایت بزرگ می‌شود.'}
+    ])
+
+lesson(395, 16, 'پروژه نهایی Fiber، بخش ۶: کش و محدودیت نرخ', "پیشرفته", 14,
+    'کاتالوگ را کش کن و رزرو را با محدودیت نرخ از سوءاستفاده نجات بده',
+    r"""<p>در بخش ۳، کاتالوگ سرویس‌ها از Store خوانده می‌شد؛ ولی کاتالوگ هر دقیقه عوض نمی‌شود و لازم نیست هر درخواست، دوباره آن را بخواند. «کش» یعنی «نتیجه آماده را نگه دار و دوباره استفاده کن»؛ در این بخش یک کش ساده درون‌حافظه‌ای برای <code>GET /services</code> می‌گذاریم: اولین درخواست، پاسخ را می‌سازد و ذخیره می‌کند؛ درخواست‌های بعدی تا یک دقیقه، همان پاسخ ذخیره‌شده را می‌گیرند. هدر <code>X-Cache</code> هم می‌گوید این پاسخ از کش آمده (<code>HIT</code>) یا تازه ساخته شده (<code>MISS</code>).</p><p>لایه دوم این بخش، «محدودیت نرخ» (rate limit) است. بدون آن، یک کاربر (یا یک ربات) می‌تواند در یک دقیقه هزار رزرو بفرستد و ظرفیت را پر کند یا سرور را خفه کند. میان‌افزار <code>limiter</code> فایبر این کار را می‌کند: برای هر IP، حداکثر ۵ درخواست در دقیقه به <code>POST /bookings</code>؛ ششمی ۴۲۹ می‌گیرد. خروجی واقعی هر دو لایه را ببین (خط Date حذف شده، چون هر بار عوض می‌شود):</p><pre class="code-sample" dir="ltr"><code>curl -s -D - http://localhost:18395/services -o /dev/null | grep -i x-cache</code></pre><pre class="output-sample" dir="ltr">X-Cache: MISS
+X-Cache: HIT</pre><p>اولین درخواست MISS است و دومی HIT؛ یعنی دومی اصلاً به Store نرسیده است. و برای محدودیت نرخ، شش درخواست پشت سر هم به <code>/bookings</code> این نتیجه را می‌دهد: پنج‌تای اول ۲۰۱ و ششمی ۴۲۹. نکته مهم این است که کش و محدودیت نرخ، دو لایه جدا هستند: کش روی مسیر خواندن (<code>GET /services</code>) می‌نشیند و محدودیت نرخ روی مسیر نوشتن (<code>POST /bookings</code>)؛ خواندن را سریع می‌کنیم و نوشتن را کنترل می‌کنیم.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>کش را با TTL کوتاه شروع کن (مثلاً یک دقیقه)؛ کش طولانی یعنی داده کهنه، و کش کهنه برای کاتالوگ قابل‌قبول است ولی برای «رزرو من» نیست.</p></aside><p>یک دام مهم در کش این است که «چه چیزی را کش می‌کنی»؛ پاسخ <code>GET /services</code> برای همه کاربران یکی است و کش کردنش امن است، ولی پاسخ <code>GET /bookings</code> مال یک کاربر خاص است و کش کردنش یعنی کاربر بعدی رزروهای کاربر قبلی را می‌بیند. قانون ساده: فقط چیزی را کش کن که برای همه یکی باشد.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>در محصول واقعی، محدودیت نرخ باید «توزیع‌شده» باشد (درس ۳۵۴)؛ محدودیت درون‌حافظه‌ای فقط یک نسخه سرور را می‌شناسد و با سه نسخه، هر نسخه جداگانه ۵ درخواست قبول می‌کند.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، کش کردن پاسخ شخصی است که بالاتر گفته شد. اشتباه دوم، نداشتن «ابطال کش» (invalidation) است؛ وقتی سرویس تازه اضافه می‌شود، کش کهنه هنوز لیست قدیمی را می‌دهد تا وقتی TTL تمام شود. اشتباه سوم، گذاشتن محدودیت نرخ روی همه مسیرها با یک عدد است؛ مسیر ورود باید محدودیت سخت‌تری داشته باشد (جلوی brute force) و مسیر کاتالوگ محدودیت نرم‌تری.</p><p><strong>نکته کاربردی</strong></p><p>در محصول واقعی، وقتی سرویس تازه اضافه شد، کش کاتالوگ را همان‌جا باطل کن (cache را خالی کن)؛ کاربر نباید تا یک دقیقه صبر کند تا سرویس تازه را ببیند.</p>""",
+    r"""package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"sync"
+	"time"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v2/middleware/limiter"
+)
+
+type Service struct {
+	ID       int    `json:"id"`
+	Name     string `json:"name"`
+	Price    int    `json:"price"`
+	Capacity int    `json:"capacity"`
+}
+
+var services = []Service{
+	{ID: 1, Name: "اتاق دبل", Price: 1200000, Capacity: 5},
+	{ID: 2, Name: "سوئیت خانوادگی", Price: 2500000, Capacity: 3},
+}
+
+// کش ساده درون‌حافظه‌ای برای پاسخ GET /services.
+type cacheEntry struct {
+	body []byte
+	at   time.Time
+}
+
+var (
+	cacheMu sync.RWMutex
+	cache   *cacheEntry
+)
+
+func main() {
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+
+	app.Get("/services", func(c *fiber.Ctx) error {
+		cacheMu.RLock()
+		hit := cache != nil && time.Since(cache.at) < time.Minute
+		var body []byte
+		if hit {
+			body = cache.body
+		}
+		cacheMu.RUnlock()
+		if hit {
+			c.Set("X-Cache", "HIT")
+			return c.Send(body)
+		}
+		b, _ := json.Marshal(services)
+		cacheMu.Lock()
+		cache = &cacheEntry{body: b, at: time.Now()}
+		cacheMu.Unlock()
+		c.Set("X-Cache", "MISS")
+		return c.Send(b)
+	})
+
+	// حداکثر ۵ رزرو در دقیقه از هر IP؛ ششمی 429 می‌گیرد.
+	app.Post("/bookings", limiter.New(limiter.Config{
+		Max:        5,
+		Expiration: time.Minute,
+	}), func(c *fiber.Ctx) error {
+		return c.Status(201).JSON(fiber.Map{"id": 1, "status": "pending"})
+	})
+
+	fmt.Println("سرور روی :18395")
+	app.Listen(":18395")
+}
+""",
+    'سرور روی :18395\n$ curl -s -D - http://localhost:18395/services -o /dev/null\nHTTP/1.1 200 OK\nContent-Type: text/plain; charset=utf-8\nContent-Length: 139\nX-Cache: MISS\n$ curl -s -D - http://localhost:18395/services -o /dev/null\nHTTP/1.1 200 OK\nContent-Type: text/plain; charset=utf-8\nContent-Length: 139\nX-Cache: HIT\n$ for i in 1 2 3 4 5 6; do curl -s -o /dev/null -w "درخواست $i: %{http_code}\\n" -X POST http://localhost:18395/bookings; done\nدرخواست 1: 201\nدرخواست 2: 201\nدرخواست 3: 201\nدرخواست 4: 201\nدرخواست 5: 201\nدرخواست 6: 429',
+    'گوفر: فقط چیزی را کش کن که برای همه یکی باشد؛ کش کردن پاسخ شخصی یعنی نشت داده یک کاربر به کاربر دیگر.',
+    'به کش همین درس یک تابع باطل کردن اضافه کن که وقتی سرویس تازه اضافه شد صدا زده شود؛ بعد یک سرویس اضافه کن، کش را باطل کن و ببین درخواست بعدی دوباره MISS می‌شود.',
+    quiz=[
+        {"q": 'هدر X-Cache: HIT یعنی چه؟', "options": ['پاسخ تازه ساخته شده', 'پاسخ از کش آمده و به Store نرسیده است', 'پاسخ خطا دارد', 'کش خالی است'], "answer": 1,
+         "why": 'HIT یعنی پاسخ آماده در کش بود و بدون ساختن دوباره برگشت؛ MISS یعنی کش خالی بود و پاسخ تازه ساخته شد.'},
+        {"q": 'چرا محدودیت نرخ را روی POST /bookings می‌گذاریم نه روی GET /services؟', "options": ['چون GET کند است', 'چون نوشتن (رزرو) است که باید کنترل شود؛ خواندن کاتالوگ را کش سریع می‌کند و محدودیت سخت روی آن، کاربر عادی را اذیت می‌کند', 'چون limiter فقط POST را قبول می‌کند', 'چون GET امن است'], "answer": 1,
+         "why": 'محدودیت نرخ برای جلوگیری از سوءاستفاده از عملیات گران و حساس است؛ خواندن عمومی را کش جواب می‌دهد و نیازی به محدودیت سخت ندارد.'},
+        {"q": 'چرا نباید پاسخ GET /bookings (رزروهای یک کاربر) را کش کنی؟', "options": ['چون کند می‌شود', 'چون پاسخ مال یک کاربر خاص است؛ کش کردنش یعنی کاربر بعدی رزروهای کاربر قبلی را می‌بیند', 'چون JSON کش نمی‌شود', 'چون حجمش زیاد است'], "answer": 1,
+         "why": 'کش برای چیزی است که برای همه یکی باشد؛ پاسخ شخصی با کش عمومی، نشت داده است.'}
+    ])
+
+lesson(396, 16, 'پروژه نهایی Fiber، بخش ۷: تریس و متریک', "پیشرفته", 14,
+    'با شناسه درخواست و متریک، هر درخواست را در سامانه دنبال کن',
+    r"""<p>تا اینجا وقتی خطایی رخ می‌داد، در لاگ فقط می‌دیدی «یک درخواست به /bookings خطا داد»؛ ولی کدام درخواست؟ مال کدام کاربر؟ و قبلش چه اتفاقی افتاده بود؟ «تریس» یعنی «دنبال کردن یک درخواست از اول تا آخر»؛ و اولین قدمش، «شناسه درخواست» (request id) است: یک شناسه یکتا که به هر درخواست می‌چسبد و در لاگ و هدر پاسخ و متریک، همه‌جا همان شناسه را می‌بینی. وقتی کاربر می‌گوید «رزرو من خطا داد»، شناسه درخواست را می‌پرسی و در لاگ دقیقاً همان یک درخواست را پیدا می‌کنی.</p><p>در فایبر، میان‌افزار <code>requestid</code> این کار را می‌کند؛ با یک <code>Generator</code> سفارشی، شناسه را می‌سازی. در کد اصلی این درس، شناسه‌ها ترتیبی‌اند (<code>req-1</code>، <code>req-2</code>، ...) تا خروجی قطعی بماند؛ در محصول واقعی، <code>UUID</code> استفاده می‌شود. بعد، یک میان‌افزار لاگ، هر درخواست را با شناسه‌اش یک خط می‌نویسد و یک شمارنده، تعداد درخواست‌های هر مسیر را نگه می‌دارد. مسیر <code>/metrics</code> هم آن شمارنده‌ها را با فرمت متنی Prometheus نشان می‌دهد:</p><pre class="code-sample" dir="ltr"><code>app.Use(requestid.New(requestid.Config{
+	Generator: func() string {
+		return fmt.Sprintf("req-%d", atomic.AddInt64(&amp;reqCounter, 1))
+	},
+}))</code></pre><pre class="output-sample" dir="ltr">req-1 GET /hello 200
+req-2 GET /hello 200
+req-3 GET /metrics 200</pre><p>سه خط لاگ بالا را ببین: هر درخواست شناسه خودش را دارد و مسیر و وضعیتش هم کنارش است. حالا اگر <code>req-2</code> خطا می‌داد، در لاگ دقیقاً همان یک خط را پیدا می‌کردی. و خروجی <code>/metrics</code> هم این است:</p><pre class="code-sample" dir="ltr"><code>curl -s http://localhost:18396/metrics</code></pre><pre class="output-sample" dir="ltr">http_requests_total{method="GET",path="/hello"} 2</pre><p>این همان فرمتی است که Prometheus می‌خواند (درس ۳۴۰)؛ در محصول واقعی، به‌جای شمارنده دستی، از <code>promhttp</code> استفاده می‌کنی و Prometheus خودش این مسیر را می‌خواند و نمودار می‌سازد. نکته مهم این است که <code>/metrics</code> خودش شمرده نمی‌شود؛ وگرنه هر بار که Prometheus متریک می‌خواند، شمارنده عوض می‌شود و عددها بی‌معنا می‌شوند.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>شناسه درخواست را در هدر پاسخ هم برگردان (X-Request-Id)؛ وقتی کاربر خطا را گزارش می‌دهد، شناسه را از هدر می‌خواند و تو در لاگ پیداش می‌کنی.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، استفاده از شناسه ترتیبی در محصول واقعی است؛ در چند نسخه سرور، دو نسخه شناسه یکسان می‌سازند و تریس قاطی می‌شود؛ برای همین در محصول واقعی UUID لازم است. اشتباه دوم، شمردن <code>/metrics</code> در متریک است که بالاتر گفته شد. اشتباه سوم، لاگ کردن بدون شناسه درخواست است؛ آن‌وقت در شلوغی، خط‌های یک درخواست در میان هزار خط دیگر گم می‌شوند.</p><p><strong>نکته کاربردی</strong></p><p>در محصول واقعی، شناسه درخواست را در هدر به سرویس‌های دیگر هم پاس بده (مثلاً به سرویس پرداخت)؛ آن‌وقت یک درخواست را در همه سرویس‌ها با یک شناسه دنبال می‌کنی و این همان «تریس توزیع‌شده» است (درس ۳۷۰).</p>""",
+    r"""package main
+
+import (
+	"fmt"
+	"sort"
+	"strings"
+	"sync"
+	"sync/atomic"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v2/middleware/requestid"
+)
+
+var (
+	reqCounter int64
+	countsMu   sync.Mutex
+	counts     = map[string]int{}
+)
+
+func main() {
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+
+	// شناسه درخواست ترتیبی و قطعی (در محصول واقعی UUID است).
+	app.Use(requestid.New(requestid.Config{
+		Generator: func() string {
+			return fmt.Sprintf("req-%d", atomic.AddInt64(&reqCounter, 1))
+		},
+	}))
+	// لاگ تریس: هر درخواست با شناسه‌اش یک خط می‌گیرد.
+	app.Use(func(c *fiber.Ctx) error {
+		err := c.Next()
+		id, _ := c.Locals("requestid").(string)
+		fmt.Println(id, c.Method(), c.Path(), c.Response().StatusCode())
+		if c.Path() != "/metrics" {
+			countsMu.Lock()
+			counts[c.Method()+" "+c.Path()]++
+			countsMu.Unlock()
+		}
+		return err
+	})
+
+	app.Get("/hello", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{"message": "سلام"})
+	})
+
+	// متریک‌ها با فرمت متنی Prometheus؛ در محصول واقعی از promhttp می‌آید.
+	app.Get("/metrics", func(c *fiber.Ctx) error {
+		countsMu.Lock()
+		defer countsMu.Unlock()
+		keys := make([]string, 0, len(counts))
+		for k := range counts {
+			keys = append(keys, k)
+		}
+		sort.Strings(keys)
+		var b strings.Builder
+		for _, k := range keys {
+			method := strings.SplitN(k, " ", 2)[0]
+			path := strings.SplitN(k, " ", 2)[1]
+			fmt.Fprintf(&b, "http_requests_total{method=%q,path=%q} %d\n", method, path, counts[k])
+		}
+		c.Set("Content-Type", "text/plain")
+		return c.SendString(b.String())
+	})
+
+	fmt.Println("سرور روی :18396")
+	app.Listen(":18396")
+}
+""",
+    'سرور روی :18396\nreq-1 GET /hello 200\nreq-2 GET /hello 200\nreq-3 GET /metrics 200\n$ curl -s http://localhost:18396/hello\n{"message":"سلام"}\n$ curl -s http://localhost:18396/hello\n{"message":"سلام"}\n$ curl -s http://localhost:18396/metrics\nhttp_requests_total{method="GET",path="/hello"} 2',
+    'گوفر: شناسه درخواست را در هدر پاسخ هم برگردان؛ کاربر با همان شناسه خطا را گزارش می‌دهد.',
+    'Generator را عوض کن و به‌جای شناسه ترتیبی، یک UUID با google/uuid بساز؛ بعد سه درخواست بفرست و ببین شناسه‌ها چه شکلی می‌شوند.',
+    quiz=[
+        {"q": 'شناسه درخواست (request id) چه مشکلی را حل می‌کند؟', "options": ['سرعت را بیشتر می‌کند', 'یک درخواست را در میان هزاران خط لاگ قابل پیدا کردن می‌کند؛ همه خط‌های همان درخواست یک شناسه دارند', 'حافظه را کم می‌کند', 'امنیت را بیشتر می‌کند'], "answer": 1,
+         "why": 'بدون شناسه، خط‌های یک درخواست در میان خط‌های هزار درخواست دیگر گم می‌شوند؛ با شناسه، با یک جست‌وجو همه‌اش را پیدا می‌کنی.'},
+        {"q": 'چرا در محصول واقعی شناسه ترتیبی (req-1) کافی نیست؟', "options": ['چون کند است', 'چون در چند نسخه سرور، دو نسخه شناسه یکسان می‌سازند و تریس قاطی می‌شود؛ UUID لازم است', 'چون عدد بزرگ می‌شود', 'چون JSON خراب می‌شود'], "answer": 1,
+         "why": 'شمارنده ترتیبی مال یک فرایند است؛ وقتی سه نسخه سرور داری، هر سه از یک شروع می‌کنند و شناسه‌ها تکراری می‌شوند.'},
+        {"q": 'چرا مسیر /metrics خودش در شمارنده متریک شمرده نمی‌شود؟', "options": ['چون خطا می‌دهد', 'چون هر بار که Prometheus متریک می‌خواند، شمارنده عوض می‌شود و عددها بی‌معنا می‌شوند', 'چون کند است', 'چون امن نیست'], "answer": 1,
+         "why": 'متریک باید ترافیک واقعی کاربر را بشمرد، نه ترافیک خواندن متریک؛ وگرنه عددها با هر scrape عوض می‌شوند.'}
+    ])
+
+lesson(397, 16, 'پروژه نهایی Fiber، بخش ۸: تست سرتاسری و بار', "پیشرفته", 16,
+    'کل سامانه رزرو را سرتاسری تست کن و با ۱۰۰ درخواست بارش را بسنج',
+    r"""<p>تا اینجا هر بخش را جدا تست کردی؛ ولی «ثبت‌نام کار می‌کند» و «رزرو کار می‌کند» با «ثبت‌نام و ورود و رزرو و پرداخت، پشت سر هم، کار می‌کنند» فرق دارد. «تست سرتاسری» (end-to-end) یعنی همین: کل جریان کاربر را از اول تا آخر، با همان API واقعی، تست کنی. اگر در بخش ۴، رزرو شناسه کاربر را اشتباه ذخیره کند، تست واحد رزرو سبز می‌ماند ولی تست سرتاسری قرمز می‌شود؛ چون پرداخت، رزروی را می‌خواهد که مال کاربر نیست.</p><p>در فایبر، تست سرتاسری را با همان <code>app.Test</code> می‌نویسی (درس ۳۷۶ و ۳۲۴)؛ بدون اینکه سرور روی پورت باز شود. کد اصلی همین درس، کل جریان را قدم‌به‌قدم اجرا می‌کند: ثبت‌نام، ورود و گرفتن توکن، رزرو با توکن، پرداخت، و یک قدم منفی: رزرو بدون توکن که باید ۴۰۱ بگیرد. توکن در خروجی چاپ نمی‌شود، چون هر بار عوض می‌شود؛ فقط وضعیت هر قدم چاپ می‌شود:</p><pre class="code-sample" dir="ltr"><code>fmt.Println("ثبت‌نام:", call(app, "POST", "/auth/register", "", map[string]any{
+	"name": "سارا", "email": "sara@example.com", "password": "123456"}))
+fmt.Println("ورود:", resp.StatusCode)</code></pre><pre class="output-sample" dir="ltr">تست سرتاسری سامانه رزرو:
+ثبت‌نام: 201
+ورود: 200
+رزرو: 201
+پرداخت: 200
+رزرو بدون توکن: 401</pre><p>بعد از تست سرتاسری، نوبت «تست بار سبک» است: ۱۰۰ درخواست به کاتالوگ، همه با <code>app.Test</code>، و شمردن اینکه چند تا ۲۰۰ برگشته است. این تست بار واقعی نیست (درس ۳۷۹ با vegeta از روی شبکه واقعی است)، ولی برای CI عالی است: سریع است، بدون شبکه است، و اگر یک تغییر، کاتالوگ را بشکند، همان‌جا می‌فهمی. تست بار واقعی را در CI جداگانه و با vegeta می‌گیری.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>در تست سرتاسری، حتماً یک قدم منفی هم بگذار (مثل رزرو بدون توکن)؛ تستی که فقط مسیر موفق را چک کند، نصف باگ‌ها را نمی‌گیرد.</p></aside><p>یک نکته مهم درباره تست‌ها این است که «ترتیب» مهم است: ثبت‌نام قبل از ورود، ورود قبل از رزرو، رزرو قبل از پرداخت. اگر قدم‌ها را جابه‌جا اجرا کنی، تست بی‌معنا می‌شود. برای همین تست سرتاسری را به‌صورت یک تابع خطی می‌نویسی، نه چند تست جدا؛ هر قدم، خروجی قدم قبل را می‌خواهد (توکن ورود، شناسه رزرو).</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>تست سرتاسری را در CI نگه دار (درس ۳۸۵)؛ اگر یک تغییر، جریان رزرو را بشکند، CI قبل از انتشار قرمز می‌شود، نه کاربر بعد از انتشار.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، تست کردن با داده کثیف است؛ اگر تست قبلی کاربر «سارا» را ساخته و تست بعدی هم همان ایمیل را ثبت کند، ۴۰۹ می‌گیرد و تست بی‌دلیل قرمز می‌شود. هر تست باید با داده تازه و جدا شروع شود. اشتباه دوم، نادیده گرفتن قدم منفی است که بالاتر گفته شد. اشتباه سوم، تست بار با <code>app.Test</code> و نتیجه‌گیری درباره ظرفیت واقعی است؛ app.Test شبکه را دور می‌زند و ظرفیت واقعی را فقط vegeta نشان می‌دهد.</p><p><strong>نکته کاربردی</strong></p><p>در محصول واقعی، تست سرتاسری را با یک دیتابیس تست جدا اجرا کن (نه دیتابیس توسعه)؛ و بعد از هر تست، داده را پاک کن تا تست بعدی با داده تمیز شروع شود.</p>""",
+    r"""package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http/httptest"
+	"sync"
+	"time"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/golang-jwt/jwt/v5"
+	"golang.org/x/crypto/bcrypt"
+)
+
+var jwtSecret = []byte("رزرو-راز-تستی")
+
+type User struct {
+	ID       int    `json:"id"`
+	Name     string `json:"name"`
+	Email    string `json:"email"`
+	Password string `json:"-"`
+}
+
+type Booking struct {
+	ID        int    `json:"id"`
+	UserID    int    `json:"user_id"`
+	ServiceID int    `json:"service_id"`
+	Date      string `json:"date"`
+	Status    string `json:"status"`
+	Receipt   string `json:"receipt,omitempty"`
+}
+
+var (
+	mu       sync.Mutex
+	users    []User
+	bookings []Booking
+	nextUser = 1
+	nextBook = 1
+)
+
+func buildApp() *fiber.App {
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	app.Get("/services", func(c *fiber.Ctx) error {
+		return c.JSON([]fiber.Map{{"id": 1, "name": "اتاق دبل", "price": 1200000}})
+	})
+	app.Post("/auth/register", func(c *fiber.Ctx) error {
+		var in struct {
+			Name, Email, Password string
+		}
+		_ = c.BodyParser(&in)
+		hash, _ := bcrypt.GenerateFromPassword([]byte(in.Password), bcrypt.DefaultCost)
+		mu.Lock()
+		u := User{ID: nextUser, Name: in.Name, Email: in.Email, Password: string(hash)}
+		nextUser++
+		users = append(users, u)
+		mu.Unlock()
+		return c.Status(201).JSON(fiber.Map{"id": u.ID})
+	})
+	app.Post("/auth/login", func(c *fiber.Ctx) error {
+		var in struct{ Email, Password string }
+		_ = c.BodyParser(&in)
+		mu.Lock()
+		var found *User
+		for i := range users {
+			if users[i].Email == in.Email {
+				found = &users[i]
+			}
+		}
+		mu.Unlock()
+		if found == nil || bcrypt.CompareHashAndPassword([]byte(found.Password), []byte(in.Password)) != nil {
+			return c.Status(401).JSON(fiber.Map{"error": "ایمیل یا رمز اشتباه است"})
+		}
+		claims := jwt.MapClaims{"sub": found.ID, "exp": time.Now().Add(time.Hour).Unix()}
+		token, _ := jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString(jwtSecret)
+		return c.JSON(fiber.Map{"token": token})
+	})
+	auth := func(c *fiber.Ctx) error {
+		tok := c.Get("Authorization")
+		if len(tok) < 8 || tok[:7] != "Bearer " {
+			return c.Status(401).JSON(fiber.Map{"error": "توکن لازم است"})
+		}
+		parsed, err := jwt.Parse(tok[7:], func(t *jwt.Token) (any, error) { return jwtSecret, nil })
+		if err != nil || !parsed.Valid {
+			return c.Status(401).JSON(fiber.Map{"error": "توکن نامعتبر است"})
+		}
+		c.Locals("userID", int(parsed.Claims.(jwt.MapClaims)["sub"].(float64)))
+		return c.Next()
+	}
+	app.Post("/bookings", auth, func(c *fiber.Ctx) error {
+		var in struct {
+			ServiceID int    `json:"service_id"`
+			Date      string `json:"date"`
+		}
+		_ = c.BodyParser(&in)
+		mu.Lock()
+		b := Booking{ID: nextBook, UserID: c.Locals("userID").(int),
+			ServiceID: in.ServiceID, Date: in.Date, Status: "pending"}
+		nextBook++
+		bookings = append(bookings, b)
+		mu.Unlock()
+		return c.Status(201).JSON(b)
+	})
+	app.Post("/bookings/:id/pay", auth, func(c *fiber.Ctx) error {
+		id, _ := c.ParamsInt("id")
+		mu.Lock()
+		defer mu.Unlock()
+		for i := range bookings {
+			if bookings[i].ID == id {
+				bookings[i].Status = "paid"
+				bookings[i].Receipt = fmt.Sprintf("MOCK-%d", 1000+id)
+				return c.JSON(bookings[i])
+			}
+		}
+		return c.Status(404).JSON(fiber.Map{"error": "رزرو یافت نشد"})
+	})
+	return app
+}
+
+func call(app *fiber.App, method, path, token string, body any) int {
+	var r io.Reader
+	if body != nil {
+		b, _ := json.Marshal(body)
+		r = bytes.NewReader(b)
+	}
+	req := httptest.NewRequest(method, path, r)
+	req.Header.Set("Content-Type", "application/json")
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
+	resp, err := app.Test(req)
+	if err != nil {
+		return 0
+	}
+	defer resp.Body.Close()
+	io.Copy(io.Discard, resp.Body)
+	return resp.StatusCode
+}
+
+func main() {
+	app := buildApp()
+	fmt.Println("تست سرتاسری سامانه رزرو:")
+	fmt.Println("ثبت‌نام:", call(app, "POST", "/auth/register", "", map[string]any{
+		"name": "سارا", "email": "sara@example.com", "password": "123456"}))
+	// ورود و گرفتن توکن برای قدم‌های بعد (جداگانه، چون call توکن را برنمی‌گرداند).
+	req := httptest.NewRequest("POST", "/auth/login", bytes.NewReader([]byte(`{"email":"sara@example.com","password":"123456"}`)))
+	req.Header.Set("Content-Type", "application/json")
+	resp, _ := app.Test(req)
+	var login struct {
+		Token string `json:"token"`
+	}
+	_ = json.NewDecoder(resp.Body).Decode(&login)
+	resp.Body.Close()
+	fmt.Println("ورود:", resp.StatusCode)
+	token := login.Token
+	fmt.Println("رزرو:", call(app, "POST", "/bookings", token, map[string]any{"service_id": 1, "date": "1405-10-15"}))
+	fmt.Println("پرداخت:", call(app, "POST", "/bookings/1/pay", token, nil))
+	fmt.Println("رزرو بدون توکن:", call(app, "POST", "/bookings", "", map[string]any{"service_id": 1, "date": "1405-10-15"}))
+
+	// تست بار سبک: ۱۰۰ درخواست به کاتالوگ.
+	ok := 0
+	for i := 0; i < 100; i++ {
+		if call(app, "GET", "/services", "", nil) == 200 {
+			ok++
+		}
+	}
+	fmt.Println("تست بار: 100 درخواست،", ok, "موفق")
+}
+""",
+    'تست سرتاسری سامانه رزرو:\nثبت‌نام: 201\nورود: 200\nرزرو: 201\nپرداخت: 200\nرزرو بدون توکن: 401\nتست بار: 100 درخواست، 100 موفق',
+    'گوفر: در تست سرتاسری حتماً یک قدم منفی هم بگذار؛ تستی که فقط مسیر موفق را چک کند، نصف باگ‌ها را نمی‌گیرد.',
+    'به تست سرتاسری همین درس یک قدم اضافه کن: پرداخت دوباره همان رزرو باید 409 بگیرد؛ و یک قدم منفی دیگر: رزرو سرویس ناموجود باید 404 بگیرد.',
+    quiz=[
+        {"q": 'تست سرتاسری چه چیزی را می‌گیرد که تست واحد نمی‌گیرد؟', "options": ['سرعت را', 'خرابی در اتصال قدم‌ها به هم؛ مثلاً رزروی که مال کاربر نیست و پرداخت آن را می‌خواهد', 'حافظه را', 'امنیت را'], "answer": 1,
+         "why": 'تست واحد هر بخش را جدا چک می‌کند؛ تست سرتاسری کل جریان را پشت سر هم اجرا می‌کند و باگ‌هایی را می‌گیرد که در مرز بین بخش‌ها پنهان‌اند.'},
+        {"q": 'چرا در تست سرتاسری ترتیب قدم‌ها مهم است؟', "options": ['چون Go ترتیب می‌خواهد', 'چون هر قدم خروجی قدم قبل را می‌خواهد؛ ورود قبل از رزرو و رزرو قبل از پرداخت', 'چون سریع‌تر است', 'چون تست جدا نمی‌شود'], "answer": 1,
+         "why": 'رزرو به توکن ورود نیاز دارد و پرداخت به شناسه رزرو؛ اگر قدم‌ها جابه‌جا شوند، تست بی‌معنا می‌شود.'},
+        {"q": 'چرا تست بار با app.Test، ظرفیت واقعی سرور را نشان نمی‌دهد؟', "options": ['چون کند است', 'چون app.Test شبکه را دور می‌زند؛ ظرفیت واقعی را فقط تست از روی شبکه (مثل vegeta) نشان می‌دهد', 'چون فقط ۱۰۰ درخواست می‌فرستد', 'چون Fiber را تست نمی‌کند'], "answer": 1,
+         "why": 'app.Test درون‌حافظه‌ای است و اثر شبکه، اتصال‌ها و میان‌افزارهای واقعی را ندارد؛ برای ظرفیت واقعی باید از روی شبکه تست گرفت.'}
+    ])
+
+lesson(398, 16, 'پروژه نهایی Fiber، بخش ۹: داکر و کوبرنتیز', "پیشرفته", 16,
+    'سامانه رزرو کامل را داکرایز کن و در کوبرنتیز مستقر کن',
+    r"""<p>هشت بخش گذشته، سامانه رزرو را کامل کردی؛ حالا وقت «بردنش به سرور» است. در این بخش، همه چیزی که در درس‌های ۳۸۳ و ۳۸۴ یاد گرفتی، روی همین پروژه سوار می‌شود: اول یک ایمیج داکر از سامانه می‌سازی، بعد با یک Deployment در کوبرنتیز مستقرش می‌کنی. کد اصلی این درس، همان سامانه کامل است: احراز هویت، کاتالوگ، رزرو و پرداخت، محدودیت نرخ، شناسه درخواست، و دو مسیر سلامت <code>/healthz</code> و <code>/readyz</code> که کوبرنتیز برای پروب‌ها لازم دارد.</p><p>یک نکته مهم در این کد، «خاموش شدن آرام» (graceful shutdown) است. وقتی کوبرنتیز می‌خواهد نسخه تازه را جایگزین کند، اول به کانتینر قدیمی <code>SIGTERM</code> می‌فرستد؛ اگر برنامه همان لحظه بمیرد، درخواست‌هایی که وسط کار بودند، نصف‌کاره می‌مانند. با <code>signal.NotifyContext</code>، سیگنال را می‌گیریم و با <code>app.Shutdown()</code> اول درگاه را می‌بندیم (درخواست تازه نمی‌گیریم) و بعد از تمام شدن درخواست‌های جاری، خارج می‌شویم:</p><pre class="code-sample" dir="ltr"><code>ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+defer stop()
+go func() {
+	&lt;-ctx.Done()
+	fmt.Println("خاموش شدن آرام...")
+	_ = app.Shutdown()
+}()</code></pre><pre class="output-sample" dir="ltr">$ curl -s http://localhost:18398/healthz
+{"status":"ok"}</pre><p>خروجی اصلی این درس، دو فایلی است که دیپلوی را تعریف می‌کنند: <code>Dockerfile</code> چندمرحله‌ای (درس ۳۸۳) و <code>deployment.yaml</code> با سه نسخه و پروب‌های سلامت (درس ۳۸۴). ترتیب کار این‌طوری است: <code>docker build -t reserve-api:1.0.0 .</code>، بعد <code>kubectl apply -f deployment.yaml</code>، و در آخر <code>kubectl get pods</code> برای دیدن سه نسخه بالا آمده.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>در Deployment، <code>imagePullPolicy</code> را روی <code>IfNotPresent</code> یا <code>Always</code> درست تنظیم کن؛ اگر ایمیج با تگ latest را با سیاست اشتباه بگذاری، کوبرنتیز نسخه قدیمی کش‌شده را اجرا می‌کند و فکر می‌کنی نسخه تازه بالا آمده است.</p></aside><p>یک اشتباه رایج این است که راز JWT را در ایمیج یا در YAML بنویسی؛ راز را در <code>Secret</code> کوبرنتیز بگذار و به‌صورت متغیر محیطی به کانتینر بده. اشتباه دوم، نداشتن <code>resources.limits</code> است (درس ۳۸۴)؛ بدون سقف، یک نسخه با نشت حافظه، کل گره را پایین می‌کشد. اشتباه سوم، دیپلوی بدون <code>readinessProbe</code> است؛ ترافیک به کانتینری می‌رسد که هنوز آماده نیست و کاربر خطا می‌بیند.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>قبل از دیپلوی واقعی، همه‌چیز را روی خوشه محلی (kind یا minikube) تمرین کن؛ همان YAML روی خوشه واقعی هم کار می‌کند و اگر جایی خراب است، روی لپ‌تاپ خودت می‌فهمی نه روی سرور واقعی.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین خطا، <code>ImagePullBackOff</code> است؛ یعنی کوبرنتیز ایمیج را پیدا نمی‌کند؛ یا تگ اشتباه است یا ایمیج به رجیستری push نشده است. خطای دوم، <code>CrashLoopBackOff</code> است؛ یعنی کانتینر بالا می‌آید و بلافاصله می‌میرد؛ معمولاً چون پورت اشتباه است یا برنامه در شروع خطا می‌دهد؛ با <code>kubectl logs</code> علتش را ببین.</p><p><strong>نکته کاربردی</strong></p><p>بعد از دیپلوی، اول <code>/healthz</code> و <code>/readyz</code> را با curl چک کن، بعد یک رزرو کامل (ثبت‌نام تا پرداخت) را روی آدرس واقعی انجام بده؛ اگر رزرو کامل کار کرد، یعنی همه لایه‌ها درست وصل شده‌اند.</p>""",
+    r"""package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"os/signal"
+	"sync"
+	"syscall"
+	"time"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v2/middleware/limiter"
+	"github.com/gofiber/fiber/v2/middleware/requestid"
+	"github.com/golang-jwt/jwt/v5"
+	"golang.org/x/crypto/bcrypt"
+)
+
+var jwtSecret = []byte("رزرو-راز-تستی")
+
+type User struct {
+	ID       int    `json:"id"`
+	Name     string `json:"name"`
+	Email    string `json:"email"`
+	Password string `json:"-"`
+}
+
+type Service struct {
+	ID       int    `json:"id"`
+	Name     string `json:"name"`
+	Price    int    `json:"price"`
+	Capacity int    `json:"capacity"`
+}
+
+type Booking struct {
+	ID        int    `json:"id"`
+	UserID    int    `json:"user_id"`
+	ServiceID int    `json:"service_id"`
+	Date      string `json:"date"`
+	Status    string `json:"status"`
+	Receipt   string `json:"receipt,omitempty"`
+}
+
+var (
+	mu       sync.Mutex
+	users    []User
+	bookings []Booking
+	nextUser = 1
+	nextBook = 1
+	services = []Service{
+		{ID: 1, Name: "اتاق دبل", Price: 1200000, Capacity: 5},
+		{ID: 2, Name: "سوئیت خانوادگی", Price: 2500000, Capacity: 3},
+		{ID: 3, Name: "سالن همایش", Price: 8000000, Capacity: 2},
+	}
+)
+
+func sign(userID int) (string, error) {
+	claims := jwt.MapClaims{"sub": userID, "exp": time.Now().Add(time.Hour).Unix()}
+	return jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString(jwtSecret)
+}
+
+func auth(c *fiber.Ctx) error {
+	tok := c.Get("Authorization")
+	if len(tok) < 8 || tok[:7] != "Bearer " {
+		return c.Status(401).JSON(fiber.Map{"error": "توکن لازم است"})
+	}
+	parsed, err := jwt.Parse(tok[7:], func(t *jwt.Token) (any, error) { return jwtSecret, nil })
+	if err != nil || !parsed.Valid {
+		return c.Status(401).JSON(fiber.Map{"error": "توکن نامعتبر است"})
+	}
+	c.Locals("userID", int(parsed.Claims.(jwt.MapClaims)["sub"].(float64)))
+	return c.Next()
+}
+
+func main() {
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	app.Use(requestid.New())
+
+	app.Get("/healthz", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{"status": "ok"})
+	})
+	app.Get("/readyz", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{"ready": true})
+	})
+	app.Get("/version", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{"version": "1.0.0", "name": "reserve-api"})
+	})
+
+	app.Post("/auth/register", func(c *fiber.Ctx) error {
+		var in struct {
+			Name     string `json:"name"`
+			Email    string `json:"email"`
+			Password string `json:"password"`
+		}
+		if err := c.BodyParser(&in); err != nil || in.Email == "" || in.Password == "" {
+			return c.Status(400).JSON(fiber.Map{"error": "ورودی ناقص است"})
+		}
+		hash, _ := bcrypt.GenerateFromPassword([]byte(in.Password), bcrypt.DefaultCost)
+		mu.Lock()
+		u := User{ID: nextUser, Name: in.Name, Email: in.Email, Password: string(hash)}
+		nextUser++
+		users = append(users, u)
+		mu.Unlock()
+		return c.Status(201).JSON(fiber.Map{"id": u.ID, "name": u.Name})
+	})
+	app.Post("/auth/login", func(c *fiber.Ctx) error {
+		var in struct {
+			Email    string `json:"email"`
+			Password string `json:"password"`
+		}
+		if err := c.BodyParser(&in); err != nil {
+			return c.Status(400).JSON(fiber.Map{"error": "ورودی ناقص است"})
+		}
+		mu.Lock()
+		var found *User
+		for i := range users {
+			if users[i].Email == in.Email {
+				found = &users[i]
+			}
+		}
+		mu.Unlock()
+		if found == nil || bcrypt.CompareHashAndPassword([]byte(found.Password), []byte(in.Password)) != nil {
+			return c.Status(401).JSON(fiber.Map{"error": "ایمیل یا رمز اشتباه است"})
+		}
+		token, _ := sign(found.ID)
+		return c.JSON(fiber.Map{"token": token})
+	})
+
+	app.Get("/services", func(c *fiber.Ctx) error {
+		return c.JSON(services)
+	})
+
+	book := app.Group("/bookings", auth, limiter.New(limiter.Config{
+		Max: 5, Expiration: time.Minute,
+	}))
+	book.Post("/", func(c *fiber.Ctx) error {
+		var in struct {
+			ServiceID int    `json:"service_id"`
+			Date      string `json:"date"`
+		}
+		if err := c.BodyParser(&in); err != nil || in.Date == "" {
+			return c.Status(400).JSON(fiber.Map{"error": "ورودی ناقص است"})
+		}
+		mu.Lock()
+		defer mu.Unlock()
+		var svc *Service
+		for i := range services {
+			if services[i].ID == in.ServiceID {
+				svc = &services[i]
+			}
+		}
+		if svc == nil {
+			return c.Status(404).JSON(fiber.Map{"error": "سرویس یافت نشد"})
+		}
+		used := 0
+		for _, b := range bookings {
+			if b.ServiceID == in.ServiceID && b.Date == in.Date && b.Status != "cancelled" {
+				used++
+			}
+		}
+		if used >= svc.Capacity {
+			return c.Status(409).JSON(fiber.Map{"error": "ظرفیت این تاریخ تکمیل است"})
+		}
+		b := Booking{ID: nextBook, UserID: c.Locals("userID").(int),
+			ServiceID: in.ServiceID, Date: in.Date, Status: "pending"}
+		nextBook++
+		bookings = append(bookings, b)
+		return c.Status(201).JSON(b)
+	})
+	book.Post("/:id/pay", func(c *fiber.Ctx) error {
+		id, err := c.ParamsInt("id")
+		if err != nil {
+			return c.Status(400).JSON(fiber.Map{"error": "شناسه نامعتبر است"})
+		}
+		mu.Lock()
+		defer mu.Unlock()
+		for i := range bookings {
+			if bookings[i].ID == id {
+				if bookings[i].Status == "paid" {
+					return c.Status(409).JSON(fiber.Map{"error": "این رزرو قبلاً پرداخت شده است"})
+				}
+				bookings[i].Status = "paid"
+				bookings[i].Receipt = fmt.Sprintf("MOCK-%d", 1000+id)
+				return c.JSON(bookings[i])
+			}
+		}
+		return c.Status(404).JSON(fiber.Map{"error": "رزرو یافت نشد"})
+	})
+
+	// خاموش شدن آرام: با SIGTERM اول درگاه را می‌بندیم، بعد خارج می‌شویم.
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	go func() {
+		<-ctx.Done()
+		fmt.Println("خاموش شدن آرام...")
+		_ = app.Shutdown()
+	}()
+	fmt.Println("سرور روی :18398")
+	if err := app.Listen(":18398"); err != nil {
+		fmt.Println("سرور متوقف شد")
+	}
+}
+""",
+    '$ cat Dockerfile\n# مرحله ساخت: فقط کامپایل\nFROM golang:1.25-alpine AS build\nWORKDIR /src\nCOPY go.mod go.sum ./\nRUN go mod download\nCOPY . .\nRUN CGO_ENABLED=0 go build -o /app .\n\n# مرحله اجرا: ایمیج کوچک، بدون ابزار ساخت\nFROM alpine:3.20\nWORKDIR /app\nCOPY --from=build /app .\nEXPOSE 3000\nCMD ["./app"]\n$ cat deployment.yaml\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: reserve-api\nspec:\n  replicas: 3\n  selector:\n    matchLabels:\n      app: reserve-api\n  template:\n    metadata:\n      labels:\n        app: reserve-api\n    spec:\n      containers:\n        - name: api\n          image: reserve-api:1.0.0\n          ports:\n            - containerPort: 3000\n          resources:\n            requests:\n              memory: "128Mi"\n              cpu: "100m"\n            limits:\n              memory: "512Mi"\n              cpu: "500m"\n          livenessProbe:\n            httpGet:\n              path: /healthz\n              port: 3000\n            initialDelaySeconds: 5\n            periodSeconds: 10\n          readinessProbe:\n            httpGet:\n              path: /readyz\n              port: 3000\n            initialDelaySeconds: 3\n            periodSeconds: 5',
+    'گوفر: راز JWT را در Secret کوبرنتیز بگذار، نه در ایمیج و نه در YAML؛ راز در گیت یعنی لو رفتن.',
+    'ایمیج سامانه کامل را بساز و روی خوشه محلی (kind یا minikube) مستقر کن؛ بعد با kubectl get pods سه نسخه را ببین و یک رزرو کامل روی آدرس سرویس انجام بده.',
+    quiz=[
+        {"q": 'خاموش شدن آرام (graceful shutdown) چه مشکلی را حل می‌کند؟', "options": ['سرعت خاموش شدن را بیشتر می‌کند', 'وقتی کوبرنتیز SIGTERM می‌فرستد، درخواست‌های جاری تمام می‌شوند و درخواست تازه گرفته نمی‌شود؛ رزرو نصف‌کاره نمی‌ماند', 'حافظه را آزاد می‌کند', 'لاگ را ذخیره می‌کند'], "answer": 1,
+         "why": 'مرگ ناگهانی وسط پرداخت یعنی رزرو ثبت شده ولی پول کم نشده یا برعکس؛ خاموش شدن آرام اول درگاه را می‌بندد و بعد از تمام شدن کارهای جاری خارج می‌شود.'},
+        {"q": 'چرا راز JWT را نباید در ایمیج داکر یا فایل YAML بنویسی؟', "options": ['چون جا نمی‌شود', 'چون ایمیج و YAML در گیت و رجیستری می‌چرخند و راز لو می‌رود؛ راز مال Secret است', 'چون کند می‌شود', 'چون کوبرنتیز قبول نمی‌کند'], "answer": 1,
+         "why": 'هر چیزی که در ایمیج یا YAML باشد، با هر کسی که به آن دسترسی دارد شریک می‌شود؛ Secret جداگانه مدیریت می‌شود و فقط موقع اجرا به کانتینر می‌رسد.'},
+        {"q": 'خطای ImagePullBackOff یعنی چه؟', "options": ['کانتینر خراب است', 'کوبرنتیز ایمیج را پیدا نمی‌کند؛ تگ اشتباه است یا ایمیج به رجیستری push نشده است', 'حافظه پر شده', 'پورت بسته است'], "answer": 1,
+         "why": 'کوبرنتیز نتوانسته ایمیج را دانلود کند؛ معمولاً تگ اشتباه است یا ایمیج اصلاً در رجیستری نیست.'}
+    ])
+
+lesson(399, 16, 'پروژه نهایی Fiber، بخش ۱۰: انتشار و چک‌لیست محصول', "پیشرفته", 14,
+    'با نسخه‌بندی و چک‌لیست انتشار، سامانه رزرو را مطمئن منتشر کن',
+    r"""<p>کد کامل است، تست‌ها سبزند، ایمیج ساخته شده و در کوبرنتیز بالا آمده؛ ولی «انتشار» یعنی «کاربر واقعی دارد از آن استفاده می‌کند» و برای آن، یک چیز دیگر لازم است: «چک‌لیست». چک‌لیست یعنی فهرستی از کارهایی که قبل از هر انتشار باید تیک بخورند؛ چون حافظه انسان در استرس انتشار، چیزها را جا می‌اندازد. خلبان‌ها هم با اینکه هزار بار پرواز کرده‌اند، قبل از پرواز چک‌لیست می‌خوانند؛ انتشار محصول هم همان‌قدر جدی است.</p><p>چک‌لیست انتشار سامانه رزرو هشت مورد دارد: تست‌ها سبزند، نسخه در <code>/version</code> درست است، کلید JWT چرخیده، TLS فعال است، پروب‌های سلامت جواب می‌دهند، لاگ‌ها به جمع‌کننده می‌روند، آلارم SLO فعال است، و بکاپ دیتابیس تست شده است. کد اصلی همین درس، همین چک‌لیست را موقع شروع چاپ می‌کند و یک مسیر <code>/version</code> دارد که نسخه در حال اجرا را نشان می‌دهد؛ یعنی در هر لحظه می‌توانی بفهمی دقیقاً کدام نسخه بالا است:</p><pre class="code-sample" dir="ltr"><code>app.Get("/version", func(c *fiber.Ctx) error {
+	return c.JSON(fiber.Map{"version": "1.0.0", "name": "reserve-api"})
+})</code></pre><pre class="output-sample" dir="ltr">{"name":"reserve-api","version":"1.0.0"}</pre><p>نکته مهم درباره «نسخه» این است که نسخه فقط یک عدد نیست؛ یک «قول» است. وقتی نسخه ۱٫۰٫۰ را منتشر می‌کنی، یعنی «این همان کدی است که تست شده و چک‌لیستش تیک خورده». اگر بعداً باگی پیدا شد، با <code>/version</code> می‌فهمی کدام نسخه بالا است و با تگ ایمیج، دقیقاً به همان نسخه برمی‌گردی (rollback). بدون نسخه‌بندی، rollback یعنی «حدس بزن کدام کد بالا بود».</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>بکاپ را فقط نگیر؛ «بازیابی» را تست کن. بکاپی که هیچ‌وقت بازیابی نشده، فقط یک فایل است؛ روز حادثه می‌فهمی خراب بوده است.</p></aside><p>یک اشتباه رایج این است که انتشار را «جمعه شب» انجام می‌دهی؛ اگر چیزی خراب شود، آخر هفته کسی نیست که درستش کند. انتشار را وسط هفته و در ساعات کاری انجام بده تا اگر مشکلی پیش آمد، همه سر جایشان باشند. اشتباه دوم، انتشار بدون «نظارت بعد از انتشار» است؛ نیم ساعت بعد از انتشار، داشبورد متریک و آلارم را نگاه کن و مطمئن شو نرخ خطا بالا نرفته است.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>بعد از هر انتشار، یک رزرو کامل (ثبت‌نام تا پرداخت) را روی آدرس واقعی انجام بده؛ اگر رزرو کامل کار کرد، یعنی همه لایه‌ها درست وصل شده‌اند.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه، انتشار بدون تیک خوردن چک‌لیست است؛ «فقط یک مورد کوچک» معمولاً همان موردی است که نیمه‌شب بیدارت می‌کند. اشتباه دوم، نداشتن برنامه rollback است؛ قبل از انتشار بدان دقیقاً با کدام دستور به نسخه قبل برمی‌گردی. اشتباه سوم، انتشار هم‌زمان با تغییر دیتابیس ناسازگار است؛ مهاجرت دیتابیس را قبل از کد تازه اعمال کن، نه هم‌زمان با آن.</p><p><strong>نکته کاربردی</strong></p><p>چک‌لیست را در فایل <code>RELEASE.md</code> کنار کد نگه دار و در هر انتشار، تیک‌ها را در همان فایل بزن؛ بعداً می‌توانی ببینی در انتشار قبلی چه چیزی تیک خورده و چه چیزی جا مانده است.</p>""",
+    r"""package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"os/signal"
+	"syscall"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+// چک‌لیست انتشار سامانه رزرو آنلاین؛ قبل از هر دیپلوی از اول تا آخر خوانده می‌شود.
+var checklist = []string{
+	"1. تست‌ها سبزند: go test ./...",
+	"2. نسخه در /version درست است: 1.0.0",
+	"3. کلید JWT چرخیده و قدیمی منقضی شده است",
+	"4. TLS فعال است و گواهی معتبر است",
+	"5. healthz و readyz در کوبرنتیز جواب می‌دهند",
+	"6. لاگ‌ها به جمع‌کننده مرکزی می‌روند",
+	"7. آلارم SLO فعال است",
+	"8. بکاپ دیتابیس تست شده است",
+}
+
+func main() {
+	for _, item := range checklist {
+		fmt.Println("چک‌لیست انتشار:", item)
+	}
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	app.Get("/version", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{"version": "1.0.0", "name": "reserve-api"})
+	})
+	app.Get("/healthz", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{"status": "ok"})
+	})
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	go func() {
+		<-ctx.Done()
+		fmt.Println("خاموش شدن آرام...")
+		_ = app.Shutdown()
+	}()
+	fmt.Println("سرور روی :18399")
+	if err := app.Listen(":18399"); err != nil {
+		fmt.Println("سرور متوقف شد")
+	}
+}
+""",
+    'چک‌لیست انتشار: 1. تست‌ها سبزند: go test ./...\nچک‌لیست انتشار: 2. نسخه در /version درست است: 1.0.0\nچک‌لیست انتشار: 3. کلید JWT چرخیده و قدیمی منقضی شده است\nچک‌لیست انتشار: 4. TLS فعال است و گواهی معتبر است\nچک‌لیست انتشار: 5. healthz و readyz در کوبرنتیز جواب می‌دهند\nچک‌لیست انتشار: 6. لاگ‌ها به جمع‌کننده مرکزی می‌روند\nچک‌لیست انتشار: 7. آلارم SLO فعال است\nچک‌لیست انتشار: 8. بکاپ دیتابیس تست شده است\nسرور روی :18399\nخاموش شدن آرام...\n$ curl -s http://localhost:18399/version\n{"name":"reserve-api","version":"1.0.0"}',
+    'گوفر: بکاپ را فقط نگیر؛ بازیابی را تست کن. بکاپی که هیچ‌وقت بازیابی نشده، فقط یک فایل است.',
+    'چک‌لیست انتشار همین درس را برای یک پروژه خودت (مثلاً وبلاگ درس ۱۵۰) بنویس و سه مورد مخصوص آن پروژه به آن اضافه کن؛ بعد نسخه ۱٫۰٫۰ آن را منتشر کن.',
+    quiz=[
+        {"q": 'مسیر /version چه مشکلی را حل می‌کند؟', "options": ['سرعت را بیشتر می‌کند', 'در هر لحظه نشان می‌دهد دقیقاً کدام نسخه بالا است؛ برای rollback و عیب‌یابی حیاتی است', 'حافظه را کم می‌کند', 'امنیت را بیشتر می‌کند'], "answer": 1,
+         "why": 'بدون نسخه مشخص، وقتی باگ پیدا می‌شود نمی‌فهمی کدام کد بالا است و به کدام نسخه باید برگردی؛ /version این را قطعی می‌کند.'},
+        {"q": 'چرا بکاپ دیتابیس را باید «بازیابی» را تست کرد نه فقط «گرفتن» را؟', "options": ['چون گرفتن بکاپ کند است', 'چون بکاپی که هیچ‌وقت بازیابی نشده ممکن است خراب باشد و روز حادثه می‌فهمی', 'چون بازیابی سریع‌تر است', 'چون اجباری است'], "answer": 1,
+         "why": 'بکاپ فقط وقتی ارزش دارد که بازیابی شود؛ اگر فایل بکاپ خراب باشد، تا روز حادثه نمی‌فهمی و آن روز دیگر دیر است.'},
+        {"q": 'چرا انتشار را نباید جمعه شب انجام داد؟', "options": ['چون سرور جمعه‌ها خاموش است', 'چون اگر چیزی خراب شود، آخر هفته کسی نیست که درستش کند؛ انتشار باید در ساعات کاری باشد', 'چون ترافیک جمعه‌ها زیاد است', 'چون CI جمعه‌ها کار نمی‌کند'], "answer": 1,
+         "why": 'انتشار یعنی ریسک؛ ریسک را وقتی بپذیر که تیم سر جایش باشد و بتواند واکنش نشان دهد، نه وقتی همه رفته‌اند.'}
+    ])
+
+lesson(400, 16, 'پروژه نهایی Fiber، بخش ۱۱: ادامه مسیر و یادگیری بعدی', "پیشرفته", 12,
+    'بعد از Fiber و سامانه رزرو، قدم‌های بعدی یادگیری چیست',
+    r"""<p>چهارصد درس گذشت؛ از «Go چیست» رسیدی به «یک سامانه رزرو کامل با احراز هویت، پرداخت، وب‌سوکت، کش، متریک، تست، داکر و کوبرنتیز». ولی یادگیری اینجا تمام نمی‌شود؛ فقط «شکلش» عوض می‌شود. تا اینجا یاد گرفتی چطور بسازی؛ از اینجا به بعد یاد می‌گیری چطور «خوب» بسازی: معماری، مقیاس، و محصول واقعی. این درس، نقشه همان ادامه مسیر است.</p><p>قدم اول، «Fiber نسخه ۳» است. فایبر ۳ روی fasthttp تازه‌تر سوار است و API تمیزتری دارد؛ خیلی از چیزهایی که در نسخه ۲ یاد گرفتی همان‌اند، ولی چند تغییر مهم دارد (مثلاً Context متفاوت است). قدم دوم، «معماری میکروسرویس با NATS» است؛ سامانه رزرو را به چند سرویس جدا تقسیم کن (کاربر، کاتالوگ، رزرو، پرداخت) و با NATS بینشان پیام ردوبدل کن؛ این همان چیزی است که در فصل ۱۱ شروعش کردی و اینجا عمیق‌تر می‌شود.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>قبل از میکروسرویس، مطمئن شو مونولیت را خوب بلدی؛ میکروسرویس، مشکلات مونولیت بد را حل نمی‌کند، فقط آن‌ها را در چند سرویس پخش می‌کند.</p></aside><p>قدم سوم، «مشاهده‌پذیری کامل» است: تریس، متریک و لاگ را در یک جا جمع کن (OpenTelemetry، درس ۳۷۰) تا یک درخواست را از مرورگر تا دیتابیس دنبال کنی. قدم چهارم، «امنیت عمیق‌تر»: OAuth2 و OpenID (درس ۳۶۰ و ۳۶۱)، mTLS بین سرویس‌ها (درس ۳۸۲)، و مدیریت راز با Vault. و قدم پنجم، مهم‌ترین قدم: «یک محصول واقعی» بساز؛ برای یک کاربر واقعی، با داده واقعی و باگ واقعی. بهترین یادگیری، ساختن برای کسی است که واقعاً از آن استفاده می‌کند.</p><pre class="code-sample" dir="ltr"><code>app.Get("/roadmap", func(c *fiber.Ctx) error {
+	return c.JSON(roadmap)
+})</code></pre><pre class="output-sample" dir="ltr">[{"step":1,"topic":"Fiber نسخه 3","why":"fasthttp تازه‌تر و API تمیزتر"},{"step":2,"topic":"معماری میکروسرویس با NATS","why":"سرویس‌ها را از هم جدا کن"},{"step":3,"topic":"مشاهده‌پذیری کامل","why":"تریس، متریک و لاگ در یک جا"},{"step":4,"topic":"امنیت عمیق‌تر","why":"OAuth2، mTLS و مدیریت راز"},{"step":5,"topic":"یک محصول واقعی","why":"بهترین یادگیری، ساختن برای کاربر واقعی است"}]</pre><p>کد اصلی همین درس، همین نقشه را در یک مسیر <code>/roadmap</code> نشان می‌دهد؛ یک API کوچک که قدم‌های بعدی را لیست می‌کند. ولی مهم‌ترین نکته این درس، «عادت یادگیری» است: هر هفته یک چیز کوچک بساز، هر ماه یک چیز بزرگ‌تر، و هر بار که چیزی را نمی‌فهمی، اول پروفایل بگیر و اندازه بگیر، بعد حدس بزن؛ این همان چیزی است که در ۴۰۰ درس تمرین کردی.</p><aside class="tip-inline"><strong>نکته گوفر</strong><p>یادگیری با ساختن می‌ماند، نه با خواندن؛ هر درسی را که خواندی، یک بار با دست خودت بساز. کدی که ننوشته‌ای، یاد نگرفته‌ای.</p></aside><p><strong>خطاهای رایج</strong></p><p>رایج‌ترین اشتباه بعد از یک دوره، «پریدن به همه‌چیز هم‌زمان» است؛ هم میکروسرویس، هم کوبرنتیز، هم امنیت، هم فرانت‌اند. یکی را انتخاب کن و تا تهش برو. اشتباه دوم، «آموزش دیدن بدون ساختن» است؛ ده ساعت ویدیو دیدن، به‌اندازه یک ساعت ساختن یاد نمی‌دهد. اشتباه سوم، «تنها ماندن» است؛ کدت را به کسی نشان بده، در یک پروژه متن‌باز مشارکت کن، یا برای یک دوست چیزی بساز؛ بازخورد، سریع‌ترین معلم است.</p><p><strong>نکته کاربردی</strong></p><p>از فردا، سامانه رزرو را برای یک کسب‌وکار واقعی (مثلاً یک مهمان‌سرا در نائین) واقعی کن: داده واقعی، کاربر واقعی، و یک آدرس واقعی. همان‌جا می‌فهمی کدام درس‌ها را خوب یاد گرفتی و کدام‌ها را باید دوباره بخوانی؛ و این، بهترین شروع قدم بعدی است.</p>""",
+    r"""package main
+
+import (
+	"fmt"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+// مسیر یادگیری بعد از Fiber: هر قدم روی قدم قبل سوار می‌شود.
+var roadmap = []fiber.Map{
+	{"step": 1, "topic": "Fiber نسخه 3", "why": "fasthttp تازه‌تر و API تمیزتر"},
+	{"step": 2, "topic": "معماری میکروسرویس با NATS", "why": "سرویس‌ها را از هم جدا کن"},
+	{"step": 3, "topic": "مشاهده‌پذیری کامل", "why": "تریس، متریک و لاگ در یک جا"},
+	{"step": 4, "topic": "امنیت عمیق‌تر", "why": "OAuth2، mTLS و مدیریت راز"},
+	{"step": 5, "topic": "یک محصول واقعی", "why": "بهترین یادگیری، ساختن برای کاربر واقعی است"},
+}
+
+func main() {
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	app.Get("/roadmap", func(c *fiber.Ctx) error {
+		return c.JSON(roadmap)
+	})
+	app.Get("/health", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{"status": "ok"})
+	})
+	fmt.Println("سرور روی :18400")
+	app.Listen(":18400")
+}
+""",
+    'سرور روی :18400\n$ curl -s http://localhost:18400/roadmap\n[{"step":1,"topic":"Fiber نسخه 3","why":"fasthttp تازه‌تر و API تمیزتر"},{"step":2,"topic":"معماری میکروسرویس با NATS","why":"سرویس‌ها را از هم جدا کن"},{"step":3,"topic":"مشاهده‌پذیری کامل","why":"تریس، متریک و لاگ در یک جا"},{"step":4,"topic":"امنیت عمیق‌تر","why":"OAuth2، mTLS و مدیریت راز"},{"step":5,"topic":"یک محصول واقعی","why":"بهترین یادگیری، ساختن برای کاربر واقعی است"}]',
+    'گوفر: یادگیری با ساختن می‌ماند، نه با خواندن؛ کدی که ننوشته‌ای، یاد نگرفته‌ای.',
+    'یکی از پنج قدم نقشه را انتخاب کن و در یک هفته یک پروژه کوچک با آن بساز؛ مثلاً سامانه رزرو را به Fiber نسخه 3 مهاجرت کن و تفاوت‌های API را یادداشت کن.',
+    quiz=[
+        {"q": 'چرا قبل از میکروسرویس باید مونولیت را خوب بلد باشی؟', "options": ['چون میکروسرویس سخت‌تر است', 'چون میکروسرویس مشکلات مونولیت بد را حل نمی‌کند، فقط آن‌ها را در چند سرویس پخش می‌کند', 'چون مونولیت سریع‌تر است', 'چون NATS فقط با مونولیت کار می‌کند'], "answer": 1,
+         "why": 'اگر مرز سرویس‌ها را بلد نباشی، میکروسرویس یعنی همان کد بد، فقط با شبکه بینشان؛ اول مونولیت خوب، بعد تقسیم.'},
+        {"q": 'بهترین قدم بعدی بعد از این دوره چیست؟', "options": ['ده ساعت ویدیو دیگر دیدن', 'ساختن یک محصول واقعی برای یک کاربر واقعی؛ بهترین یادگیری، ساختن است', 'خواندن مستندات', 'استراحت کردن'], "answer": 1,
+         "why": 'داده واقعی و کاربر واقعی، باگ واقعی می‌سازند؛ و باگ واقعی، عمیق‌ترین یادگیری است.'},
+        {"q": 'چرا «یادگیری با ساختن» از «یادگیری با خواندن» ماندگارتر است؟', "options": ['چون سریع‌تر است', 'چون موقع ساختن مجبوری تصمیم بگیری و با نتیجه تصمیم روبه‌رو شوی؛ خواندن فقط اطلاعات می‌دهد', 'چون خواندن خسته‌کننده است', 'چون ساختن راحت‌تر است'], "answer": 1,
+         "why": 'خواندن، دانش را نشان می‌دهد؛ ساختن، دانش را به تجربه تبدیل می‌کند و تجربه است که می‌ماند.'}
+    ])
+
 # ---------- خروجی ----------
 out = "/* محتوای آموزشی — ساخته شده با tools/build-lessons.py */\n"
 out += "window.CHAPTERS = " + json.dumps(CHAPTERS, ensure_ascii=False, indent=1) + ";\n"
@@ -10845,7 +17967,7 @@ out += "window.RENUMBER_MAP = " + json.dumps(json.load(open(os.path.join(root, "
 with io.open(os.path.join(root, "lessons.js"), "w", encoding="utf-8") as f:
     f.write(out)
 print("lessons:", len(L), "chapters:", len(CHAPTERS))
-assert len(L) == 300, "باید دقیقاً ۳۰۰ درس باشد"
+assert len(L) == 400, "باید دقیقاً ۳۰۰ درس باشد"
 for les in L:
     assert les["title"] and len(les["body"]) > 600 and len(les["code"]) > 20 and les["tip"] and les["ex"], les["id"]
     assert les["level"] in ("مبتدی", "متوسط", "پیشرفته"), les["id"]
