@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""راستی‌آزمایی مستقل کدهای درس‌های جدید (۳۰۱ تا ۴۰۰، Fiber) با Go واقعی.
+"""راستی‌آزمایی مستقل کدهای درس‌های جدید (۴۰۱ تا ۴۸۰، GORM) با Go واقعی.
 اجرا: python3 tools/verify-new-codes.py
 - هر کد package main فقط-stdlib را با go run اجرا و با out مقایسه می‌کند.
 - سرورها: go build (فقط stdlib)؛ وابستگی خارجی: gofmt -e + گزارش روش بچ.
@@ -50,9 +50,9 @@ def run_go(code, lid):
 
 def main():
     lessons = []
-    for n in (14, 15, 16, 17):
+    for n in (18, 19):
         lessons += load_batch(os.path.join(ROOT, 'tools', f'batch{n}.py'))
-    assert len(lessons) == 100, len(lessons)
+    assert len(lessons) == 80, len(lessons)
     results = {'PASS': [], 'FAIL': [], 'SKIP': []}
     for les in lessons:
         lid, code, out = les['id'], les['code'], les['out']
