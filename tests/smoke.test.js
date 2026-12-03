@@ -169,6 +169,10 @@ t('تنظیمات: ذخیره تم/فونت در localStorage', appSrc.includes(
 t('به‌روزرسانی: registration.update و خواندن version.json', appSrc.includes('registration.update') || appSrc.includes('reg.update()'));
 t('به‌روزرسانی: پیام آفلاین/خطا دارد', appSrc.includes('اینترنت وصل نیستی'));
 t('به‌روزرسانی: پیام به‌روز هستی دارد', appSrc.includes('به‌روز هستی'));
+t('به‌روزرسانی: شنونده updatefound قبل از reg.update وصل می‌شود (نه بعدش)', appSrc.includes('armUpdateWatcher(reg)') && appSrc.indexOf('armUpdateWatcher(reg)') < appSrc.indexOf('reg.update()'));
+t('به‌روزرسانی: دانلود نسخه جدید تا ۱۲۰ ثانیه صبر می‌کند', appSrc.includes('120000'));
+t('به‌روزرسانی: ثبت سرویس‌ورکر با updateViaCache none تا sw.js همیشه تازه خوانده شود', appSrc.includes("updateViaCache: 'none'"));
+t('سو: نصب precache خرابی یک فایل را تحمل می‌کند (نه addAll یک‌جا)', read('sw.js').includes('allSettled') || (read('sw.js').includes('.catch(() => {})') && !read('sw.js').includes('cache.addAll(ASSETS)')));
 t('سو: version.json شبکه‌اول است', read('sw.js').includes('version.json') && read('sw.js').includes('SKIP_WAITING'));
 t('فونت: سه اندازه در styles.css تعریف شده', read('styles.css').includes('data-font-size="small"') && read('styles.css').includes('data-font-size="large"'));
 // سبک جدید درس‌ها (LESSON_STYLE.md)
