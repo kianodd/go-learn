@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
-"""اسمبل build-lessons.py از tools/batch1..9.py + ترتیب نمایش tools/order-plan.json.
+"""اسمبل build-lessons.py از tools/batch1..13.py + ترتیب نمایش tools/order-plan.json.
 
 قانون ترتیب (از ۱٫۴٫۰): شماره درس = ترتیب آموزشی واقعی (ساده‌به‌پیچیده)؛
-درس‌ها در کل اپ دقیقاً ۱ تا ۱۵۰ به ترتیب نمایش‌اند و پروژه نهایی درس ۱۵۰
+درس‌ها در کل اپ دقیقاً ۱ تا ۳۰۰ به ترتیب نمایش‌اند و پروژه نهایی دوم درس ۳۰۰
 است. ترتیب نمایش از tools/order-plan.json می‌آید و شناسه‌ها با
 tools/renumber.py داده شده‌اند؛ نگاشت قدیم→جدید در tools/renumber-map.json
 است.
@@ -26,13 +26,14 @@ assert header_end is not None, "نشان شروع درس‌ها پیدا نشد"
 footer_start = src.index("# ---------- خروجی ----------")
 header = src[:header_end]
 footer = src[footer_start:]
-footer = footer.replace("assert len(L) == 50", "assert len(L) == 150")
+footer = footer.replace("assert len(L) == 150", "assert len(L) == 300")
+footer = footer.replace("assert len(L) == 50", "assert len(L) == 300")
 
 plan = json.load(open(os.path.join(ROOT, "tools", "order-plan.json"), encoding="utf-8"))
-assert sorted(int(c) for c in plan) == list(range(1, 9)), "plan باید ۸ فصل داشته باشد"
+assert sorted(int(c) for c in plan) == list(range(1, 13)), "plan باید ۱۲ فصل داشته باشد"
 
 calls = {}
-for n in range(1, 10):
+for n in range(1, 14):
     path = os.path.join(ROOT, "tools", f"batch{n}.py")
     text = open(path, encoding="utf-8").read()
     tree = ast.parse(text)
@@ -49,9 +50,9 @@ for n in range(1, 10):
             found.append(lid)
     print(f"batch{n}.py: {len(found)} calls, ids {found[0]}..{found[-1]} OK")
 
-assert sorted(calls) == list(range(1, 151)), "شناسه‌ها باید دقیقاً ۱ تا ۱۵۰ باشند"
+assert sorted(calls) == list(range(1, 301)), "شناسه‌ها باید دقیقاً ۱ تا ۳۰۰ باشند"
 parts = [header.rstrip() + "\n"]
-for ch in range(1, 9):
+for ch in range(1, 13):
     ids = plan[str(ch)]
     assert len(ids) == len(set(ids)), f"فصل {ch}: شناسه تکراری در plan"
     for lid in ids:
@@ -64,4 +65,4 @@ for ch in range(1, 9):
 
 parts.append("\n" + footer)
 open(SRC, "w", encoding="utf-8").write("".join(parts))
-print("build-lessons.py reassembled: 150 lessons")
+print("build-lessons.py reassembled: 300 lessons")
