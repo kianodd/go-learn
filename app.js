@@ -607,6 +607,20 @@
     el.textContent = msg;
     el.className = 'update-status ' + (kind || 'info');
   }
+  /* نوار پیشرفت دانلود نسخه جدید: سرویس‌ورکر موقع نصب بعد از هر دسته فایل
+     پیام UPDATE_PROGRESS می‌فرستد و این نوار درصد + تعداد فایل را نشان می‌دهد.
+     فایل‌های بدون تغییر هم در done حساب می‌شوند، پس آپدیت کوچک سریع جلو می‌رود. */
+  function showUpdateProgress(done, total) {
+    var wrap = $('updateProgressWrap'), bar = $('updateProgressBar'), txt = $('updateProgressText');
+    if (!wrap || !bar || !txt) return;
+    var pct = total > 0 ? Math.round((done / total) * 100) : 0;
+    wrap.hidden = false;
+    bar.value = pct;
+    txt.textContent = total > 0
+      ? 'در حال دانلود نسخه جدید… ' + pct + '٪ (' + done + ' از ' + total + ' فایل)'
+      : 'در حال دانلود نسخه جدید…';
+  }
+  function hideUpdateProgress() { var wrap = $('updateProgressWrap'); if (wrap) wrap.hidden = true; }
   /* نگهبان به‌روزرسانی سرویس‌ورکر: شنونده‌ها را باید «قبل» از reg.update وصل
      کرد؛ وگرنه رویداد updatefound که همان موقع شلیک می‌شود از دست می‌رود و
      دکمه برای همیشه می‌گوید «هنوز دانلود نشده» (باگ نسخه‌های تا ۲٫۲٫۰).
@@ -628,6 +642,7 @@
     return { promise: promise, cancel: function () { settle(false); } };
   }
   function offerApply(reg) {
+    hideUpdateProgress();
     setUpdateStatus('نسخه جدید آماده است.', 'ok');
     if (window.confirm('نسخه جدید آموزش گولنگ آماده شد. الان اعمال شود و صفحه رفرش شود؟')) {
       var w = reg.waiting;
@@ -667,6 +682,7 @@
                یکی دو دقیقه طول بکشد — تا ۱۲۰ ثانیه صبر کن و وضعیت را نشان بده */
             var waited = 0;
             setUpdateStatus('در حال دانلود نسخه جدید (' + latest + ')… لطفاً همین صفحه را باز نگه دار.', 'info');
+            showUpdateProgress(0, 0);
             var tick = setInterval(function () {
               waited += 15;
               setUpdateStatus('در حال دانلود نسخه جدید (' + latest + ')… ' + waited + ' ثانیه گذشت؛ لطفاً صفحه را باز نگه دار.', 'info');
@@ -675,17 +691,19 @@
             return watcher.promise.then(function (ready) {
               clearInterval(tick); clearTimeout(timeout);
               if (ready) offerApply(reg);
-              else setUpdateStatus('دانلود نسخه جدید (' + latest + ') هنوز تمام نشده؛ دانلود در پس‌زمینه ادامه دارد — چند دقیقه دیگر دوباره بررسی کن.', 'info');
+              else { hideUpdateProgress(); setUpdateStatus('دانلود نسخه جدید (' + latest + ') هنوز تمام نشده؛ دانلود در پس‌زمینه ادامه دارد — چند دقیقه دیگر دوباره بررسی کن.', 'info'); }
             });
           }
           setUpdateStatus('نسخه جدید (' + latest + ') منتشر شده است؛ برای گرفتن آن صفحه را رفرش کن.', 'info');
         } else {
           if (watcher) watcher.cancel();
+          hideUpdateProgress();
           setUpdateStatus('به‌روز هستی ✓ — نسخه ' + (current || latest) + ' آخرین نسخه است.', 'ok');
         }
       });
     }).catch(function () {
       if (watcher) watcher.cancel();
+      hideUpdateProgress();
       setUpdateStatus('بررسی ممکن نشد — به اینترنت وصل نیستی یا سرور در دسترس نیست. وقتی آنلاین شدی دوباره تلاش کن.', 'error');
     }).then(function () { btn.disabled = false; });
   }
@@ -879,6 +897,7 @@
     $('settingsBtn').click();
     t('باز شدن صفحه تنظیمات', !$('settingsView').hidden && homeView.hidden);
     t('نسخه نصب‌شده در تنظیمات نشان داده می‌شود', $('installedVersion').textContent.indexOf(window.APP_VERSION) !== -1);
+    t('نوار پیشرفت دانلود در تنظیمات هست و اول مخفی است', !!$('updateProgressBar') && !!$('updateProgressWrap') && $('updateProgressWrap').hidden);
     var darkOpt = document.querySelector('[data-theme-option="dark"]');
     darkOpt.click();
     t('انتخاب تم تاریک در تنظیمات', document.documentElement.getAttribute('data-theme') === 'dark' &&
@@ -1001,6 +1020,10 @@
   if (location.search.indexOf('test=1') !== -1) { setTimeout(runTests, 50); }
 
   if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.addEventListener('message', function (event) {
+      var d = event.data || {};
+      if (d.type === 'UPDATE_PROGRESS') showUpdateProgress(d.done, d.total);
+    });
     window.addEventListener('load', function () {
       navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(function () {});
     });
