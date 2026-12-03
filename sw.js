@@ -1,6 +1,6 @@
 /* آموزش گولنگ — Service Worker واقعی (cache-first) */
-// build: 2.2.0
-const CACHE = 'go-learn-v2.2.0';
+// build: 2.2.1
+const CACHE = 'go-learn-v2.2.1';
 const ASSETS = [
   './',
   'index.html',
@@ -501,7 +501,17 @@ const ASSETS = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting())
+    caches.open(CACHE).then(async (cache) => {
+      // فایل‌ها را دسته‌به‌دسته اضافه کن؛ خرابی یک فایل (مثلاً یک عکس روی
+      // نت ضعیف) نباید کل نصب را بیندازد — قبلاً cache.addAll با یک خطا
+      // همه ۵۲۰ فایل را باطل می‌کرد و نسخه جدید هیچ‌وقت دانلود نمی‌شد.
+      // فایل جاافتاده بعداً موقع استفاده از شبکه کش می‌شود.
+      const BATCH = 20;
+      for (let i = 0; i < ASSETS.length; i += BATCH) {
+        const chunk = ASSETS.slice(i, i + BATCH);
+        await Promise.all(chunk.map((url) => cache.add(url).catch(() => {})));
+      }
+    }).then(() => self.skipWaiting())
   );
 });
 
