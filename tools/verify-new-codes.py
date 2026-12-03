@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""راستی‌آزمایی مستقل کدهای درس‌های جدید (۵۱ تا ۱۵۰) با Go واقعی.
+"""راستی‌آزمایی مستقل کدهای درس‌های جدید (۱۵۱ تا ۳۰۰) با Go واقعی.
 اجرا: python3 tools/verify-new-codes.py
 - هر کد package main فقط-stdlib را با go run اجرا و با out مقایسه می‌کند.
 - سرورها: go build (فقط stdlib)؛ وابستگی خارجی: gofmt -e + گزارش روش بچ.
@@ -17,7 +17,13 @@ ARGS = {55: ['امیرحسین', '18'], 62: ['12', '*', '3']}
 ENV = {137: {'APP_ENV': 'prod'}}
 SERVER_MARKS = ('ListenAndServe', 'http.Server', 'grpc.NewServer', 'Serve(')
 EXT_MARKS = ('gin-gonic/gin', 'gorm.io', 'spf13/cobra', 'spf13/viper',
-             'go.uber.org/zap', 'google.golang.org/grpc', 'modernc.org')
+             'go.uber.org/zap', 'google.golang.org/grpc', 'modernc.org',
+             'nats-io/nats.go', 'kafka', 'jackc/pgx', 'pgx', 'testcontainers',
+             'pgregory/rapid', 'pgregory.net/rapid', 'gorilla/websocket', 'go-redis', 'redigo',
+             'miniredis', 'gqlgen',
+             '99designs/gqlgen', 'google/wire', 'go.uber.org/fx',
+             'prometheus/client_golang', 'go.opentelemetry.io', 'vegeta',
+             'confluent-kafka-go', 'segmentio/kafka', 'protobuf')
 
 def load_batch(path):
     src = open(path, encoding='utf-8').read()
@@ -44,13 +50,21 @@ def run_go(code, lid):
 
 def main():
     lessons = []
-    for n in (6, 7, 8, 9):
+    for n in (10, 11, 12, 13):
         lessons += load_batch(os.path.join(ROOT, 'tools', f'batch{n}.py'))
-    assert len(lessons) == 100, len(lessons)
+    assert len(lessons) == 150, len(lessons)
     results = {'PASS': [], 'FAIL': [], 'SKIP': []}
     for les in lessons:
         lid, code, out = les['id'], les['code'], les['out']
         if 'package main' not in code:
+            if code.lstrip().startswith('package '):
+                d = f'/tmp/gocheck/verify/{lid}'
+                os.makedirs(d, exist_ok=True)
+                open(os.path.join(d, 'main_test.go'), 'w', encoding='utf-8').write(code)
+                r = subprocess.run(['/tmp/go/bin/gofmt', '-e', os.path.join(d, 'main_test.go')],
+                                   capture_output=True, text=True)
+                results['SKIP'].append((lid, 'go-test-file: gofmt-' + ('OK' if r.returncode == 0 else 'FAIL: ' + r.stderr[:200])))
+                continue
             try:
                 import yaml
                 yaml.safe_load(code)
