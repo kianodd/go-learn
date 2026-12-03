@@ -434,13 +434,13 @@
     return String(10000000 + (buf[0] % 90000000));
   }
   function buildPayload() {
-    var ids = Object.keys(done).map(Number).filter(function (n) { return n >= 1 && n <= 150; }).sort(function (a, b) { return a - b; });
+    var ids = Object.keys(done).map(Number).filter(function (n) { return n >= 1 && n <= 300; }).sort(function (a, b) { return a - b; });
     return { v: 1, completed: ids, theme: savedThemeSetting, font: savedFontSize, updatedAt: new Date().toISOString() };
   }
   function mergePayload(local, remote) {
     var out = { v: 1, completed: [], theme: local.theme, font: local.font, updatedAt: local.updatedAt };
     var set = {};
-    (local.completed || []).concat(remote.completed || []).forEach(function (id) { if (id >= 1 && id <= 150) set[id] = true; });
+    (local.completed || []).concat(remote.completed || []).forEach(function (id) { if (id >= 1 && id <= 300) set[id] = true; });
     out.completed = Object.keys(set).map(Number).sort(function (a, b) { return a - b; });
     if (remote.updatedAt && (!local.updatedAt || remote.updatedAt > local.updatedAt)) {
       if (remote.theme) out.theme = remote.theme;
@@ -681,8 +681,8 @@
       el.setAttribute('data-fails', String(results.filter(function (r) { return r.indexOf('FAIL') === 0; }).length));
       document.title = 'TESTS ' + (results.some(function (r) { return r.indexOf('FAIL') === 0; }) ? 'FAILED' : 'PASSED');
     }
-    t('تعداد درس‌ها ۱۵۰ است', LESSONS.length === 150);
-    t('تعداد فصل‌ها ۸ است', CHAPTERS.length === 8);
+    t('تعداد درس‌ها ۳۰۰ است', LESSONS.length === 300);
+    t('تعداد فصل‌ها ۱۲ است', CHAPTERS.length === 12);
     t('همه درس‌ها عنوان دارند', LESSONS.every(function (l) { return l.title && l.title.length > 2; }));
     t('همه درس‌ها متن آموزشی دارند', LESSONS.every(function (l) { return l.body && l.body.length > 80; }));
     t('همه درس‌ها کد دارند', LESSONS.every(function (l) { return l.code && l.code.length > 20; }));
@@ -835,7 +835,7 @@
       document.querySelector('.quiz-progress').textContent.indexOf('۱ از ۳') !== -1 &&
       $('quizScore').textContent.indexOf('سوال ۱ از ۳') !== -1);
     t('کوییز در پروگرس ترکر حساب نمی‌شود', doneCount() === doneBeforeQuiz);
-    t('همه ۱۵۰ درس کوییز ۳ سواله دارند', LESSONS.every(function (l) {
+    t('همه ۳۰۰ درس کوییز ۳ سواله دارند', LESSONS.every(function (l) {
       return l.quiz && l.quiz.length === 3 && l.quiz.every(function (it) {
         return it.options && it.options.length === 4 && it.answer >= 0 && it.answer <= 3 && it.why;
       });
@@ -898,7 +898,7 @@
       })());
       t('همه کارت‌های صفحه اول عکس عنوان همان درس را دارند', (function () {
         var cards = document.querySelectorAll('.lesson-card');
-        if (cards.length !== 150) return false;
+        if (cards.length !== 300) return false;
         for (var i = 0; i < cards.length; i++) {
           var id = cards[i].getAttribute('data-lesson-id');
           var img = cards[i].querySelector('img.lesson-card-cover');
@@ -916,11 +916,11 @@
       t('جست‌وجوی «چنل» نتیجه دارد', document.querySelectorAll('.lesson-card').length > 0);
       $('searchInput').value = '';
       $('searchInput').dispatchEvent(new Event('input'));
-      t('بازگشت به خانه همه فصل‌ها را نشان می‌دهد', document.querySelectorAll('.chapter').length === 8);
-      /* قانون ترتیب (از ۱٫۴٫۰): شماره درس = ترتیب آموزشی؛ کارت‌ها در کل اپ ۱ تا ۱۵۰ به ترتیب‌اند */
-      t('ترتیب کارت‌ها در کل اپ ۱ تا ۱۵۰ به ترتیب است (درس ۱۵۰ آخرین است)', (function () {
+      t('بازگشت به خانه همه فصل‌ها را نشان می‌دهد', document.querySelectorAll('.chapter').length === 12);
+      /* قانون ترتیب (از ۱٫۴٫۰): شماره درس = ترتیب آموزشی؛ کارت‌ها در کل اپ ۱ تا ۳۰۰ به ترتیب‌اند */
+      t('ترتیب کارت‌ها در کل اپ ۱ تا ۳۰۰ به ترتیب است (درس ۳۰۰ آخرین است)', (function () {
         var all = document.querySelectorAll('.lesson-card');
-        if (all.length !== 150) return false;
+        if (all.length !== 300) return false;
         for (var j = 0; j < all.length; j++) {
           if (+all[j].getAttribute('data-lesson-id') !== j + 1) return false;
         }
