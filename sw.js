@@ -1,5 +1,5 @@
 /* آموزش گولنگ — Service Worker واقعی (cache-first) */
-// build: 2.4.0
+// build: 2.4.1
 const CACHE = 'go-learn-v1';
 const ASSETS = [
   './',
@@ -524,7 +524,7 @@ const HASHES = {
   'styles.css': '36f0e0d27e9749f075e3191caecaae5524f94a3f',
   'app.js': 'a6e29bae823e26d541ba3a56572944e7daeda84c',
   'lessons.js': '785a7e1d7f782dd4c6b0787e3562c620accbb903',
-  'js/version.js': 'e1e6d53c06d1fa2aa4b74618de2ecdc29d5313de',
+  'js/version.js': '58ef5e84c689456bfba2e686d93728fb55ee2093',
   'manifest.webmanifest': '9790a246be4c964eccd25513bcf591a835d078b4',
   'fonts/Vazirmatn-Bold.woff2': '65b427f86eba2cfa45900de247bc7cf3294cd1e5',
   'fonts/Vazirmatn-Medium.woff2': '495af75762ea16d890d9c8af7647be22216f9725',
@@ -1054,7 +1054,13 @@ self.addEventListener('install', (event) => {
           try {
             const cached = await cache.match(url);
             if (cached && cached.headers.get('x-asset-sha') === HASHES[url]) return; // بدون تغییر
-            const res = await fetch(url);
+            // هر فایل حداکثر ۱۵ ثانیه برای دانلود وقت دارد؛ اگر یک فایل گیر کند
+            // کل نصب قفل نمی‌شود، آن فایل جا می‌ماند و بعداً موقع استفاده از
+            // شبکه کش می‌شود (fetch handler).
+            const ctl = new AbortController();
+            const timer = setTimeout(() => ctl.abort(), 15000);
+            let res;
+            try { res = await fetch(url, { signal: ctl.signal }); } finally { clearTimeout(timer); }
             if (res && res.ok) {
               const headers = new Headers(res.headers);
               headers.set('x-asset-sha', HASHES[url]);
