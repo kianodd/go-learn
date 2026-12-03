@@ -56,7 +56,8 @@ def bump_version():
     swpath = os.path.join(ROOT, 'sw.js')
     sw = open(swpath, encoding='utf-8').read()
     sw = re.sub(r'// build: [0-9.]+', f'// build: {new}', sw, count=1)
-    sw = re.sub(r'go-learn-v[0-9.]+', f'go-learn-v{new}', sw, count=1)
+    # توجه: اسم کش عمداً ثابت 'go-learn-v1' است (نصب متناسب با هش) — اینجا
+    # هرگز به نسخه برده نمی‌شود؛ فقط کامنت build به‌روز می‌شود.
     open(swpath, 'w', encoding='utf-8').write(sw)
     print(f'VERSION bumped -> {new}')
     return new
@@ -101,13 +102,24 @@ with open(os.path.join(ROOT, 'expected-sha.json'), 'w', encoding='utf-8') as f:
     json.dump(expected, f, ensure_ascii=False, indent=1, sort_keys=True)
 print(f'Local file list: {len(expected)} files')
 
-# ۳) آپلود سریالی
+# ۳) آپلود سریالی — SHA همه فایل‌ها با یک درخواست Trees API (به‌جای ۵۲۰ درخواست جدا)
+tree = gh('GET', f'/repos/{REPO}/git/trees/main?recursive=1')
+remote_shas = {}
+if tree.get('status') == 200:
+    for item in (tree.get('result') or {}).get('tree') or []:
+        if item.get('type') == 'blob':
+            remote_shas[item.get('path')] = item.get('sha')
+    print(f'Remote tree: {len(remote_shas)} blobs (one Trees call)')
+else:
+    print('WARN: trees API failed, falling back to per-file checks')
 for rel in FILES:
     path = os.path.join(ROOT, rel)
     data = open(path, 'rb').read()
     local_sha = expected[rel]
-    cur = gh('GET', f'/repos/{REPO}/contents/{rel}')
-    remote_sha = (cur.get('result') or {}).get('sha') if cur.get('status') == 200 else None
+    remote_sha = remote_shas.get(rel)
+    if remote_sha is None and not remote_shas:
+        cur = gh('GET', f'/repos/{REPO}/contents/{rel}')
+        remote_sha = (cur.get('result') or {}).get('sha') if cur.get('status') == 200 else None
     if remote_sha == local_sha:
         print(f'SKIP (same SHA) {rel}'); continue
     body = {'message': f'go-learn: {rel}', 'content': base64.b64encode(data).decode()}
@@ -127,22 +139,20 @@ if pages.get('status') != 200:
 else:
     print('Pages already enabled:', (pages.get('result') or {}).get('html_url'))
 
-# ۵) پول کردن وضعیت دیپلوی Pages تا success
-print('Polling Pages deployments ...')
+# ۵) به‌جای پول کردن لیست دیپلوی‌های Pages (که در این ریپو همیشه خالی
+# برمی‌گردد و ۵ دقیقه الکی طول می‌کشد)، مستقیم version.json لایو را چک کن
+# تا نسخه جدید دیده شود
+target = json.load(open(os.path.join(ROOT, 'version.json'), encoding='utf-8'))['version']
+print('Polling live version.json ...')
 ok_deploy = False
-for attempt in range(30):
-    deps = gh('GET', f'/repos/{REPO}/pages/deployments?per_page=5')
-    items = (deps.get('result') or {}).get('items') or []
-    if items:
-        latest = items[0]
-        st = latest.get('status')
-        print(f'  attempt {attempt+1}: deploy status={st} id={latest.get("id")}')
-        if st == 'success':
+for attempt in range(18):
+    try:
+        live = json.load(urllib.request.urlopen('https://kianodd.github.io/go-learn/version.json', timeout=15))
+        print(f'  attempt {attempt+1}: live version={live.get("version")}')
+        if str(live.get('version')) == str(target):
             ok_deploy = True; break
-        if st in ('failure', 'error'):
-            print('FAIL: Pages deploy failed'); sys.exit(1)
-    else:
-        print(f'  attempt {attempt+1}: no deployments yet')
+    except Exception as e:
+        print(f'  attempt {attempt+1}: live not reachable yet ({e})')
     time.sleep(10)
 print('Pages deploy success:', ok_deploy)
 if not ok_deploy:
